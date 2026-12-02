@@ -11237,3 +11237,101 @@ button {
     box-sizing: border-box !important;
   }
 }
+
+
+/* === Phase 1: Safe Zone, Undo/Redo & Word Role Controls === */
+.safe-zone-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 2px dashed rgba(242, 210, 122, 0.45);
+  box-sizing: border-box;
+}
+.safe-zone-overlay.hidden { display: none !important; }
+.safe-zone-overlay .sz-top {
+  height: 11%;
+  background: rgba(239, 68, 68, 0.16);
+  border-bottom: 1px dashed rgba(242, 210, 122, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.85);
+  text-transform: uppercase;
+}
+.safe-zone-overlay .sz-right {
+  position: absolute;
+  right: 10px;
+  bottom: 22%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px dashed rgba(242, 210, 122, 0.45);
+}
+.safe-zone-overlay .sz-icon {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.85);
+  text-align: center;
+}
+.safe-zone-overlay .sz-bottom {
+  height: 20%;
+  background: rgba(239, 68, 68, 0.16);
+  border-top: 1px dashed rgba(242, 210, 122, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.85);
+  text-transform: uppercase;
+}
+.history-controls-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+.history-controls-group .btn-undo,
+.history-controls-group .btn-redo {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-size: 15px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, opacity 0.15s;
+}
+.history-controls-group .btn-undo:disabled,
+.history-controls-group .btn-redo:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.btn-section-style.active,
+#btnMiniBehindSubject.active {
+  background: rgba(242, 210, 122, 0.22) !important;
+  border-color: rgba(242, 210, 122, 0.75) !important;
+  color: #fce8a6 !important;
+}
+.word-role-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 2px;
+}

@@ -164,6 +164,10 @@
           <button type="button" class="cat-pill" data-cat="real-estate">👑 Real Estate</button>
           <button type="button" class="cat-pill" data-cat="colourful">🌈 Colourful</button>
           <button type="button" class="cat-pill" data-cat="minimal">🎬 Minimal</button>
+          <button type="button" class="cat-pill" data-cat="editorial">📰 Editorial</button>
+          <button type="button" class="cat-pill" data-cat="dynamic">⚡ Dynamic</button>
+          <button type="button" class="cat-pill" data-cat="desi">🇮🇳 Desi / Hinglish</button>
+          <button type="button" class="cat-pill" data-cat="retro">🎞️ Retro</button>
           <button type="button" class="cat-pill" data-cat="special">⭐ Special</button>
         </div>
 
@@ -403,6 +407,12 @@
                 <button type="button" class="btn-edit-mode" id="btnEditModeWord" title="Single word">Words</button>
               </div>
               <button type="button" class="btn-mini-tool" id="btnMiniCenter" title="Center horizontally" aria-label="Center horizontally">⌖</button>
+              <div class="word-role-pill-group" id="wordRolePillGroup" title="Word Emphasis Role (Normal / Pop / Hero)">
+                <button type="button" class="btn-edit-mode active" data-role="normal" id="btnRoleNormal">Normal</button>
+                <button type="button" class="btn-edit-mode" data-role="pop" id="btnRolePop">Pop</button>
+                <button type="button" class="btn-edit-mode" data-role="hero" id="btnRoleHero">Hero</button>
+              </div>
+              <button type="button" class="btn-mini-tool" id="btnMiniBehindSubject" title="Place behind subject" aria-label="Behind subject">Behind</button>
               <button type="button" class="btn-mini-tool" id="btnMiniToggleEmoji" title="Toggle Emojis On/Off" aria-label="Toggle Emojis">😃</button>
               <button type="button" class="btn-mini-tool btn-mini-done" id="btnMiniDone" title="Done" aria-label="Done editing">✕</button>
             </div>
@@ -423,6 +433,16 @@
             <canvas id="behindCanvas" class="stage-canvas-layer stage-layer-behind"></canvas>
             <canvas id="personCanvas" class="stage-canvas-layer stage-layer-person"></canvas>
             <canvas id="captionCanvas" class="stage-canvas-layer stage-layer-fore"></canvas>
+            <!-- 9:16 Reels / Shorts Safe-Zone Overlay -->
+            <div id="safeZoneOverlay" class="safe-zone-overlay hidden" aria-hidden="true">
+              <div class="sz-top">Safe Zone • Reels / Shorts UI</div>
+              <div class="sz-right">
+                <div class="sz-icon">♥</div>
+                <div class="sz-icon">💬</div>
+                <div class="sz-icon">➤</div>
+              </div>
+              <div class="sz-bottom">Caption &amp; Username Area (Avoid)</div>
+            </div>
             <div id="previewDebugBadge" class="preview-debug-badge hidden"></div>
             <span id="stagePresetName" style="display:none;"></span>
             <!-- Floating Caption Settings Trigger (opens Customize Style instantly) -->
@@ -498,9 +518,9 @@
               <button type="button" class="btn-aspect active" id="btnQuickAutoZoom">Zoom</button>
             </div>
 
-            <div class="history-controls-group" style="display:none;">
-              <button type="button" id="btnUndo" class="btn-undo"></button>
-              <button type="button" id="btnRedo" class="btn-redo"></button>
+            <div class="history-controls-group">
+              <button type="button" id="btnUndo" class="btn-undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+              <button type="button" id="btnRedo" class="btn-redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
             </div>
             <button id="btnToggleTimeline" style="display:none;"></button>
           </div>
@@ -514,6 +534,10 @@
           <button type="button" class="btn-section-style" id="btnSectionStyle">
             <span class="section-icon">⊞</span>
             <span>Section style</span>
+          </button>
+          <button type="button" class="btn-section-style" id="btnSafeZone" title="Toggle 9:16 Reels/Shorts Safe Zone">
+            <span class="section-icon">▢</span>
+            <span>Safe zone</span>
           </button>
           <div class="moonshot-time-pill" id="moonshotTimePill">
             <span id="timeCurrent">0:00</span> / <span id="timeDuration">0:00</span>
@@ -675,6 +699,10 @@
                 <button type="button" class="cat-pill" data-cat="neon">✨ Neon</button>
                 <button type="button" class="cat-pill" data-cat="minimal">🖤 Minimal</button>
                 <button type="button" class="cat-pill" data-cat="real-estate">🏠 Real Estate</button>
+                <button type="button" class="cat-pill" data-cat="editorial">📰 Editorial</button>
+                <button type="button" class="cat-pill" data-cat="dynamic">⚡ Dynamic</button>
+                <button type="button" class="cat-pill" data-cat="desi">🇮🇳 Desi</button>
+                <button type="button" class="cat-pill" data-cat="retro">🎞️ Retro</button>
                 <button type="button" class="cat-pill" data-cat="special">🎨 Special</button>
               </div>
               <button id="btnOpenFullTemplates" class="btn-pill-action" style="display:none;"></button>
@@ -1002,6 +1030,85 @@
             </div>
             <div class="style-options-grid">
               <!-- 🎬 Active B-Rolls in Settings -->
+              <!-- Phase 3: Pro B-Roll Layouts, Motion & Effects -->
+              <div class="control-card" id="cardPhase3BrollFx" data-style-group="all broll motion">
+                <div class="control-head">
+                  <span class="control-title">✨ Pro B-Roll Layouts &amp; FX</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                  <div>
+                    <label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:3px;">B-Roll Layout</label>
+                    <select id="selectBrollLayout" class="preview-quality-select" style="width:100%;">
+                      <option value="cover">Cover (Full)</option>
+                      <option value="contain">Contain</option>
+                      <option value="rounded">Rounded Card</option>
+                      <option value="split50">Split 50/50</option>
+                      <option value="split-pop">Split Pop-Out</option>
+                      <option value="behind">Behind Person</option>
+                      <option value="caption-aware">Caption Aware</option>
+                      <option value="film-gate">Film Gate</option>
+                      <option value="torn-print">Torn Print</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:3px;">Motion &amp; Transition</label>
+                    <select id="selectBrollMotion" class="preview-quality-select" style="width:100%;">
+                      <option value="steady-push">Steady Push</option>
+                      <option value="drift">Organic Drift</option>
+                      <option value="handheld">Handheld</option>
+                      <option value="whip-pan">Whip Pan</option>
+                      <option value="zoom-in">Zoom In</option>
+                      <option value="flash-cut">Flash Cut</option>
+                      <option value="blur-dip">Blur Dip</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="word-role-pill-group" id="phase3FxPills" style="flex-wrap:wrap;gap:4px;margin-top:10px;">
+                  <button type="button" class="btn-edit-mode" data-fx="crash-zoom">Crash Zoom</button>
+                  <button type="button" class="btn-edit-mode" data-fx="punch-in">Punch In</button>
+                  <button type="button" class="btn-edit-mode" data-fx="shake">Camera Shake</button>
+                  <button type="button" class="btn-edit-mode" data-fx="flash">Light Flash</button>
+                  <button type="button" class="btn-edit-mode" data-fx="rgb-split">RGB Split</button>
+                  <button type="button" class="btn-edit-mode" data-fx="vhs">VHS</button>
+                  <button type="button" class="btn-edit-mode" data-fx="vignette">Vignette</button>
+                  <button type="button" class="btn-edit-mode" data-fx="teal-gold">Teal &amp; Gold</button>
+                </div>
+              </div>
+
+              <!-- Phase 4: Auto Edit, Motion Graphics & Voice Cleanup -->
+              <div class="control-card" id="cardPhase4AutoEdit" data-style-group="all motion extras">
+                <div class="control-head">
+                  <span class="control-title">🤖 Auto Edit &amp; Motion Graphics</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                  <select id="selectAutoPurpose" class="preview-quality-select" style="width:100%;">
+                    <option value="auto">Purpose: Auto</option>
+                    <option value="teach">Teach</option>
+                    <option value="persuade">Persuade</option>
+                    <option value="entertain">Entertain</option>
+                  </select>
+                  <select id="selectAutoStyle" class="preview-quality-select" style="width:100%;">
+                    <option value="balanced">Style: Balanced</option>
+                    <option value="restrained">Restrained</option>
+                    <option value="expressive">Expressive</option>
+                  </select>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:#cbd5e1;">
+                  <label><input type="checkbox" id="chkAutoVisualFx" checked> Visual FX</label>
+                  <label><input type="checkbox" id="chkAutoSfx" checked> Sound FX</label>
+                  <label><input type="checkbox" id="chkCleanVoice" checked> Clean Voice</label>
+                  <label><input type="checkbox" id="chkRemoveSilence"> Remove Silence</label>
+                </div>
+                <div class="word-role-pill-group" id="phase4MgPills" style="flex-wrap:wrap;gap:4px;margin-top:8px;">
+                  <button type="button" class="btn-edit-mode" data-mg="lower-third">+ Lower Third</button>
+                  <button type="button" class="btn-edit-mode" data-mg="big-number">+ Big Number</button>
+                  <button type="button" class="btn-edit-mode" data-mg="comment-cta">+ Comment CTA</button>
+                  <button type="button" class="btn-edit-mode" data-mg="notification">+ Notification</button>
+                  <button type="button" class="btn-edit-mode" data-mg="progress-bar">+ Progress Bar</button>
+                </div>
+                <button type="button" id="btnApplyAutoEdit" class="btn-primary-gradient" style="width:100%;margin-top:10px;padding:8px 12px;border-radius:10px;font-weight:700;">⚡ Apply Auto Edit</button>
+              </div>
+
               <div class="control-card" id="cardSettingsBrolls" data-style-group="all broll motion extras">
                 <div class="control-header">
                   <label>🎬 Active B-Rolls on Video</label>
@@ -1419,6 +1526,44 @@
                     <span class="stepper-sub">Horizontal tracking between characters</span>
                   </div>
                   <button type="button" class="btn-step-reset" id="btnResetLetterSpacing">Reset</button>
+                </div>
+              </div>
+
+              <!-- Phase 2: Entrance Animations & Letter Styles (Moonshot-style) -->
+              <div class="phase2-style-controls" id="phase2StyleControls" style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">
+                <div>
+                  <label style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#94a3b8;display:block;margin-bottom:4px;">Entrance Animation</label>
+                  <select id="selectEntranceAnim" class="preview-quality-select" style="width:100%;">
+                    <option value="auto">Auto (Preset Default)</option>
+                    <option value="spring">Spring</option>
+                    <option value="pixel-spring">Pixel Spring</option>
+                    <option value="pendulum">Pendulum</option>
+                    <option value="arc">Arc</option>
+                    <option value="stretch">Stretch</option>
+                    <option value="glide">Glide</option>
+                    <option value="slide">Slide</option>
+                    <option value="drop">Drop</option>
+                    <option value="pop-up">Pop Up</option>
+                    <option value="fly-in">Fly In</option>
+                    <option value="fade">Fade</option>
+                    <option value="stroke-in">Stroke In</option>
+                    <option value="letter-drop">Letter Drop</option>
+                    <option value="climb">Climb</option>
+                    <option value="spin-in">Spin In</option>
+                    <option value="stretch-in">Stretch In</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#94a3b8;display:block;margin-bottom:4px;">Letter Style</label>
+                  <div class="word-role-pill-group" id="letterStylePills" style="flex-wrap:wrap;gap:4px;">
+                    <button type="button" class="btn-edit-mode active" data-lstyle="auto">Auto</button>
+                    <button type="button" class="btn-edit-mode" data-lstyle="flat">Flat</button>
+                    <button type="button" class="btn-edit-mode" data-lstyle="raised">Raised</button>
+                    <button type="button" class="btn-edit-mode" data-lstyle="puffy">Puffy</button>
+                    <button type="button" class="btn-edit-mode" data-lstyle="depth-blur">Depth Blur</button>
+                  </div>
+                </div>
+              </div>
                 </div>
                 <div class="stepper-control-row">
                   <button type="button" class="btn-step" id="btnStepLetterSpacingDown">−</button>

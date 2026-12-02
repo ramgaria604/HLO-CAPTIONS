@@ -1105,6 +1105,76 @@ def load_presets():
     out.insert(6, wealth_broll_item)
     out.insert(7, side_by_side_item)
 
+    # 5 Signature Presets (Inspired by top short-form studio looks)
+    spatial_yellow_item = {
+        "id": "spatial_yellow",
+        "name": "⚡ Spatial Yellow",
+        "category": "dynamic",
+        "layout": "stack",
+        "animation": "pop",
+        "wordsPerCaption": 3,
+        "position": 0.72,
+        "behindPerson": False,
+        "accent": {"font": "Montserrat", "size": 0.085, "color": "#F2FF48", "bold": True, "weight": 900, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
+        "filler": {"font": "Montserrat", "size": 0.072, "color": "#FFFFFF", "bold": True, "weight": 900, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
+    }
+    golden_hour_item = {
+        "id": "golden_hour",
+        "name": "👑 Golden Hour (Behind)",
+        "category": "behind",
+        "layout": "stack",
+        "animation": "pop",
+        "wordsPerCaption": 3,
+        "position": 0.76,
+        "behindPerson": True,
+        "depthAccent": True,
+        "depthAccentY": 0.24,
+        "subtitlePosition": 0.72,
+        "accent": {"font": "PlayfairDisplay", "size": 0.145, "color": "#FBE8A6", "bold": True, "weight": 700, "layer": "behind", "shadow": 0.07, "shadowColor": "rgba(0,0,0,0.8)"},
+        "filler": {"font": "PlayfairDisplay", "size": 0.072, "color": "#FBE8A6", "bold": False, "weight": 700, "shadow": 0.07, "shadowColor": "rgba(0,0,0,0.8)"},
+    }
+    ghostline_item = {
+        "id": "ghostline",
+        "name": "👻 Ghostline (Behind)",
+        "category": "behind",
+        "layout": "stack",
+        "animation": "pop",
+        "wordsPerCaption": 3,
+        "position": 0.76,
+        "behindPerson": True,
+        "depthAccent": True,
+        "depthAccentY": 0.22,
+        "subtitlePosition": 0.72,
+        "accent": {"font": "ArchivoBlack", "size": 0.155, "color": "rgba(255,255,255,0.42)", "bold": True, "weight": 400, "layer": "behind", "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.75)"},
+        "filler": {"font": "ArchivoBlack", "size": 0.068, "color": "#FFFFFF", "bold": True, "weight": 400, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.8)"},
+    }
+    acid_lesson_item = {
+        "id": "acid_lesson",
+        "name": "🧪 Acid Lesson",
+        "category": "viral",
+        "layout": "line",
+        "animation": "none",
+        "wordsPerCaption": 5,
+        "position": 0.78,
+        "behindPerson": False,
+        "accent": {"font": "Poppins", "size": 0.068, "color": "#FFF7ED", "bold": True, "weight": 700, "bg": "#7F1D1D", "shadow": 0.06, "shadowColor": "rgba(15,8,10,0.85)"},
+        "filler": {"font": "Poppins", "size": 0.062, "color": "#E2FF32", "bold": False, "weight": 500, "shadow": 0.06, "shadowColor": "rgba(15,8,10,0.85)"},
+    }
+    slow_mornings_item = {
+        "id": "slow_mornings",
+        "name": "☕ Slow Mornings",
+        "category": "editorial",
+        "layout": "line",
+        "animation": "fade",
+        "wordsPerCaption": 4,
+        "position": 0.74,
+        "behindPerson": False,
+        "accent": {"font": "PlayfairDisplay", "size": 0.072, "color": "#FFF5D6", "bold": False, "italic": True, "weight": 700, "shadow": 0.0},
+        "filler": {"font": "PlayfairDisplay", "size": 0.072, "color": "#FFF5D6", "bold": False, "italic": True, "weight": 700, "shadow": 0.0},
+    }
+    for _idx, _item in enumerate([spatial_yellow_item, golden_hour_item, ghostline_item, acid_lesson_item, slow_mornings_item]):
+        out.insert(_idx, _item)
+
     return out
 
 

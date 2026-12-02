@@ -30071,3 +30071,213 @@ document.addEventListener('touchend', function(e) {
   }
 }, true);
 /* cs_delegated_quality */
+
+
+/* === Phase 1: Safe Zone, Undo/Redo & Per-Word Role Controller === */
+(function initPhase1StudioControls() {
+  const safeBtn = document.getElementById('btnSafeZone');
+  const safeOverlay = document.getElementById('safeZoneOverlay');
+  if (safeBtn && safeOverlay) {
+    safeBtn.addEventListener('click', () => {
+      const on = safeOverlay.classList.toggle('hidden') === false;
+      safeBtn.classList.toggle('active', on);
+    });
+  }
+
+  // Undo / Redo snapshot stack for captions
+  const undoStack = [];
+  const redoStack = [];
+  const btnUndo = document.getElementById('btnUndo');
+  const btnRedo = document.getElementById('btnRedo');
+
+  function refreshHistoryButtons() {
+    if (btnUndo) btnUndo.disabled = undoStack.length === 0;
+    if (btnRedo) btnRedo.disabled = redoStack.length === 0;
+  }
+
+  function snapshotCaptions() {
+    try {
+      if (typeof captions !== 'undefined' && Array.isArray(captions)) {
+        return JSON.stringify(captions);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function restoreCaptions(jsonStr) {
+    if (!jsonStr) return;
+    try {
+      const parsed = JSON.parse(jsonStr);
+      if (typeof captions !== 'undefined' && Array.isArray(captions)) {
+        captions.length = 0;
+        parsed.forEach((c) => captions.push(c));
+        if (typeof renderTimeline === 'function') renderTimeline();
+        if (typeof drawFrame === 'function') drawFrame();
+        if (typeof renderCaptionsList === 'function') renderCaptionsList();
+      }
+    } catch (_) {}
+  }
+
+  window.pushStudioHistory = function pushStudioHistory() {
+    const snap = snapshotCaptions();
+    if (!snap) return;
+    if (undoStack.length && undoStack[undoStack.length - 1] === snap) return;
+    undoStack.push(snap);
+    if (undoStack.length > 40) undoStack.shift();
+    redoStack.length = 0;
+    refreshHistoryButtons();
+  };
+
+  function doUndo() {
+    if (!undoStack.length) return;
+    const cur = snapshotCaptions();
+    if (cur) redoStack.push(cur);
+    restoreCaptions(undoStack.pop());
+    refreshHistoryButtons();
+  }
+
+  function doRedo() {
+    if (!redoStack.length) return;
+    const cur = snapshotCaptions();
+    if (cur) undoStack.push(cur);
+    restoreCaptions(redoStack.pop());
+    refreshHistoryButtons();
+  }
+
+  if (btnUndo) btnUndo.addEventListener('click', doUndo);
+  if (btnRedo) btnRedo.addEventListener('click', doRedo);
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+      if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      e.preventDefault();
+      doUndo();
+    } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+      if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      e.preventDefault();
+      doRedo();
+    }
+  });
+  refreshHistoryButtons();
+
+  // Per-Word / Per-Line Emphasis Roles (Normal / Pop / Hero) & Behind Subject
+  const roleBtns = document.querySelectorAll('#wordRolePillGroup [data-role]');
+  roleBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const role = btn.getAttribute('data-role');
+      roleBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      window.pushStudioHistory();
+      try {
+        if (typeof captions !== 'undefined' && typeof activeIdx === 'number' && captions[activeIdx]) {
+          captions[activeIdx].wordRole = role;
+          if (role === 'hero') captions[activeIdx].behindSubject = true;
+          if (typeof drawFrame === 'function') drawFrame();
+        }
+      } catch (_) {}
+    });
+  });
+
+  const btnBehind = document.getElementById('btnMiniBehindSubject');
+  if (btnBehind) {
+    btnBehind.addEventListener('click', () => {
+      const active = btnBehind.classList.toggle('active');
+      window.pushStudioHistory();
+      try {
+        if (typeof captions !== 'undefined' && typeof activeIdx === 'number' && captions[activeIdx]) {
+          captions[activeIdx].behindSubject = active;
+          if (typeof drawFrame === 'function') drawFrame();
+        }
+      } catch (_) {}
+    });
+  }
+})();
+
+
+/* === Phase 2: Entrance Animations & Letter Styles Controller === */
+(function initPhase2StyleControls() {
+  const animSel = document.getElementById('selectEntranceAnim');
+  if (animSel) {
+    animSel.addEventListener('change', () => {
+      window.studioEntranceAnim = animSel.value;
+      if (typeof window.pushStudioHistory === 'function') window.pushStudioHistory();
+      try {
+        if (typeof captions !== 'undefined' && typeof activeIdx === 'number' && captions[activeIdx]) {
+          captions[activeIdx].entranceAnim = animSel.value;
+        }
+        if (typeof drawFrame === 'function') drawFrame();
+      } catch (_) {}
+    });
+  }
+
+  const lstyleBtns = document.querySelectorAll('#letterStylePills [data-lstyle]');
+  lstyleBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const lstyle = btn.getAttribute('data-lstyle');
+      lstyleBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      window.studioLetterStyle = lstyle;
+      if (typeof window.pushStudioHistory === 'function') window.pushStudioHistory();
+      try {
+        if (typeof captions !== 'undefined' && typeof activeIdx === 'number' && captions[activeIdx]) {
+          captions[activeIdx].letterStyle = lstyle;
+        }
+        if (typeof drawFrame === 'function') drawFrame();
+      } catch (_) {}
+    });
+  });
+})();
+
+
+/* === Phase 3 & 4: Pro B-Roll Layouts, Effects, Auto Edit & Motion Graphics === */
+(function initPhase3And4Controls() {
+  const layoutSel = document.getElementById('selectBrollLayout');
+  const motionSel = document.getElementById('selectBrollMotion');
+  const brollLayer = document.getElementById('brollStageLayer');
+
+  if (layoutSel) {
+    layoutSel.addEventListener('change', () => {
+      window.studioBrollLayout = layoutSel.value;
+      if (brollLayer) brollLayer.dataset.layout = layoutSel.value;
+    });
+  }
+  if (motionSel) {
+    motionSel.addEventListener('change', () => {
+      window.studioBrollMotion = motionSel.value;
+      if (brollLayer) brollLayer.dataset.motion = motionSel.value;
+    });
+  }
+
+  document.querySelectorAll('#phase3FxPills [data-fx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const active = btn.classList.toggle('active');
+      window.studioActiveFx = Array.from(document.querySelectorAll('#phase3FxPills [data-fx].active')).map((b) => b.getAttribute('data-fx'));
+      const stage = document.getElementById('stage');
+      if (stage) stage.dataset.fx = window.studioActiveFx.join(' ');
+    });
+  });
+
+  document.querySelectorAll('#phase4MgPills [data-mg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mgType = btn.getAttribute('data-mg');
+      window.studioMotionGraphics = window.studioMotionGraphics || [];
+      const t = (document.getElementById('vid') && document.getElementById('vid').currentTime) || 0;
+      window.studioMotionGraphics.push({ type: mgType, time: Number(t.toFixed(2)) });
+      btn.classList.add('active');
+      setTimeout(() => btn.classList.remove('active'), 450);
+    });
+  });
+
+  const btnAuto = document.getElementById('btnApplyAutoEdit');
+  if (btnAuto) {
+    btnAuto.addEventListener('click', () => {
+      window.studioAutoEditConfig = {
+        purpose: document.getElementById('selectAutoPurpose')?.value || 'auto',
+        style: document.getElementById('selectAutoStyle')?.value || 'balanced',
+        visualFx: !!document.getElementById('chkAutoVisualFx')?.checked,
+        sfx: !!document.getElementById('chkAutoSfx')?.checked,
+        cleanVoice: !!document.getElementById('chkCleanVoice')?.checked,
+        removeSilence: !!document.getElementById('chkRemoveSilence')?.checked,
+      };
+      btnAuto.textContent = '✓ Auto Edit Applied';
+      setTimeout(() => { btnAuto.textContent = '⚡ Apply Auto Edit'; }, 1800);
+    });
+  }
+})();
