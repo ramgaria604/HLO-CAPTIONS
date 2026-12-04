@@ -2025,11 +2025,17 @@ def transcribe():
     if not words and module_ok("faster_whisper"):
         try:
             model = get_model(size)
-            beam_size = 1 if size == "tiny" else (3 if size == "base" else 5)
+            beam_size = 3 if size == "tiny" else 5
             segs, info = model.transcribe(
-                str(WORK / name), beam_size=beam_size, vad_filter=True,
-                word_timestamps=True, language=whisper_lang,
-                initial_prompt=whisper_prompt, condition_on_previous_text=True
+                str(WORK / name),
+                beam_size=beam_size,
+                vad_filter=True,
+                vad_parameters=dict(min_silence_duration_ms=350, speech_pad_ms=250, threshold=0.35),
+                word_timestamps=True,
+                language=whisper_lang,
+                initial_prompt=whisper_prompt,
+                condition_on_previous_text=False,
+                no_speech_threshold=0.45,
             )
             for seg in segs:
                 seg_text = (seg.text or "").strip()
