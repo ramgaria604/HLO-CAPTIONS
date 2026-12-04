@@ -30281,3 +30281,32 @@ document.addEventListener('touchend', function(e) {
     });
   }
 })();
+
+
+/* === Moonshot 13-Tab Studio Dock Switcher === */
+(function initMoonshotStudioDock() {
+  const dock = document.getElementById('moonshotStudioDock');
+  if (!dock) return;
+  const tabMap = {
+    'auto-edit': 'cardPhase4AutoEdit',
+    'templates': 'categoryPills',
+    'customize': 'phase2StyleControls',
+    'broll': 'cardPhase3BrollFx',
+    'effects': 'cardPhase3BrollFx',
+    'graphics': 'cardPhase4AutoEdit',
+    'settings': 'cardSettingsBrolls',
+  };
+  dock.querySelectorAll('.ms-dock-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      dock.querySelectorAll('.ms-dock-tab').forEach((b) => b.classList.toggle('active', b === btn));
+      const key = btn.getAttribute('data-ms-tab');
+      const titleEl = document.getElementById('drawerTitle');
+      if (titleEl) titleEl.textContent = btn.textContent.replace(/^[^\w]+/, '').trim();
+      const targetId = tabMap[key];
+      if (targetId) {
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  });
+})();

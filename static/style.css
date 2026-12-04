@@ -11335,3 +11335,39 @@ button {
   border-radius: 8px;
   padding: 2px;
 }
+
+
+/* === Moonshot 13-Tab Studio Dock === */
+.moonshot-studio-dock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: rgba(10, 10, 14, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.moonshot-studio-dock::-webkit-scrollbar { display: none; }
+.ms-dock-tab {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.ms-dock-tab:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.ms-dock-tab.active {
+  background: rgba(242, 210, 122, 0.2);
+  border-color: rgba(242, 210, 122, 0.75);
+  color: #fce8a6;
+}
