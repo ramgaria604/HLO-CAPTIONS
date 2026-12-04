@@ -11403,3 +11403,34 @@ button {
   border: none !important;
   box-shadow: 0 6px 24px rgba(242, 210, 122, 0.28) !important;
 }
+
+
+/* === Phase 3 Live Stage FX & B-Roll Layouts === */
+#stage[data-fx~="teal-gold"] video {
+  filter: contrast(1.12) saturate(1.15) sepia(0.12);
+}
+#stage[data-fx~="vhs"] video {
+  filter: contrast(1.18) saturate(0.85) hue-rotate(-8deg);
+}
+#stage[data-fx~="vignette"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 52%, rgba(0, 0, 0, 0.62) 100%);
+  z-index: 15;
+}
+#brollStageLayer[data-layout="split50"] {
+  height: 50% !important;
+  bottom: auto !important;
+}
+#brollStageLayer[data-layout="rounded"] {
+  inset: 14% 8% !important;
+  border-radius: 24px !important;
+  overflow: hidden !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75) !important;
+  border: 1.5px solid rgba(242, 210, 122, 0.5) !important;
+}
+#brollStageLayer[data-layout="contain"] video {
+  object-fit: contain !important;
+}
