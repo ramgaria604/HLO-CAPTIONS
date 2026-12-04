@@ -2594,6 +2594,36 @@ def broll_search():
         return err(f"Could not reach stock video provider: {str(e)}", 502)
 
 
+@app.post("/api/auto_edit")
+def auto_edit():
+    d = request.get_json(silent=True) or {}
+    purpose = str(d.get("purpose", "auto"))
+    style = str(d.get("style", "balanced"))
+    visual_fx = bool(d.get("visualFx", True))
+    sfx = bool(d.get("sfx", True))
+    clean_voice = bool(d.get("cleanVoice", True))
+    remove_silence = bool(d.get("removeSilence", False))
+
+    fx_map = {
+        "restrained": ["vignette"],
+        "balanced": ["punch-in", "vignette"],
+        "expressive": ["crash-zoom", "punch-in", "flash", "teal-gold"],
+    }
+    return jsonify({
+        "ok": True,
+        "plan": {
+            "purpose": purpose,
+            "style": style,
+            "brollLayout": "split50" if purpose == "teach" else ("behind" if style == "expressive" else "cover"),
+            "brollMotion": "whip-pan" if style == "expressive" else "steady-push",
+            "fx": fx_map.get(style, ["punch-in", "vignette"]) if visual_fx else [],
+            "sfx": sfx,
+            "cleanVoice": clean_voice,
+            "removeSilence": remove_silence,
+        }
+    })
+
+
 # ------------------------------------------------------------------ studio voice enhancer
 @app.post("/api/enhance_voice")
 def enhance_voice():

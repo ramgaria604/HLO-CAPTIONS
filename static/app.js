@@ -30267,8 +30267,8 @@ document.addEventListener('touchend', function(e) {
 
   const btnAuto = document.getElementById('btnApplyAutoEdit');
   if (btnAuto) {
-    btnAuto.addEventListener('click', () => {
-      window.studioAutoEditConfig = {
+    btnAuto.addEventListener('click', async () => {
+      const payload = {
         purpose: document.getElementById('selectAutoPurpose')?.value || 'auto',
         style: document.getElementById('selectAutoStyle')?.value || 'balanced',
         visualFx: !!document.getElementById('chkAutoVisualFx')?.checked,
@@ -30276,8 +30276,36 @@ document.addEventListener('touchend', function(e) {
         cleanVoice: !!document.getElementById('chkCleanVoice')?.checked,
         removeSilence: !!document.getElementById('chkRemoveSilence')?.checked,
       };
-      btnAuto.textContent = '✓ Auto Edit Applied';
-      setTimeout(() => { btnAuto.textContent = '⚡ Apply Auto Edit'; }, 1800);
+      btnAuto.disabled = true;
+      btnAuto.textContent = '⏳ Applying Auto Edit...';
+      try {
+        const res = await fetch('/api/auto_edit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data && data.plan) {
+          window.studioAutoEditConfig = data.plan;
+          if (layoutSel && data.plan.brollLayout) {
+            layoutSel.value = data.plan.brollLayout;
+            layoutSel.dispatchEvent(new Event('change'));
+          }
+          if (motionSel && data.plan.brollMotion) {
+            motionSel.value = data.plan.brollMotion;
+            motionSel.dispatchEvent(new Event('change'));
+          }
+          document.querySelectorAll('#phase3FxPills [data-fx]').forEach((b) => {
+            b.classList.toggle('active', (data.plan.fx || []).includes(b.getAttribute('data-fx')));
+          });
+        }
+        btnAuto.textContent = '✓ Auto Edit Applied';
+      } catch (_) {
+        btnAuto.textContent = '⚠️ Auto Edit Failed';
+      } finally {
+        btnAuto.disabled = false;
+        setTimeout(() => { btnAuto.textContent = '⚡ Apply Auto Edit'; }, 1800);
+      }
     });
   }
 })();
