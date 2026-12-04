@@ -11371,3 +11371,35 @@ button {
   border-color: rgba(242, 210, 122, 0.75);
   color: #fce8a6;
 }
+
+
+/* === Moonshot Obsidian-Glass Studio Polish === */
+.drawer-panel {
+  background: rgba(10, 10, 14, 0.94) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+.control-card {
+  background: rgba(18, 18, 24, 0.78) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35) !important;
+}
+.cat-pill {
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  transition: all 0.15s ease !important;
+}
+.cat-pill.active {
+  background: rgba(242, 210, 122, 0.18) !important;
+  border-color: rgba(242, 210, 122, 0.75) !important;
+  color: #fce8a6 !important;
+}
+.btn-primary-gradient {
+  background: linear-gradient(135deg, #f2d27a 0%, #c99b3b 100%) !important;
+  color: #09090d !important;
+  border: none !important;
+  box-shadow: 0 6px 24px rgba(242, 210, 122, 0.28) !important;
+}

@@ -1130,8 +1130,8 @@ def load_presets():
         "depthAccent": True,
         "depthAccentY": 0.24,
         "subtitlePosition": 0.72,
-        "accent": {"font": "PlayfairDisplay", "size": 0.145, "color": "#FBE8A6", "bold": True, "weight": 700, "layer": "behind", "shadow": 0.07, "shadowColor": "rgba(0,0,0,0.8)"},
-        "filler": {"font": "PlayfairDisplay", "size": 0.072, "color": "#FBE8A6", "bold": False, "weight": 700, "shadow": 0.07, "shadowColor": "rgba(0,0,0,0.8)"},
+        "accent": {"font": "CormorantGaramond", "size": 0.160, "color": "#FBE8A6", "bold": True, "italic": True, "weight": 700, "layer": "behind", "shadow": 0.09, "shadowColor": "rgba(0,0,0,0.85)"},
+        "filler": {"font": "Poppins", "size": 0.064, "color": "#FBE8A6", "bold": False, "weight": 500, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
     }
     ghostline_item = {
         "id": "ghostline",
@@ -1145,8 +1145,8 @@ def load_presets():
         "depthAccent": True,
         "depthAccentY": 0.22,
         "subtitlePosition": 0.72,
-        "accent": {"font": "ArchivoBlack", "size": 0.155, "color": "rgba(255,255,255,0.42)", "bold": True, "weight": 400, "layer": "behind", "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.75)"},
-        "filler": {"font": "ArchivoBlack", "size": 0.068, "color": "#FFFFFF", "bold": True, "weight": 400, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.8)"},
+        "accent": {"font": "ArchivoBlack", "size": 0.168, "color": "rgba(255,255,255,0.45)", "bold": True, "weight": 400, "layer": "behind", "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.8)"},
+        "filler": {"font": "Poppins", "size": 0.064, "color": "#FFFFFF", "bold": True, "weight": 600, "shadow": 0.07, "shadowColor": "rgba(0,0,0,0.85)"},
     }
     acid_lesson_item = {
         "id": "acid_lesson",
