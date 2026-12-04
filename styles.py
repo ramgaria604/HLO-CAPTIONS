@@ -1175,6 +1175,83 @@ def load_presets():
     for _idx, _item in enumerate([spatial_yellow_item, golden_hour_item, ghostline_item, acid_lesson_item, slow_mornings_item]):
         out.insert(_idx, _item)
 
+    extra_moonshot_presets = [
+        {
+            "id": "hormozi_bold",
+            "name": "🔥 Hormozi Bold",
+            "category": "viral",
+            "layout": "stack",
+            "animation": "pop",
+            "wordsPerCaption": 3,
+            "position": 0.74,
+            "behindPerson": False,
+            "accent": {"font": "Montserrat", "size": 0.088, "color": "#FACC15", "bold": True, "weight": 900, "shadow": 0.09, "shadowColor": "rgba(0,0,0,0.9)"},
+            "filler": {"font": "Montserrat", "size": 0.074, "color": "#FFFFFF", "bold": True, "weight": 900, "shadow": 0.09, "shadowColor": "rgba(0,0,0,0.9)"},
+        },
+        {
+            "id": "desi_bold",
+            "name": "🇮🇳 Desi Bold (Hinglish)",
+            "category": "desi",
+            "layout": "stack",
+            "animation": "pop",
+            "wordsPerCaption": 3,
+            "position": 0.75,
+            "behindPerson": False,
+            "accent": {"font": "Poppins", "size": 0.082, "color": "#FF9933", "bold": True, "weight": 800, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.88)"},
+            "filler": {"font": "Poppins", "size": 0.070, "color": "#FFFFFF", "bold": True, "weight": 700, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.88)"},
+        },
+        {
+            "id": "retro_vhs",
+            "name": "🎞️ Retro VHS",
+            "category": "retro",
+            "layout": "line",
+            "animation": "fade",
+            "wordsPerCaption": 4,
+            "position": 0.78,
+            "behindPerson": False,
+            "accent": {"font": "Montserrat", "size": 0.074, "color": "#FDE047", "bold": True, "weight": 900, "shadow": 0.07, "shadowColor": "rgba(190,18,60,0.75)"},
+            "filler": {"font": "Montserrat", "size": 0.068, "color": "#FFF1F2", "bold": True, "weight": 700, "shadow": 0.07, "shadowColor": "rgba(0,0,0,0.85)"},
+        },
+        {
+            "id": "liquid_glass",
+            "name": "💎 Liquid Glass",
+            "category": "neon",
+            "layout": "stack",
+            "animation": "pop",
+            "wordsPerCaption": 3,
+            "position": 0.74,
+            "behindPerson": False,
+            "accent": {"font": "Poppins", "size": 0.080, "color": "#38BDF8", "bold": True, "weight": 800, "shadow": 0.10, "shadowColor": "rgba(56,189,248,0.65)"},
+            "filler": {"font": "Poppins", "size": 0.068, "color": "#E2E8F0", "bold": True, "weight": 700, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
+        },
+        {
+            "id": "newsroom_lower",
+            "name": "📰 Newsroom Lower",
+            "category": "editorial",
+            "layout": "line",
+            "animation": "slide",
+            "wordsPerCaption": 4,
+            "position": 0.80,
+            "behindPerson": False,
+            "accent": {"font": "Poppins", "size": 0.066, "color": "#F2D27A", "bold": True, "weight": 700, "bg": "#0F172A", "shadow": 0.05},
+            "filler": {"font": "Poppins", "size": 0.062, "color": "#FFFFFF", "bold": True, "weight": 600, "bg": "#0F172A", "shadow": 0.05},
+        },
+        {
+            "id": "aura_glow",
+            "name": "✨ Aura Glow",
+            "category": "dynamic",
+            "layout": "stack",
+            "animation": "pop",
+            "wordsPerCaption": 3,
+            "position": 0.74,
+            "behindPerson": False,
+            "accent": {"font": "PlayfairDisplay", "size": 0.082, "color": "#E879F9", "bold": True, "italic": True, "weight": 700, "shadow": 0.10, "shadowColor": "rgba(232,121,249,0.6)"},
+            "filler": {"font": "Poppins", "size": 0.066, "color": "#FAF8F2", "bold": True, "weight": 600, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
+        },
+    ]
+    for _item in extra_moonshot_presets:
+        out.insert(5, _item)
+
     return out
 
 
