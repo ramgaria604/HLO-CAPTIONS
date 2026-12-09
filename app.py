@@ -2011,13 +2011,6 @@ def transcribe():
                         words.extend(gap_fillers)
                         words.sort(key=lambda x: x[0])
 
-                    # Zero-gap non-overlapping word timing clamp
-                    for idx_c in range(len(words) - 1):
-                        ws, we, wt = words[idx_c]
-                        ns = words[idx_c + 1][0]
-                        if we > ns:
-                            words[idx_c] = (ws, max(ws + 0.05, ns), wt)
-
                     if words:
                         transcription_engine = groq_engine_name
         except Exception as groq_err:

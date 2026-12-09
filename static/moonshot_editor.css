@@ -1,0 +1,68 @@
+/* ==========================================================================
+   HLO CAPTIONS — Moonshot-Style Studio Editor (#viewEditor)
+   Matches Moonshot's clean light studio aesthetic while keeping all IDs intact.
+   ========================================================================== */
+
+#viewEditor {
+  background: #faf9f6 !important;
+  color: #111827 !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+#viewEditor .editor-header {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  color: #111827 !important;
+}
+
+#viewEditor .header-btn {
+  background: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  color: #111827 !important;
+  border-radius: 999px !important;
+}
+
+#viewEditor #btnExport {
+  background: #6c47ff !important;
+  border-color: #6c47ff !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+}
+
+#viewEditor .video-stage,
+#viewEditor .player-container {
+  background: #f3f4f6 !important;
+}
+
+#viewEditor .transport-bar,
+#viewEditor .timeline-header,
+#viewEditor .timeline-section {
+  background: #ffffff !important;
+  border-color: #e5e7eb !important;
+  color: #111827 !important;
+}
+
+#viewEditor .editor-sidebar,
+#viewEditor .control-card {
+  background: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  color: #111827 !important;
+  border-radius: 14px !important;
+}
+
+#viewEditor .control-title {
+  color: #111827 !important;
+}
+
+#viewEditor .btn-edit-mode {
+  background: #f3f4f6 !important;
+  color: #374151 !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 999px !important;
+}
+
+#viewEditor .btn-edit-mode.active {
+  background: #6c47ff !important;
+  color: #ffffff !important;
+  border-color: #6c47ff !important;
+}
