@@ -2029,13 +2029,11 @@ def transcribe():
             segs, info = model.transcribe(
                 str(WORK / name),
                 beam_size=beam_size,
-                vad_filter=True,
-                vad_parameters=dict(min_silence_duration_ms=500, speech_pad_ms=400, threshold=0.20),
+                vad_filter=False,
                 word_timestamps=True,
                 language=whisper_lang,
                 initial_prompt=whisper_prompt,
                 condition_on_previous_text=False,
-                no_speech_threshold=0.75,
             )
             for seg in segs:
                 seg_text = (seg.text or "").strip()
