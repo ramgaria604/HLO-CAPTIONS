@@ -30366,3 +30366,37 @@ document.addEventListener('touchend', function(e) {
     });
   });
 })();
+
+
+/* === Wire Voice Panel Buttons to /api/enhance_voice === */
+(function initMsVoiceButtons() {
+  async function runVoiceEnhance(btn, denoise, clarity) {
+    const fn = window.currentFilename || window.uploadedFilename || '';
+    if (!fn) {
+      btn.textContent = '⚠️ Upload video first';
+      setTimeout(() => { btn.textContent = denoise && !clarity ? 'Remove Noise' : 'Enhance Voice'; }, 1500);
+      return;
+    }
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Processing...';
+    try {
+      const res = await fetch('/api/enhance_voice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: fn, denoise, clarity, boost: 1.2 }),
+      });
+      const data = await res.json();
+      btn.textContent = data && data.ok !== false ? '✓ Done' : '⚠️ Failed';
+    } catch (_) {
+      btn.textContent = '⚠️ Error';
+    } finally {
+      btn.disabled = false;
+      setTimeout(() => { btn.textContent = orig; }, 1600);
+    }
+  }
+  const btnClean = document.getElementById('btnMsCleanVoice');
+  const btnEnh = document.getElementById('btnMsEnhanceVoice');
+  if (btnClean) btnClean.addEventListener('click', () => runVoiceEnhance(btnClean, true, false));
+  if (btnEnh) btnEnh.addEventListener('click', () => runVoiceEnhance(btnEnh, true, true));
+})();
