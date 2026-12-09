@@ -22,11 +22,37 @@
   border-radius: 999px !important;
 }
 
+#viewEditor .header-btn svg,
+#viewEditor .transport-bar button,
+#viewEditor .transport-bar svg,
+#viewEditor .timeline-header button,
+#viewEditor .timeline-header svg {
+  color: #111827 !important;
+  stroke: currentColor;
+}
+
+#viewEditor #btnPlay,
+#viewEditor .btn-play {
+  background: #111827 !important;
+  color: #ffffff !important;
+  border-color: #111827 !important;
+}
+
+#viewEditor #btnPlay svg,
+#viewEditor .btn-play svg {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+}
+
 #viewEditor #btnExport {
   background: #6c47ff !important;
   border-color: #6c47ff !important;
   color: #ffffff !important;
   border-radius: 999px !important;
+}
+
+#viewEditor #btnExport svg {
+  color: #ffffff !important;
 }
 
 #viewEditor .video-stage,
@@ -36,10 +62,17 @@
 
 #viewEditor .transport-bar,
 #viewEditor .timeline-header,
-#viewEditor .timeline-section {
+#viewEditor .timeline-section,
+#viewEditor .timeline-tracks {
   background: #ffffff !important;
   border-color: #e5e7eb !important;
   color: #111827 !important;
+}
+
+#viewEditor .transport-bar select {
+  background: #f3f4f6 !important;
+  color: #111827 !important;
+  border: 1px solid #e5e7eb !important;
 }
 
 #viewEditor .editor-sidebar,
