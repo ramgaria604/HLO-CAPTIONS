@@ -134,9 +134,37 @@
 }
 
 #viewEditor .timeline-clip,
-#viewEditor .caption-block {
+#viewEditor .caption-block,
+#viewEditor .timeline-block {
   border-radius: 8px !important;
   border: 1px solid #c4b5fd !important;
   background: #ede9fe !important;
   color: #111827 !important;
+}
+
+#viewEditor .transport-subrow,
+#viewEditor .timeline-container,
+#viewEditor .timeline-ribbon,
+#viewEditor #timelineRibbon,
+#viewEditor #timelineLane,
+#viewEditor .timeline-lane,
+#viewEditor .timeline-ruler,
+#viewEditor .drawer-panel,
+#viewEditor .drawer-header,
+#viewEditor .drawer-content,
+#viewEditor .bottom-nav {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border-color: #e5e7eb !important;
+}
+
+#viewEditor .transport-subrow *,
+#viewEditor .timeline-ruler *,
+#viewEditor .drawer-header *,
+#viewEditor .bottom-nav button {
+  color: #111827 !important;
+}
+
+#viewEditor .bottom-nav button.active {
+  color: #6c47ff !important;
 }
