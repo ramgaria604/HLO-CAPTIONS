@@ -911,47 +911,6 @@
     },
     "opacity": 0.9
   },
-  "glitch_rgb": {
-    "id": "glitch_rgb",
-    "name": "Glitch RGB 👾",
-    "layout": "line",
-    "anim": "glitch",
-    "reveal": "all",
-    "pos": 0.78,
-    "wordsPerCaption": 3,
-    "keyWords": 0,
-    "category": "classic",
-    "highlightColor": "#FF2D55",
-    "highlight": {
-      "mode": "color",
-      "color": "#FF2D55"
-    },
-    "big": {
-      "font": "Anton",
-      "weight": 400,
-      "size": 0.06,
-      "fill": {
-        "colors": [
-          "#FFFFFF"
-        ]
-      },
-      "upper": true,
-      "chroma": true
-    },
-    "small": {
-      "font": "Anton",
-      "weight": 400,
-      "size": 0.05,
-      "fill": {
-        "colors": [
-          "#FFFFFF"
-        ]
-      },
-      "upper": true,
-      "chroma": true
-    },
-    "opacity": 0.9
-  },
   "difference_invert": {
     "id": "difference_invert",
     "name": "Invert (difference)",
@@ -987,5 +946,107 @@
     "category": "blend",
     "highlightColor": "#FFFFFF",
     "opacity": 0.9
+  },
+  "acid_lesson": {
+    "name": "Acid Lesson",
+    "font": "Poppins",
+    "weight": 500,
+    "color": "#E8FC06",
+    "popColor": "#FBFBD6",
+    "heroColor": "#E8FC06",
+    "letterSpacing": "-0.035em",
+    "shadow": "none",
+    "category": "Creators"
+  },
+  "slow_mornings": {
+    "name": "Slow Mornings",
+    "font": "Libre Baskerville",
+    "weight": 400,
+    "italic": true,
+    "color": "#FFF5D6",
+    "category": "Editorial"
+  },
+  "ruby_rise": {
+    "name": "Ruby Rise",
+    "font": "Instrument Serif",
+    "weight": 400,
+    "italic": true,
+    "color": "#FFFFF0",
+    "heroFont": "Anton",
+    "letterSpacing": "-0.045em",
+    "category": "Multiline"
+  },
+  "glow_lime_drop": {
+    "name": "Lime Drop",
+    "font": "Inter",
+    "weight": 500,
+    "italic": true,
+    "uppercase": true,
+    "color": "#E8FC06",
+    "letterSpacing": "-0.02em",
+    "category": "Popular"
+  },
+  "deep_glow": {
+    "name": "Deep Glow",
+    "font": "Black Han Sans",
+    "weight": 400,
+    "uppercase": true,
+    "color": "#FF4FF0",
+    "shadow": "0 0 4px #FF4FF0, 0 0 12px #FF4FF0",
+    "category": "Neon & FX"
+  },
+  "social_3d": {
+    "name": "Parallax",
+    "font": "Montserrat",
+    "weight": 800,
+    "italic": true,
+    "uppercase": true,
+    "color": "#2B6FFF",
+    "stroke": "2px #FFFFFF",
+    "category": "Social"
+  },
+  "social_lime_italic": {
+    "name": "Tilt",
+    "font": "Montserrat",
+    "weight": 800,
+    "italic": true,
+    "uppercase": true,
+    "color": "#9EE84F",
+    "stroke": "2px #141414",
+    "category": "Social"
+  },
+  "paper_cut": {
+    "name": "Paper Cut",
+    "font": "Playfair Display",
+    "weight": 500,
+    "uppercase": true,
+    "color": "#3E2723",
+    "bgColor": "#E0E0E0",
+    "category": "Creators"
+  },
+  "candy_pop": {
+    "name": "Candy Pop",
+    "font": "Fredoka",
+    "weight": 400,
+    "color": "#FFDAEC",
+    "stroke": "2px #594C52",
+    "letterSpacing": "0.02em",
+    "category": "Creators"
+  },
+  "sketch_track": {
+    "name": "Sketch Track",
+    "font": "Kalam",
+    "weight": 700,
+    "color": "#F8F5ED",
+    "stroke": "1px #493C31",
+    "category": "Creators"
+  },
+  "serif_super": {
+    "name": "Serif Super",
+    "font": "Playfair Display",
+    "weight": 500,
+    "color": "#FFFFFF",
+    "shadow": "0 2px 10px rgba(0,0,0,0.6)",
+    "category": "Editorial"
   }
 }

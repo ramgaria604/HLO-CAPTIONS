@@ -1,0 +1,136 @@
+/* ==========================================================================
+   HLO CAPTIONS — Moonshot Studio Customize & Word-Role Controller
+   Wires Settings / Words (Normal, Pop, Hero) / Lines in #msCustomizeCard
+   ========================================================================== */
+(function () {
+  if (window.__msStudioInit) return;
+  window.__msStudioInit = true;
+
+  const state = {
+    wordsPerLine: 5,
+    linesPerCaption: 1,
+    punctuation: true,
+    emojis: true,
+    shadow: true,
+    shadowColor: '#0F080A',
+    lineSpacing: 102,
+    wordSpacing: 15,
+    activeRole: 'normal',
+    roles: {
+      normal: { color: '#E8FC06', size: 55, letterCase: 'sentence' },
+      pop: { color: '#FBFBD6', size: 55, letterCase: 'sentence' },
+      hero: { color: '#E8FC06', size: 55, letterCase: 'sentence' }
+    }
+  };
+  window.msStudioState = state;
+
+  // Sub-tab switching (Settings / Words / Lines)
+  const tabBtns = document.querySelectorAll('#msCustomizeTabs [data-ms-ctab]');
+  const panes = {
+    settings: document.getElementById('msCtabSettings'),
+    words: document.getElementById('msCtabWords'),
+    lines: document.getElementById('msCtabLines')
+  };
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-ms-ctab');
+      tabBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      Object.keys(panes).forEach((k) => {
+        if (panes[k]) panes[k].classList.toggle('hidden', k !== target);
+      });
+    });
+  });
+
+  // Steppers
+  function bindStepper(decId, incId, valId, key, min, max) {
+    const dec = document.getElementById(decId);
+    const inc = document.getElementById(incId);
+    const valEl = document.getElementById(valId);
+    if (!dec || !inc || !valEl) return;
+    dec.addEventListener('click', () => {
+      state[key] = Math.max(min, state[key] - 1);
+      valEl.textContent = String(state[key]);
+    });
+    inc.addEventListener('click', () => {
+      state[key] = Math.min(max, state[key] + 1);
+      valEl.textContent = String(state[key]);
+    });
+  }
+  bindStepper('msWordsPerLineDec', 'msWordsPerLineInc', 'msWordsPerLineVal', 'wordsPerLine', 1, 10);
+  bindStepper('msLinesPerCapDec', 'msLinesPerCapInc', 'msLinesPerCapVal', 'linesPerCaption', 1, 4);
+
+  // On/Off toggles
+  function bindToggle(id, key) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      state[key] = !state[key];
+      btn.classList.toggle('active', state[key]);
+      btn.textContent = state[key] ? 'On' : 'Off';
+      btn.setAttribute('data-on', String(state[key]));
+    });
+  }
+  bindToggle('msTogglePunctuation', 'punctuation');
+  bindToggle('msToggleEmojis', 'emojis');
+  bindToggle('msToggleShadow', 'shadow');
+
+  // Word Role switching (Normal / Pop / Hero)
+  const roleBtns = document.querySelectorAll('#msWordRoleTabs [data-ms-role]');
+  const roleColor = document.getElementById('msRoleColor');
+  const roleSize = document.getElementById('msRoleSize');
+  const roleSizeVal = document.getElementById('msRoleSizeVal');
+  const roleCase = document.getElementById('msRoleCase');
+
+  function syncRoleInputs() {
+    const r = state.roles[state.activeRole];
+    if (roleColor) roleColor.value = r.color;
+    if (roleSize) roleSize.value = String(r.size);
+    if (roleSizeVal) roleSizeVal.textContent = String(r.size);
+    if (roleCase) roleCase.value = r.letterCase;
+  }
+
+  roleBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeRole = btn.getAttribute('data-ms-role');
+      roleBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      syncRoleInputs();
+    });
+  });
+
+  if (roleColor) {
+    roleColor.addEventListener('input', (e) => {
+      state.roles[state.activeRole].color = e.target.value;
+    });
+  }
+  if (roleSize) {
+    roleSize.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      state.roles[state.activeRole].size = v;
+      if (roleSizeVal) roleSizeVal.textContent = String(v);
+    });
+  }
+  if (roleCase) {
+    roleCase.addEventListener('change', (e) => {
+      state.roles[state.activeRole].letterCase = e.target.value;
+    });
+  }
+
+  // Lines sliders
+  const lineSp = document.getElementById('msLineSpacing');
+  const lineSpVal = document.getElementById('msLineSpacingVal');
+  if (lineSp && lineSpVal) {
+    lineSp.addEventListener('input', (e) => {
+      state.lineSpacing = Number(e.target.value);
+      lineSpVal.textContent = String(state.lineSpacing);
+    });
+  }
+  const wordSp = document.getElementById('msWordSpacing');
+  const wordSpVal = document.getElementById('msWordSpacingVal');
+  if (wordSp && wordSpVal) {
+    wordSp.addEventListener('input', (e) => {
+      state.wordSpacing = Number(e.target.value);
+      wordSpVal.textContent = String(state.wordSpacing);
+    });
+  }
+})();
