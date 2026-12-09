@@ -1867,7 +1867,7 @@ def transcribe():
             # Clean vocal extraction: clean 16kHz resampling + 2.0s trailing padding (no distortion/rumble)
             subprocess.run([
                 ffmpeg_path(), "-y", "-threads", "0", "-i", str(WORK / name), "-vn",
-                "-af", "highpass=f=80,dynaudnorm=f=150:g=15,aresample=16000,apad=pad_dur=2.0",
+                "-af", "highpass=f=120,lowpass=f=4500,dynaudnorm=f=150:g=15,aresample=16000,apad=pad_dur=2.0",
                 "-ar", "16000", "-ac", "1", "-b:a", "128k", str(audio_for_groq)
             ], capture_output=True, check=True)
 
