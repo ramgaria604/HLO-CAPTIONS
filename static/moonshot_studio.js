@@ -115,6 +115,18 @@
       state.roles[state.activeRole].letterCase = e.target.value;
     });
   }
+  const roleEffect = document.getElementById('msRoleEffect');
+  if (roleEffect) {
+    roleEffect.addEventListener('change', (e) => {
+      state.roles[state.activeRole].effect = e.target.value;
+    });
+  }
+  const roleAnim = document.getElementById('msRoleAnim');
+  if (roleAnim) {
+    roleAnim.addEventListener('change', (e) => {
+      state.roles[state.activeRole].anim = e.target.value;
+    });
+  }
 
   // Lines sliders
   function bindRange(id, valId, key) {
