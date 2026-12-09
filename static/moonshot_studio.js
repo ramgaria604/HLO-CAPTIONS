@@ -117,22 +117,21 @@
   }
 
   // Lines sliders
-  const lineSp = document.getElementById('msLineSpacing');
-  const lineSpVal = document.getElementById('msLineSpacingVal');
-  if (lineSp && lineSpVal) {
-    lineSp.addEventListener('input', (e) => {
-      state.lineSpacing = Number(e.target.value);
-      lineSpVal.textContent = String(state.lineSpacing);
+  function bindRange(id, valId, key) {
+    const el = document.getElementById(id);
+    const valEl = document.getElementById(valId);
+    if (!el || !valEl) return;
+    el.addEventListener('input', (e) => {
+      state[key] = Number(e.target.value);
+      valEl.textContent = String(state[key]);
     });
   }
-  const wordSp = document.getElementById('msWordSpacing');
-  const wordSpVal = document.getElementById('msWordSpacingVal');
-  if (wordSp && wordSpVal) {
-    wordSp.addEventListener('input', (e) => {
-      state.wordSpacing = Number(e.target.value);
-      wordSpVal.textContent = String(state.wordSpacing);
-    });
-  }
+  bindRange('msLineSpacing', 'msLineSpacingVal', 'lineSpacing');
+  bindRange('msWordSpacing', 'msWordSpacingVal', 'wordSpacing');
+  bindRange('msShadowOpacity', 'msShadowOpacityVal', 'shadowOpacity');
+  bindRange('msShadowSoftness', 'msShadowSoftnessVal', 'shadowSoftness');
+  bindRange('msShadowDistance', 'msShadowDistanceVal', 'shadowDistance');
+  bindRange('msTransitionDur', 'msTransitionDurVal', 'transitionDuration');
 
   // Per-Line Controls (Apply scope + Line role)
   state.applyScope = 'this';
