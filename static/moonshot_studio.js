@@ -171,8 +171,10 @@
       const targetId = panelMap[key];
       if (!targetId) return;
       document.querySelectorAll('.tab-pane').forEach((p) => {
-        p.classList.toggle('hidden', p.id !== targetId);
-        p.classList.toggle('active', p.id === targetId);
+        const isTarget = p.id === targetId;
+        p.classList.toggle('hidden', !isTarget);
+        p.classList.toggle('active', isTarget);
+        p.style.setProperty('display', isTarget ? (targetId === 'tabTemplates' ? 'flex' : 'block') : 'none', 'important');
       });
     });
   });
