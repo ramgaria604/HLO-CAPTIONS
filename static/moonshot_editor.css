@@ -99,3 +99,39 @@
   color: #ffffff !important;
   border-color: #6c47ff !important;
 }
+
+/* Moonshot-Style Studio Workspace Structure */
+#viewEditor .editor-workspace,
+#viewEditor .editor-main {
+  background: #faf9f6 !important;
+}
+
+#viewEditor .editor-tabs,
+#viewEditor .studio-panel-tabs {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  padding: 6px 10px !important;
+  gap: 6px !important;
+}
+
+#viewEditor .editor-tabs button,
+#viewEditor .studio-panel-tabs button {
+  color: #6b7280 !important;
+  border-radius: 999px !important;
+  font-weight: 500 !important;
+}
+
+#viewEditor .editor-tabs button.active,
+#viewEditor .studio-panel-tabs button.active {
+  background: #ede9fe !important;
+  color: #6c47ff !important;
+  font-weight: 600 !important;
+}
+
+#viewEditor .timeline-clip,
+#viewEditor .caption-block {
+  border-radius: 8px !important;
+  border: 1px solid #c4b5fd !important;
+  background: #ede9fe !important;
+  color: #111827 !important;
+}
