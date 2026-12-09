@@ -1251,6 +1251,33 @@
                   </div>
                 </div>
               </div>
+
+              <!-- Moonshot-Style Per-Line Controls -->
+              <div class="control-card" id="msLineControlsCard" data-style-group="all text">
+                <div class="control-head" style="justify-content: space-between; align-items: center;">
+                  <span class="control-title">Line controls</span>
+                  <span style="font-size:11px; color:#a1a1aa;">Selected line</span>
+                </div>
+                <div style="display:grid; gap:10px; margin-top:10px;">
+                  <input type="text" id="msLineEditInput" class="template-search-input" style="width:100%;" placeholder="Edit selected line text...">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:12px; color:#d4d4d8;">Apply changes to</span>
+                    <select id="msApplyScope" class="lang-select" style="padding:4px 8px; font-size:12px;">
+                      <option value="this">This line</option>
+                      <option value="normal">All Normal words</option>
+                      <option value="all">All captions</option>
+                    </select>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:12px; color:#d4d4d8;">Line role</span>
+                    <div class="word-role-pill-group" id="msLineRolePills">
+                      <button type="button" class="btn-edit-mode active" data-line-role="normal">Normal</button>
+                      <button type="button" class="btn-edit-mode" data-line-role="pop">Pop</button>
+                      <button type="button" class="btn-edit-mode" data-line-role="hero">Hero</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <!-- 🎬 Active B-Rolls in Settings -->
               <!-- Moonshot-Style Dedicated Panels: Look, Voice, Audio, Hook, Thumbnail -->
               <div class="control-card ms-panel hidden" id="msPanelLook" data-ms-panel="look">

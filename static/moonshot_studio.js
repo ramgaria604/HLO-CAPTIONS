@@ -133,4 +133,21 @@
       wordSpVal.textContent = String(state.wordSpacing);
     });
   }
+
+  // Per-Line Controls (Apply scope + Line role)
+  state.applyScope = 'this';
+  state.lineRole = 'normal';
+  const applyScopeEl = document.getElementById('msApplyScope');
+  if (applyScopeEl) {
+    applyScopeEl.addEventListener('change', (e) => {
+      state.applyScope = e.target.value;
+    });
+  }
+  const lineRoleBtns = document.querySelectorAll('#msLineRolePills [data-line-role]');
+  lineRoleBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.lineRole = btn.getAttribute('data-line-role');
+      lineRoleBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
 })();
