@@ -1867,7 +1867,7 @@ def transcribe():
             # Clean vocal extraction: clean 16kHz resampling + 2.0s trailing padding (no distortion/rumble)
             subprocess.run([
                 ffmpeg_path(), "-y", "-threads", "0", "-i", str(WORK / name), "-vn",
-                "-af", "aresample=16000,apad=pad_dur=2.0",
+                "-af", "highpass=f=80,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=16000,apad=pad_dur=2.0",
                 "-ar", "16000", "-ac", "1", "-b:a", "128k", str(audio_for_groq)
             ], capture_output=True, check=True)
 
@@ -1882,6 +1882,7 @@ def transcribe():
                     post_data = [
                         ("model", current_groq_model),
                         ("response_format", "verbose_json"),
+                        ("temperature", "0"),
                         ("timestamp_granularities[]", "word"),
                         ("timestamp_granularities[]", "segment"),
                     ]
