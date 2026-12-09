@@ -161,33 +161,4 @@
       lineRoleBtns.forEach((b) => b.classList.toggle('active', b === btn));
     });
   });
-
-  // Ensure top Studio panel tabs switch .tab-pane visibility cleanly
-  const panelMap = {
-    templates: 'tabTemplates',
-    captions: 'tabCaptions',
-    transcript: 'tabCaptions',
-    style: 'tabStyle',
-    customize: 'tabStyle',
-    settings: 'tabStyle',
-    look: 'tabStyle',
-    voice: 'tabAudio',
-    audio: 'tabAudio',
-    broll: 'tabBroll',
-    hook: 'tabStyle',
-    thumbnail: 'tabStyle'
-  };
-  document.querySelectorAll('[data-ms-tab], [data-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = (btn.getAttribute('data-ms-tab') || btn.getAttribute('data-tab') || '').toLowerCase();
-      const targetId = panelMap[key];
-      if (!targetId) return;
-      document.querySelectorAll('.tab-pane').forEach((p) => {
-        const isTarget = p.id === targetId;
-        p.classList.toggle('hidden', !isTarget);
-        p.classList.toggle('active', isTarget);
-        p.style.setProperty('display', isTarget ? (targetId === 'tabTemplates' ? 'flex' : 'block') : 'none', 'important');
-      });
-    });
-  });
 })();
