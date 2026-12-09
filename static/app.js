@@ -30338,3 +30338,31 @@ document.addEventListener('touchend', function(e) {
     });
   });
 })();
+
+
+/* === Moonshot Dedicated Panel Switching === */
+(function initMoonshotPanelViews() {
+  const dock = document.getElementById('moonshotStudioDock');
+  if (!dock) return;
+  const panelMap = {
+    'look': 'msPanelLook',
+    'voice': 'msPanelVoice',
+    'audio': 'msPanelAudio',
+    'hook': 'msPanelHook',
+    'thumbnail': 'msPanelThumbnail',
+  };
+  dock.querySelectorAll('.ms-dock-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-ms-tab');
+      document.querySelectorAll('.ms-panel').forEach((p) => p.classList.add('hidden'));
+      const pid = panelMap[key];
+      if (pid) {
+        const el = document.getElementById(pid);
+        if (el) {
+          el.classList.remove('hidden');
+          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    });
+  });
+})();

@@ -1046,6 +1046,49 @@
             </div>
             <div class="style-options-grid">
               <!-- 🎬 Active B-Rolls in Settings -->
+              <!-- Moonshot-Style Dedicated Panels: Look, Voice, Audio, Hook, Thumbnail -->
+              <div class="control-card ms-panel hidden" id="msPanelLook" data-ms-panel="look">
+                <div class="control-head"><span class="control-title">✨ Look (AI Retouch &amp; Lighting)</span></div>
+                <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
+                  <button type="button" class="btn-edit-mode" data-look="one-tap">One-Tap Polish</button>
+                  <button type="button" class="btn-edit-mode" data-look="fix-light">Fix Light</button>
+                  <button type="button" class="btn-edit-mode" data-look="blur-bg">Blur Background</button>
+                  <button type="button" class="btn-edit-mode" data-look="skin-smooth">Skin Smooth</button>
+                </div>
+              </div>
+
+              <div class="control-card ms-panel hidden" id="msPanelVoice" data-ms-panel="voice">
+                <div class="control-head"><span class="control-title">🎙️ Voice &amp; Cleanup</span></div>
+                <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
+                  <button type="button" class="btn-edit-mode" id="btnMsCleanVoice">Remove Noise</button>
+                  <button type="button" class="btn-edit-mode" id="btnMsEnhanceVoice">Enhance Voice</button>
+                  <button type="button" class="btn-edit-mode" id="btnMsRemoveSilence">Remove Silence</button>
+                </div>
+              </div>
+
+              <div class="control-card ms-panel hidden" id="msPanelAudio" data-ms-panel="audio">
+                <div class="control-head"><span class="control-title">🎵 Audio (Music &amp; SFX)</span></div>
+                <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
+                  <button type="button" class="btn-edit-mode" data-sfx="whoosh">+ Whoosh SFX</button>
+                  <button type="button" class="btn-edit-mode" data-sfx="impact">+ Sub Impact</button>
+                  <button type="button" class="btn-edit-mode" data-sfx="chime">+ Chime</button>
+                </div>
+              </div>
+
+              <div class="control-card ms-panel hidden" id="msPanelHook" data-ms-panel="hook">
+                <div class="control-head"><span class="control-title">🪝 Hook Generator</span></div>
+                <input type="text" id="inputMsHook" class="template-search-input" style="width:100%;margin-top:8px;" placeholder="Type opening hook line...">
+              </div>
+
+              <div class="control-card ms-panel hidden" id="msPanelThumbnail" data-ms-panel="thumbnail">
+                <div class="control-head"><span class="control-title">🖼️ Thumbnail</span></div>
+                <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
+                  <button type="button" class="btn-edit-mode active" data-thumb="9:16">9:16 Vertical</button>
+                  <button type="button" class="btn-edit-mode" data-thumb="16:9">16:9 Wide</button>
+                  <button type="button" class="btn-edit-mode" data-thumb="1:1">1:1 Square</button>
+                </div>
+              </div>
+
               <!-- Phase 3: Pro B-Roll Layouts, Motion & Effects -->
               <div class="control-card" id="cardPhase3BrollFx" data-style-group="all broll motion">
                 <div class="control-head">
