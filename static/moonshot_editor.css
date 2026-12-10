@@ -19,7 +19,7 @@
   --ms-shadow-stage: 0 10px 28px rgba(17, 24, 39, 0.1);
 
   display: grid !important;
-  grid-template-rows: 52px minmax(0, 1fr) !important;
+  grid-template-rows: 52px minmax(0, 1fr) auto !important;
   width: 100% !important;
   height: 100dvh !important;
   max-height: 100dvh !important;
@@ -172,6 +172,9 @@
 
 /* 5. Downward / Side Inspector (#drawerPanel + .bottom-nav) */
 #viewEditor #drawerPanel {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
   position: static !important;
   inset: auto !important;
   transform: none !important;
