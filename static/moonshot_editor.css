@@ -1,6 +1,6 @@
 /* ==========================================================================
-   HLO CAPTIONS — MOONSHOT LIGHT STUDIO EDITOR (#viewEditor)
-   Zero-Overlap 100dvh CSS Grid Shell (Mobile Stack + Desktop 400px Split)
+   HLO CAPTIONS — MOONSHOT LIGHT STUDIO THEME (#viewEditor)
+   Theme colors & unused-control hiding only; layout.css handles all sizing.
    ========================================================================== */
 
 #viewEditor {
@@ -10,47 +10,17 @@
   --ms-text-main: #111827;
   --ms-text-muted: #6b7280;
   --ms-accent: #6c47ff;
-  --ms-accent-hover: #5835eb;
-  --ms-accent-soft: rgba(108, 71, 255, 0.1);
   --ms-border: #e5e7eb;
-  --ms-radius-sm: 8px;
-  --ms-radius-md: 12px;
-  --ms-shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
-  --ms-shadow-stage: 0 10px 28px rgba(17, 24, 39, 0.1);
-
-  display: grid !important;
-  grid-template-rows: 52px minmax(0, 1fr) auto !important;
-  width: 100% !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  overflow: hidden !important;
   background: var(--ms-bg-canvas) !important;
   color: var(--ms-text-main) !important;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  box-sizing: border-box;
-}
-
-#viewEditor.hidden {
-  display: none !important;
-}
-
-#viewEditor *,
-#viewEditor *::before,
-#viewEditor *::after {
-  box-sizing: border-box;
 }
 
 /* 1. Top Header */
 #viewEditor .editor-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 12px;
   background: var(--ms-bg-surface) !important;
   border-bottom: 1px solid var(--ms-border) !important;
   color: var(--ms-text-main) !important;
-  z-index: 10;
 }
 
 #viewEditor .editor-header *,
@@ -76,58 +46,21 @@
   color: #ffffff !important;
 }
 
-/* 2. Mobile-First Body Split (< 960px) */
-#viewEditor .editor-body {
-  display: grid !important;
-  grid-template-columns: 100% !important;
-  grid-template-rows: minmax(250px, 52fr) minmax(210px, 48fr) !important;
-  min-height: 0 !important;
-  min-width: 0 !important;
-  overflow: hidden !important;
-}
-
-/* 3. Video Stage (Height-driven 9:16 scaling) */
+/* 2. Stage, Transport & Timeline */
+#viewEditor .stage-section,
 #viewEditor .video-stage {
-  flex: 1 1 0% !important;
-  min-height: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 8px 12px !important;
   background: var(--ms-bg-canvas) !important;
-  overflow: hidden !important;
 }
 
-#viewEditor .player-container {
-  position: relative !important;
-  height: 100% !important;
-  max-height: 100% !important;
-  max-width: 100% !important;
-  width: auto !important;
-  aspect-ratio: 9 / 16 !important;
-  background: #0f172a !important;
-  border-radius: var(--ms-radius-md) !important;
-  box-shadow: var(--ms-shadow-stage) !important;
-  border: 1px solid rgba(17, 24, 39, 0.08) !important;
-  overflow: hidden !important;
-}
-
-/* 4. Transport Bar & Timeline */
-#viewEditor .transport-bar {
-  flex: 0 0 auto !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  padding: 4px 10px !important;
+#viewEditor .transport-bar,
+#viewEditor .transport-subrow,
+#viewEditor .timeline-section,
+#viewEditor .timeline-header,
+#viewEditor #timelineRibbon,
+#viewEditor #timelineLane {
   background: var(--ms-bg-surface) !important;
-  border-top: 1px solid var(--ms-border) !important;
-  overflow-x: auto !important;
-  scrollbar-width: none;
-}
-
-#viewEditor .transport-bar::-webkit-scrollbar {
-  display: none;
+  border-color: var(--ms-border) !important;
+  color: var(--ms-text-main) !important;
 }
 
 #viewEditor .transport-bar button,
@@ -154,15 +87,6 @@
   border: 1px solid var(--ms-border) !important;
 }
 
-#viewEditor .timeline-section,
-#viewEditor .timeline-header,
-#viewEditor #timelineRibbon,
-#viewEditor #timelineLane {
-  background: var(--ms-bg-surface) !important;
-  border-color: var(--ms-border) !important;
-  color: var(--ms-text-main) !important;
-}
-
 #viewEditor .timeline-block {
   border-radius: 6px !important;
   border: 1px solid #c4b5fd !important;
@@ -170,33 +94,32 @@
   color: var(--ms-text-main) !important;
 }
 
-/* 5. Downward / Side Inspector (#drawerPanel + .bottom-nav) */
-#viewEditor #drawerPanel {
-  display: block !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  position: static !important;
-  inset: auto !important;
-  transform: none !important;
-  height: auto !important;
-  max-height: none !important;
-  flex: 1 1 0% !important;
-  min-height: 0 !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  padding: 12px !important;
+/* 3. Drawer Panel & Bottom Nav */
+#viewEditor #drawerPanel,
+#viewEditor .drawer-header,
+#viewEditor .drawer-content,
+#viewEditor .moonshot-studio-dock {
   background: var(--ms-bg-canvas) !important;
   color: var(--ms-text-main) !important;
-  border-top: 1px solid var(--ms-border) !important;
-  -webkit-overflow-scrolling: touch;
+  border-color: var(--ms-border) !important;
+}
+
+#viewEditor .drawer-header *,
+#viewEditor .btn-drawer-tool,
+#viewEditor .ms-dock-tab {
+  color: var(--ms-text-main) !important;
+}
+
+#viewEditor .ms-dock-tab.active {
+  color: var(--ms-accent) !important;
+  background: rgba(108, 71, 255, 0.1) !important;
 }
 
 #viewEditor .control-card {
   background: var(--ms-bg-surface) !important;
   border: 1px solid var(--ms-border) !important;
   color: var(--ms-text-main) !important;
-  border-radius: var(--ms-radius-md) !important;
-  box-shadow: var(--ms-shadow-sm) !important;
+  border-radius: 12px !important;
 }
 
 #viewEditor .control-title {
@@ -216,43 +139,26 @@
   border-color: var(--ms-accent) !important;
 }
 
+#viewEditor .bottom-nav-bar,
 #viewEditor .bottom-nav {
-  position: static !important;
   background: var(--ms-bg-surface) !important;
   border-top: 1px solid var(--ms-border) !important;
-  color: var(--ms-text-main) !important;
 }
 
+#viewEditor .bottom-nav-bar button,
 #viewEditor .bottom-nav button {
   color: var(--ms-text-muted) !important;
 }
 
+#viewEditor .bottom-nav-bar button.active,
 #viewEditor .bottom-nav button.active {
   color: var(--ms-accent) !important;
 }
 
-/* Hide unused Section style & Auto edit triggers without breaking app.js */
+/* 4. Hide unused Section style & Auto edit triggers without breaking app.js */
 #viewEditor #btnSectionStyle,
 #viewEditor [data-ms-tab="auto-edit"],
 #viewEditor #navAutoEdit,
-#viewEditor .bottom-nav button[data-nav="auto-edit"] {
+#viewEditor .bottom-nav-bar button[data-nav="auto-edit"] {
   display: none !important;
-}
-
-/* 6. Desktop Studio Split (>= 960px) */
-@media (min-width: 960px) {
-  #viewEditor .editor-body {
-    grid-template-rows: minmax(0, 1fr) !important;
-    grid-template-columns: minmax(0, 1fr) 400px !important;
-  }
-
-  #viewEditor .video-stage {
-    padding: 18px 24px !important;
-  }
-
-  #viewEditor #drawerPanel {
-    padding: 16px !important;
-    border-top: none !important;
-    border-left: 1px solid var(--ms-border) !important;
-  }
 }
