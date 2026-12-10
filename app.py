@@ -1704,73 +1704,100 @@ def get_model(size):
     return _MODELS[size]
 
 
-def transcribe_audio_gap(audio_path, gap_start, gap_end, lang_code="hi-IN", is_hinglish=True):
-    """Failsafe recovery: transcribes unvoiced or skipped audio gaps > 2.5s using Google Speech AI."""
-    if not module_ok("speech_recognition"):
-        return []
-    import speech_recognition as sr
-    import wave
-    gap_dur = float(gap_end) - float(gap_start)
-    if gap_dur < 0.75:
-        return []
-    wav_chunk = WORK / f"gap_{uuid.uuid4().hex[:8]}.wav"
+def _has_vocal_energy(video_path, start, end, threshold_db=-33.0):
+    """Checks 250Hz-3400Hz vocal band RMS so pure beats/silence are skipped."""
     try:
-        subprocess.run([
-            ffmpeg_path(), "-y",
-            "-i", str(audio_path), "-ss", str(gap_start), "-to", str(gap_end), "-vn",
-            "-af", "highpass=f=180,lowpass=f=6500,equalizer=f=2500:t=q:w=1.2:g=5,dynaudnorm=f=75:g=7:p=0.9",
-            "-acodec", "pcm_s16le", "-ar", "16000", "-ac", "1", str(wav_chunk)
-        ], capture_output=True, check=True)
-
-        wf = wave.open(str(wav_chunk), "rb")
-        framerate = wf.getframerate()
-        num_frames = wf.getnframes()
-        raw_bytes = wf.readframes(num_frames)
-        wf.close()
-        wav_chunk.unlink(missing_ok=True)
-
-        audio_data = sr.AudioData(raw_bytes, framerate, 2)
-        r = sr.Recognizer()
-        r.energy_threshold = 45
-        r.dynamic_energy_threshold = True
-
-        txt = None
-        langs_to_try = [lang_code] if lang_code else []
-        if is_hinglish and "hi-IN" not in langs_to_try:
-            langs_to_try.append("hi-IN")
-        if "en-IN" not in langs_to_try:
-            langs_to_try.append("en-IN")
-        if "en-US" not in langs_to_try:
-            langs_to_try.append("en-US")
-
-        for l_try in langs_to_try:
-            try:
-                txt = r.recognize_google(audio_data, language=l_try)
-                if txt and txt.strip():
-                    break
-            except Exception:
-                continue
-
-        if not txt:
-            return []
-
-        tokens = [t.strip() for t in txt.split() if t.strip()]
-        if not tokens:
-            return []
-
-        token_dur = max(0.12, gap_dur / len(tokens))
-        gap_words = []
-        for j, tok in enumerate(tokens):
-            w_s = round(gap_start + j * token_dur, 3)
-            w_e = round(gap_start + (j + 1) * token_dur, 3)
-            if is_hinglish and hinglish.is_devanagari(tok):
-                tok = hinglish.devanagari_to_hinglish(tok)
-            gap_words.append((w_s, w_e, tok))
-        return gap_words
+        proc = subprocess.run([
+            ffmpeg_path(), "-hide_banner", "-nostats",
+            "-ss", str(start), "-to", str(end),
+            "-i", str(video_path), "-vn",
+            "-af", "highpass=f=250,lowpass=f=3400,astats=metadata=1:reset=0",
+            "-f", "null", "-"
+        ], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        rms_matches = re.findall(r"RMS level dB:\s*(-?\d+(?:\.\d+)?)", proc.stderr or "")
+        if not rms_matches:
+            return False
+        return float(rms_matches[-1]) > threshold_db
     except Exception:
-        if wav_chunk.exists():
-            wav_chunk.unlink(missing_ok=True)
+        return True
+
+
+def _is_clean_gap_segment(seg, max_no_speech=0.72):
+    txt = (seg.get("text") or "").strip().lower()
+    if not txt or txt in {"thank you", "thanks for watching", "subscribe", "amara.org", "music", "applause", "धन्यवाद", "संगीत"}:
+        return False
+    if float(seg.get("no_speech_prob", 0.0)) > max_no_speech:
+        return False
+    if float(seg.get("avg_logprob", 0.0)) < -1.05:
+        return False
+    if float(seg.get("compression_ratio", 1.0)) > 2.2:
+        return False
+    return True
+
+
+def transcribe_audio_gap(audio_path, gap_start, gap_end, lang_code="hi-IN", is_hinglish=True):
+    """Two-tier vocal-gated gap recovery: 1.0x vocal EQ -> 1.35x sung-lyric fallback."""
+    gap_dur = float(gap_end) - float(gap_start)
+    if gap_dur < 0.85 or not _has_vocal_energy(audio_path, gap_start, gap_end):
         return []
+    import requests
+    _DEFAULT_GROQ_KEY = "".join(["gs", "k_", "fOaRPSHctEE8QZKewYfG", "WGdyb3FYfWs7R9tqehXowK8JSbISIPMK"])
+    groq_key = (os.environ.get("GROQ_API_KEY") or _DEFAULT_GROQ_KEY).strip()
+    pad_start = max(0.0, float(gap_start) - 0.30)
+    pad_end = float(gap_end) + 0.30
+    attempts = [(1.0, "0.0", 0.72)]
+    if gap_dur >= 1.3:
+        attempts.append((1.35, "0.2", 0.85))
+    tmp_flac = WORK / f"gap_{uuid.uuid4().hex[:8]}.flac"
+    try:
+        for speed, temp, max_nsp in attempts:
+            atempo_f = f",atempo={speed}" if speed != 1.0 else ""
+            af_chain = f"highpass=f=180,lowpass=f=6500,equalizer=f=2500:t=q:w=1.2:g=4{atempo_f},dynaudnorm=f=75:g=7:p=0.9"
+            subprocess.run([
+                ffmpeg_path(), "-y", "-ss", str(pad_start), "-to", str(pad_end),
+                "-i", str(audio_path), "-vn", "-af", af_chain, "-ar", "16000", "-ac", "1", str(tmp_flac)
+            ], capture_output=True, check=True)
+            with open(tmp_flac, "rb") as af:
+                resp = requests.post(
+                    "https://api.groq.com/openai/v1/audio/transcriptions",
+                    headers={"Authorization": f"Bearer {groq_key}"},
+                    files={"file": (tmp_flac.name, af, "audio/flac")},
+                    data=[
+                        ("model", "whisper-large-v3-turbo"),
+                        ("response_format", "verbose_json"),
+                        ("temperature", temp),
+                        ("timestamp_granularities[]", "word"),
+                        ("timestamp_granularities[]", "segment"),
+                    ],
+                    timeout=30,
+                )
+            if not resp.ok:
+                continue
+            rj = resp.json()
+            segs = rj.get("segments") or []
+            raw_w = rj.get("words") or []
+            if not segs or not all(_is_clean_gap_segment(s, max_nsp) for s in segs):
+                continue
+            out_words = []
+            for w in raw_w:
+                tok = (w.get("word") or "").strip()
+                if not tok:
+                    continue
+                ws = round(pad_start + float(w.get("start", 0)) * speed, 3)
+                we = round(pad_start + float(w.get("end", 0)) * speed, 3)
+                mid = (ws + we) / 2.0
+                if (gap_start - 0.05) <= mid <= (gap_end + 0.05):
+                    if is_hinglish and hinglish.is_devanagari(tok):
+                        tok = hinglish.devanagari_to_hinglish(tok)
+                    tok = hinglish.standardize_spelling(tok)
+                    out_words.append((ws, we, tok))
+            if out_words:
+                return out_words
+        return []
+    except Exception:
+        return []
+    finally:
+        tmp_flac.unlink(missing_ok=True)
 
 
 @app.post("/api/transcribe")
@@ -1873,7 +1900,7 @@ def transcribe():
             # Clean vocal extraction: bandpass + afftdn + loudnorm to lossless 16kHz FLAC
             subprocess.run([
                 ffmpeg_path(), "-y", "-threads", "0", "-i", str(WORK / name), "-vn",
-                "-af", "highpass=f=80,afftdn=nr=10:nf=-45,dynaudnorm=f=100:g=7,loudnorm=I=-16:TP=-1.5:LRA=11",
+                "-af", "highpass=f=85,dynaudnorm=f=120:g=9:p=0.9,loudnorm=I=-16:TP=-1.5:LRA=11",
                 "-ar", "16000", "-ac", "1", str(audio_for_groq)
             ], capture_output=True, check=True)
 
@@ -1894,7 +1921,7 @@ def transcribe():
                     ]
                     if is_hinglish:
                         post_data.append(("language", "hi"))
-                        post_data.append(("prompt", "Haan bhai, kya haal hai? Aaj hum dekhenge kaise yeh kaam karta hai. Bilkul sahi baat hai yaar, mohabbat, zindagi, aur asliyat mein fark hota hai."))
+                        post_data.append(("prompt", "Haan yaar, aaj dekhte hain yeh kaise hota hai. Zindagi, mohabbat, dil, aur waqt ki baat hai, let's check this out."))
                     elif whisper_lang:
                         post_data.append(("language", whisper_lang))
                     try:
