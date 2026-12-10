@@ -161,4 +161,16 @@
       lineRoleBtns.forEach((b) => b.classList.toggle('active', b === btn));
     });
   });
+
+  // Standalone /editor-preview route: open #viewEditor immediately with sample state
+  if (window.location.pathname === '/editor-preview') {
+    const up = document.getElementById('viewUpload');
+    const ed = document.getElementById('viewEditor');
+    if (up) { up.classList.add('hidden'); up.classList.remove('active'); }
+    if (ed) { ed.classList.remove('hidden'); ed.classList.add('active'); }
+    const lane = document.getElementById('timelineLane');
+    if (lane && !lane.children.length) {
+      lane.innerHTML = '<div class="timeline-block active">Zaya sapne</div><div class="timeline-block">Jaya apne</div><div class="timeline-block">Chahte hain</div>';
+    }
+  }
 })();

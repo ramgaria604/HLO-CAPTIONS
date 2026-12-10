@@ -427,6 +427,11 @@ def index():
     return render_template("index.html")
 
 
+@app.get("/editor-preview")
+def editor_preview():
+    return render_template("index.html")
+
+
 @app.get("/layout_test.html")
 def layout_test_page():
     return send_from_directory(BASE, "layout_test.html")
