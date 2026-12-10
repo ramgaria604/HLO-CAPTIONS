@@ -1706,13 +1706,14 @@ def transcribe_audio_gap(audio_path, gap_start, gap_end, lang_code="hi-IN", is_h
     import speech_recognition as sr
     import wave
     gap_dur = float(gap_end) - float(gap_start)
-    if gap_dur < 1.0:
+    if gap_dur < 0.75:
         return []
     wav_chunk = WORK / f"gap_{uuid.uuid4().hex[:8]}.wav"
     try:
         subprocess.run([
             ffmpeg_path(), "-y",
             "-i", str(audio_path), "-ss", str(gap_start), "-to", str(gap_end), "-vn",
+            "-af", "highpass=f=180,lowpass=f=6500,equalizer=f=2500:t=q:w=1.2:g=5,dynaudnorm=f=75:g=7:p=0.9",
             "-acodec", "pcm_s16le", "-ar", "16000", "-ac", "1", str(wav_chunk)
         ], capture_output=True, check=True)
 
@@ -1859,7 +1860,7 @@ def transcribe():
     groq_key = (os.environ.get("GROQ_API_KEY") or d.get("groq_api_key") or _DEFAULT_GROQ_KEY).strip()
     groq_model = d.get("groq_model") or os.environ.get("GROQ_MODEL")
     if groq_model not in ("whisper-large-v3", "whisper-large-v3-turbo"):
-        groq_model = "whisper-large-v3"
+        groq_model = "whisper-large-v3-turbo"
     groq_engine_name = "Groq Whisper Large v3" if groq_model == "whisper-large-v3" else "Groq Whisper Large v3 Turbo"
     if groq_key:
         audio_for_groq = WORK / f"{name}_groq.flac"
@@ -1867,7 +1868,7 @@ def transcribe():
             # Clean vocal extraction: bandpass + afftdn + loudnorm to lossless 16kHz FLAC
             subprocess.run([
                 ffmpeg_path(), "-y", "-threads", "0", "-i", str(WORK / name), "-vn",
-                "-af", "highpass=f=80,lowpass=f=8000,afftdn=nf=-25,loudnorm=I=-16:TP=-1.5:LRA=11",
+                "-af", "highpass=f=80,afftdn=nr=10:nf=-45,dynaudnorm=f=100:g=7,loudnorm=I=-16:TP=-1.5:LRA=11",
                 "-ar", "16000", "-ac", "1", str(audio_for_groq)
             ], capture_output=True, check=True)
 
@@ -1886,10 +1887,11 @@ def transcribe():
                         ("timestamp_granularities[]", "word"),
                         ("timestamp_granularities[]", "segment"),
                     ]
-                    if whisper_lang:
-                        post_data.append(("language", whisper_lang))
                     if is_hinglish:
-                        post_data.append(("prompt", "Haan bhai, aaj hum baat karenge video editing ke baare mein. Basically, let's get straight into the point."))
+                        post_data.append(("language", "hi"))
+                        post_data.append(("prompt", "Haan bhai, kya haal hai? Aaj hum dekhenge kaise yeh kaam karta hai. Bilkul sahi baat hai yaar, mohabbat, zindagi, aur asliyat mein fark hota hai."))
+                    elif whisper_lang:
+                        post_data.append(("language", whisper_lang))
                     try:
                         groq_resp = requests.post(
                             "https://api.groq.com/openai/v1/audio/transcriptions",
@@ -1978,12 +1980,12 @@ def transcribe():
 
                     words.sort(key=lambda x: x[0])
 
-                    # Failsafe: check for any wide audio gaps (> 1.3s) where speech might have been skipped
+                    # Failsafe: check for any wide audio gaps (> 0.8s) where speech might have been skipped
                     gap_fillers = []
                     for idx_g in range(len(words) - 1):
                         g_start = words[idx_g][1]
                         g_end = words[idx_g + 1][0]
-                        if (g_end - g_start) > 1.3:
+                        if (g_end - g_start) > 0.8:
                             recovered = transcribe_audio_gap(WORK / name, g_start, g_end,
                                                              lang_code=recognition_lang, is_hinglish=is_hinglish)
                             if recovered:
