@@ -194,6 +194,16 @@
     });
   });
 
+  // Ensure clicking any #bottomNavBar button reopens #drawerPanel even if tab is already active
+  document.querySelectorAll('#bottomNavBar button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const edBody = document.getElementById('editorBody');
+      const drawer = document.getElementById('drawerPanel');
+      if (edBody) edBody.classList.add('drawer-open');
+      if (drawer) drawer.classList.remove('collapsed');
+    });
+  });
+
   // Standalone /editor-preview route: open #viewEditor immediately with sample state
   if (window.location.pathname === '/editor-preview') {
     const up = document.getElementById('viewUpload');

@@ -184,8 +184,21 @@
 }
 
 #viewEditor #bottomNavBar {
-  flex: 0 0 auto !important;
-  position: static !important;
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 60 !important;
+  width: 100% !important;
+  background: #ffffff !important;
+  border-top: 1px solid #e5e7eb !important;
+  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+}
+
+@media (max-width: 959px) {
+  #viewEditor:not(.hidden) {
+    padding-bottom: 60px !important;
+  }
 }
 
 @media (min-width: 960px) {
@@ -194,19 +207,46 @@
   }
 }
 
-/* Fix white-on-white headings, badges & toggles inside #drawerPanel */
+/* Fix white-on-white headings, badges, pills & controls inside #drawerPanel */
 #viewEditor #drawerPanel h2,
 #viewEditor #drawerPanel h3,
 #viewEditor #drawerPanel h4,
+#viewEditor #drawerPanel .preset-section-title,
 #viewEditor #drawerPanel .section-title,
 #viewEditor #drawerPanel .preset-group-title,
 #viewEditor #drawerPanel .group-title,
+#viewEditor #drawerPanel .stepper-label,
+#viewEditor #drawerPanel .control-card label,
+#viewEditor #drawerPanel .control-card span,
 #viewEditor #tabCaptions button {
   color: #111827 !important;
 }
 
+#viewEditor #drawerPanel .preset-section-badge,
 #viewEditor #drawerPanel .badge,
 #viewEditor #drawerPanel .depth-badge {
   background: #6c47ff !important;
   color: #ffffff !important;
+}
+
+#viewEditor #drawerPanel .stepper-card,
+#viewEditor #drawerPanel .lang-select,
+#viewEditor #drawerPanel select,
+#viewEditor #drawerPanel input[type="text"],
+#viewEditor #drawerPanel input[type="search"] {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid #e5e7eb !important;
+}
+
+#viewEditor #drawerPanel .cat-pill {
+  background: #f3f2ee !important;
+  color: #374151 !important;
+  border: 1px solid #e5e7eb !important;
+}
+
+#viewEditor #drawerPanel .cat-pill.active {
+  background: #6c47ff !important;
+  color: #ffffff !important;
+  border-color: #6c47ff !important;
 }
