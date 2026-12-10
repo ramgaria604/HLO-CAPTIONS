@@ -168,3 +168,18 @@
 #viewEditor .bottom-nav button.active {
   color: #6c47ff !important;
 }
+
+/* Hide unused Section style & Auto edit triggers without breaking app.js bindings */
+#viewEditor #btnSectionStyle,
+#viewEditor [data-ms-tab="auto-edit"],
+#viewEditor #navAutoEdit,
+#viewEditor .bottom-nav button[data-nav="auto-edit"] {
+  display: none !important;
+}
+
+/* Keep working settings & drawer cleanly downward */
+#viewEditor .drawer-panel {
+  position: relative !important;
+  max-height: none !important;
+  border-top: 1px solid #e5e7eb !important;
+}

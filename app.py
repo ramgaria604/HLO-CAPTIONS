@@ -1862,12 +1862,13 @@ def transcribe():
         groq_model = "whisper-large-v3"
     groq_engine_name = "Groq Whisper Large v3" if groq_model == "whisper-large-v3" else "Groq Whisper Large v3 Turbo"
     if groq_key:
-        audio_for_groq = WORK / f"{name}_groq.mp3"
+        audio_for_groq = WORK / f"{name}_groq.flac"
         try:
-            # Clean vocal extraction: clean 16kHz resampling + 2.0s trailing padding (no distortion/rumble)
+            # Clean vocal extraction: bandpass + afftdn + loudnorm to lossless 16kHz FLAC
             subprocess.run([
                 ffmpeg_path(), "-y", "-threads", "0", "-i", str(WORK / name), "-vn",
-                "-ar", "16000", "-ac", "1", "-b:a", "128k", str(audio_for_groq)
+                "-af", "highpass=f=80,lowpass=f=8000,afftdn=nf=-25,loudnorm=I=-16:TP=-1.5:LRA=11",
+                "-ar", "16000", "-ac", "1", str(audio_for_groq)
             ], capture_output=True, check=True)
 
             with open(audio_for_groq, "rb") as af:
@@ -1877,15 +1878,18 @@ def transcribe():
                 groq_resp = None
                 for attempt in range(2):
                     af.seek(0)
-                    files = {"file": (f"{name}.mp3", af, "audio/mpeg")}
+                    files = {"file": (f"{name}.flac", af, "audio/flac")}
                     post_data = [
                         ("model", current_groq_model),
                         ("response_format", "verbose_json"),
+                        ("temperature", "0.0"),
                         ("timestamp_granularities[]", "word"),
                         ("timestamp_granularities[]", "segment"),
                     ]
                     if whisper_lang:
                         post_data.append(("language", whisper_lang))
+                    if is_hinglish:
+                        post_data.append(("prompt", "Haan bhai, aaj hum baat karenge video editing ke baare mein. Basically, let's get straight into the point."))
                     try:
                         groq_resp = requests.post(
                             "https://api.groq.com/openai/v1/audio/transcriptions",
@@ -1974,12 +1978,12 @@ def transcribe():
 
                     words.sort(key=lambda x: x[0])
 
-                    # Failsafe: check for any wide audio gaps (> 2.8s) where speech might have been skipped
+                    # Failsafe: check for any wide audio gaps (> 1.3s) where speech might have been skipped
                     gap_fillers = []
                     for idx_g in range(len(words) - 1):
                         g_start = words[idx_g][1]
                         g_end = words[idx_g + 1][0]
-                        if (g_end - g_start) > 2.8:
+                        if (g_end - g_start) > 1.3:
                             recovered = transcribe_audio_gap(WORK / name, g_start, g_end,
                                                              lang_code=recognition_lang, is_hinglish=is_hinglish)
                             if recovered:
