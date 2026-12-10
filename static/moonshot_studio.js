@@ -162,6 +162,38 @@
     });
   });
 
+  // Wire #moonshotStudioDock .ms-dock-tab to switch .tab-pane cleanly
+  const dockMap = {
+    transcript: 'tabCaptions',
+    templates: 'tabTemplates',
+    customize: 'tabStyle',
+    look: 'tabStyle',
+    voice: 'tabAudio',
+    audio: 'tabAudio',
+    broll: 'tabBroll',
+    effects: 'tabStyle',
+    graphics: 'tabStyle',
+    hook: 'tabStyle',
+    thumbnail: 'tabStyle',
+    settings: 'tabStyle'
+  };
+  document.querySelectorAll('#moonshotStudioDock .ms-dock-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = (btn.getAttribute('data-ms-tab') || '').toLowerCase();
+      const targetId = dockMap[key];
+      if (!targetId) return;
+      document.querySelectorAll('#moonshotStudioDock .ms-dock-tab').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      document.querySelectorAll('#drawerPanel .tab-pane').forEach((p) => {
+        const isTarget = p.id === targetId;
+        p.classList.toggle('hidden', !isTarget);
+        p.classList.toggle('active', isTarget);
+        p.style.setProperty('display', isTarget ? (targetId === 'tabTemplates' ? 'flex' : 'block') : 'none', 'important');
+      });
+    });
+  });
+
   // Standalone /editor-preview route: open #viewEditor immediately with sample state
   if (window.location.pathname === '/editor-preview') {
     const up = document.getElementById('viewUpload');

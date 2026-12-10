@@ -162,3 +162,51 @@
 #viewEditor .bottom-nav-bar button[data-nav="auto-edit"] {
   display: none !important;
 }
+
+/* =========================================================
+   MOBILE 100dvh PINNING & CONTRAST FIXES
+   ========================================================= */
+#viewEditor:not(.hidden) {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+}
+
+#viewEditor .editor-header {
+  flex: 0 0 auto !important;
+}
+
+#viewEditor .editor-body {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+}
+
+#viewEditor #bottomNavBar {
+  flex: 0 0 auto !important;
+  position: static !important;
+}
+
+@media (min-width: 960px) {
+  #viewEditor #bottomNavBar {
+    display: none !important;
+  }
+}
+
+/* Fix white-on-white headings, badges & toggles inside #drawerPanel */
+#viewEditor #drawerPanel h2,
+#viewEditor #drawerPanel h3,
+#viewEditor #drawerPanel h4,
+#viewEditor #drawerPanel .section-title,
+#viewEditor #drawerPanel .preset-group-title,
+#viewEditor #drawerPanel .group-title,
+#viewEditor #tabCaptions button {
+  color: #111827 !important;
+}
+
+#viewEditor #drawerPanel .badge,
+#viewEditor #drawerPanel .depth-badge {
+  background: #6c47ff !important;
+  color: #ffffff !important;
+}
