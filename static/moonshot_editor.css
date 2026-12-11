@@ -171,6 +171,7 @@
   flex-direction: column !important;
   height: 100dvh !important;
   max-height: 100dvh !important;
+  padding-bottom: 0 !important;
   overflow: hidden !important;
 }
 
@@ -181,24 +182,16 @@
 #viewEditor .editor-body {
   flex: 1 1 0% !important;
   min-height: 0 !important;
+  overflow: hidden !important;
 }
 
 #viewEditor #bottomNavBar {
-  position: fixed !important;
-  bottom: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  z-index: 60 !important;
+  position: static !important;
+  flex: 0 0 auto !important;
   width: 100% !important;
   background: #ffffff !important;
   border-top: 1px solid #e5e7eb !important;
   padding-bottom: env(safe-area-inset-bottom, 0px) !important;
-}
-
-@media (max-width: 959px) {
-  #viewEditor:not(.hidden) {
-    padding-bottom: 60px !important;
-  }
 }
 
 @media (min-width: 960px) {
