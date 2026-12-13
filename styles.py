@@ -103,36 +103,73 @@ def pick_keys(tokens, max_keys=1):
     return keys
 
 
-def build_captions(words, per=3, max_keys=1, max_gap=0.85, max_len=3.4):
+def build_captions(words, per=3, max_keys=1, max_gap=0.85, max_len=5.0):
     """Group timed words into plain-text captions with seamless gap-closing and no misplaced words."""
     caps, cur = [], []
 
-    # Sanitize and clamp all word durations: no single spoken word ever exceeds 0.85s or overlaps next word
-    clamped_input_words = []
-    for idx_w, w in enumerate(words):
+    # ──────────────────────────────────────────────────────────────
+    # 1. Normalize & validate raw word timestamps (preserve true durations)
+    # ──────────────────────────────────────────────────────────────
+    raw_words = []
+    for w in words:
         ws = float(w[0])
         we = float(w[1])
         wt = str(w[2]).strip()
         if not wt:
             continue
-        next_s = float(words[idx_w + 1][0]) if (idx_w + 1 < len(words)) else (ws + 0.85)
-        max_allowed_e = min(ws + 0.85, max(ws + 0.1, next_s))
-        we = min(we, max_allowed_e)
+        # Ensure minimum duration of 0.1s
         if we <= ws:
-            we = ws + 0.2
-        clamped_input_words.append((round(ws, 3), round(we, 3), wt))
+            we = ws + 0.1
+        raw_words.append([ws, we, wt])
 
-    # Filter out immediate duplicate stutters (e.g. "tum tum", "the the")
+    if not raw_words:
+        return []
+
+    # ──────────────────────────────────────────────────────────────
+    # 2. Resolve overlaps intelligently (preserve long words, prevent collision)
+    #    Strategy: if word[i] overlaps word[i+1], shrink word[i] end to word[i+1] start
+    #    But never shrink below 0.1s. If still overlapping, shift word[i+1] start.
+    # ──────────────────────────────────────────────────────────────
+    for i in range(len(raw_words) - 1):
+        curr = raw_words[i]
+        next_w = raw_words[i + 1]
+        if curr[1] > next_w[0]:  # overlap detected
+            overlap = curr[1] - next_w[0]
+            # Try to shrink current word's end
+            new_end = max(curr[0] + 0.1, next_w[0])
+            if new_end < curr[1]:
+                curr[1] = round(new_end, 3)
+            else:
+                # Current word too short to shrink; shift next word start instead
+                next_w[0] = round(curr[1], 3)
+                # Ensure next word has minimum duration
+                if next_w[1] <= next_w[0]:
+                    next_w[1] = next_w[0] + 0.1
+
+    # ──────────────────────────────────────────────────────────────
+    # 3. Filter immediate duplicate stutters (e.g. "tum tum", "the the")
+    #    Merge identical words within 1.0s window
+    # ──────────────────────────────────────────────────────────────
     clean_words = []
-    for w in clamped_input_words:
-        wt = str(w[2]).strip()
+    for w in raw_words:
+        wt = w[2]
         if clean_words:
-            prev_wt = str(clean_words[-1][2]).strip()
-            # If identical word spoken within 0.7s of each other, merge into one
-            if wt.lower() == prev_wt.lower() and (w[0] - clean_words[-1][1]) <= 0.7:
-                clean_words[-1] = (clean_words[-1][0], min(clean_words[-1][0] + 0.85, max(clean_words[-1][1], w[1])), clean_words[-1][2])
+            prev_wt = clean_words[-1][2]
+            if wt.lower() == prev_wt.lower() and (w[0] - clean_words[-1][1]) <= 1.0:
+                # Merge: extend previous word's end to cover both
+                clean_words[-1][1] = max(clean_words[-1][1], w[1])
                 continue
         clean_words.append(w)
+
+    # ──────────────────────────────────────────────────────────────
+    # 4. Final safety: ensure strictly increasing, non-overlapping times
+    # ──────────────────────────────────────────────────────────────
+    for i in range(len(clean_words) - 1):
+        if clean_words[i][1] > clean_words[i + 1][0]:
+            # Hard boundary: current ends exactly when next starts
+            clean_words[i][1] = round(clean_words[i + 1][0], 3)
+            if clean_words[i][1] <= clean_words[i][0]:
+                clean_words[i][1] = clean_words[i][0] + 0.1
 
     def flush():
         if not cur:
@@ -215,7 +252,7 @@ def clean_captions_data(captions, remove_fillers=True, remove_repeats=True, clos
 
         if remove_repeats and cleaned_words:
             prev_tok = re.sub(r"[^\w\s]", "", cleaned_words[-1][2].lower()).strip()
-            if clean_tok and clean_tok == prev_tok and (w[0] - cleaned_words[-1][1]) <= 0.85:
+            if clean_tok and clean_tok == prev_tok and (w[0] - cleaned_words[-1][1]) <= 1.0:
                 repeats_count += 1
                 cleaned_words[-1] = (cleaned_words[-1][0], max(cleaned_words[-1][1], w[1]), cleaned_words[-1][2])
                 continue

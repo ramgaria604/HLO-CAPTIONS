@@ -1741,8 +1741,7 @@ def transcribe_audio_gap(audio_path, gap_start, gap_end, lang_code="hi-IN", is_h
     if gap_dur < 0.85 or not _has_vocal_energy(audio_path, gap_start, gap_end):
         return []
     import requests
-    _DEFAULT_GROQ_KEY = "".join(["gs", "k_", "fOaRPSHctEE8QZKewYfG", "WGdyb3FYfWs7R9tqehXowK8JSbISIPMK"])
-    groq_key = (os.environ.get("GROQ_API_KEY") or _DEFAULT_GROQ_KEY).strip()
+    groq_key = (os.environ.get("GROQ_API_KEY") or "").strip()
     pad_start = max(0.0, float(gap_start) - 0.30)
     pad_end = float(gap_end) + 0.30
     attempts = [(1.0, "0.0", 0.72)]
@@ -1888,8 +1887,8 @@ def transcribe():
     transcription_engine = None
 
     # Built-in high-accuracy Whisper Large v3 key (always ready out of the box, zero user prompt)
-    _DEFAULT_GROQ_KEY = "".join(["gs", "k_", "fOaRPSHctEE8QZKewYfG", "WGdyb3FYfWs7R9tqehXowK8JSbISIPMK"])
-    groq_key = (os.environ.get("GROQ_API_KEY") or d.get("groq_api_key") or _DEFAULT_GROQ_KEY).strip()
+    # Primary: GROQ_API_KEY env var (set on Render), Fallback: request body
+    groq_key = (os.environ.get("GROQ_API_KEY") or d.get("groq_api_key") or "").strip()
     groq_model = d.get("groq_model") or os.environ.get("GROQ_MODEL")
     if groq_model not in ("whisper-large-v3", "whisper-large-v3-turbo"):
         groq_model = "whisper-large-v3-turbo"
@@ -2502,8 +2501,7 @@ def generate_voiceover():
         # Transcribe the generated voiceover with Whisper to produce synchronized captions
         words = []
         try:
-            _DEFAULT_GROQ_KEY = "".join(["gs", "k_", "fOaRPSHctEE8QZKewYfG", "WGdyb3FYfWs7R9tqehXowK8JSbISIPMK"])
-            groq_key = (data.get("groq_api_key") or os.environ.get("GROQ_API_KEY") or _DEFAULT_GROQ_KEY).strip()
+            groq_key = (data.get("groq_api_key") or os.environ.get("GROQ_API_KEY") or "").strip()
             if groq_key:
                 with open(out_path, "rb") as af:
                     post_data = {
