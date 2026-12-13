@@ -17150,7 +17150,19 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     });
   }
 
+  // Map traditional tabs to moonshot tabs for sync
+  const TRADITIONAL_TO_MOONSHOT = {
+    'tabTemplates': 'templates',
+    'tabCaptions': 'transcript',
+    'tabStyle': 'customize',
+    'tabAudio': 'voice',
+    'tabBroll': 'broll',
+  };
+
   function openDrawerTab(targetId, opts = {}) {
+    // Special case: moonshot tabs call this with '__moonshot__' to just open drawer
+    const isMoonshotTrigger = (targetId === '__moonshot__');
+    
     if (targetId === 'tabTimeline') {
       closeDrawer();
       const btnNavTimeline = $('btnNavTimeline');
@@ -17162,6 +17174,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       syncTimelinePlayhead();
       return;
     }
+
     const prevTab = S.activeTab;
     const iconChevron = $('iconDrawerChevron');
     if (iconChevron) iconChevron.style.transform = 'rotate(0deg)';
@@ -17179,52 +17192,66 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       eb.style.setProperty('--sheet-h', targetSheetH);
     }
 
+    // Sync bottom nav buttons
     $$('.bottom-nav-btn').forEach(btn => {
       const tabAttr = btn.getAttribute('data-tab');
       btn.classList.toggle('active', tabAttr === targetId);
     });
 
-    $$('.tab-pane').forEach(p => {
-      const isActive = (p.id === targetId);
-      p.classList.toggle('active', isActive);
-      p.classList.toggle('hidden', !isActive);
-      if (!isActive) {
-        p.setAttribute('hidden', '');
-        p.style.setProperty('display', 'none', 'important');
-      } else {
-        p.removeAttribute('hidden');
-        p.style.setProperty('display', 'flex', 'important');
-      }
-    });
-
-    const dc = drawerPanel.querySelector('.drawer-content');
-    if (dc && (prevTab !== targetId || isInstant)) {
-      dc.scrollTop = 0;
+    // Sync moonshot dock tabs
+    const moonshotKey = TRADITIONAL_TO_MOONSHOT[targetId];
+    if (moonshotKey) {
+      document.querySelectorAll('.ms-dock-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-ms-tab') === moonshotKey);
+      });
     }
 
-    const titles = {
-      tabTemplates: '🎨 Templates',
-      tabCaptions: '📝 Captions',
-      tabBroll: '✨ Auto Edit & B-Roll',
-      tabStyle: '⚙️ Settings (Style & B-Rolls)',
-      tabAudio: '🎵 Voice & Audio'
-    };
-    drawerTitle.textContent = titles[targetId] || 'Editor Options';
+    if (!isMoonshotTrigger) {
+      // Traditional tab: show/hide tab-panes
+      $$('.tab-pane').forEach(p => {
+        const isActive = (p.id === targetId);
+        p.classList.toggle('active', isActive);
+        p.classList.toggle('hidden', !isActive);
+        if (!isActive) {
+          p.setAttribute('hidden', '');
+          p.style.setProperty('display', 'none', 'important');
+        } else {
+          p.removeAttribute('hidden');
+          p.style.setProperty('display', 'flex', 'important');
+        }
+      });
 
-    if (targetId === 'tabCaptions') {
-      renderCaptionsList();
-      if (typeof syncTypographyUI === 'function') syncTypographyUI();
-    } else if (targetId === 'tabBroll') {
-      renderBrollTab();
-    } else if (targetId === 'tabStyle') {
-      if (typeof syncHeroLookUI === 'function') syncHeroLookUI();
-      if (typeof syncTypographyUI === 'function') syncTypographyUI();
-      renderBrollTab();
-      const chkProgressLine = $('chkBottomProgressLine');
-      if (chkProgressLine) {
-        chkProgressLine.checked = Boolean(S.progressBar && S.progressBar.enabled === true);
+      const dc = drawerPanel.querySelector('.drawer-content');
+      if (dc && (prevTab !== targetId || isInstant)) {
+        dc.scrollTop = 0;
+      }
+
+      const titles = {
+        tabTemplates: '🎨 Templates',
+        tabCaptions: '📝 Captions',
+        tabBroll: '✨ Auto Edit & B-Roll',
+        tabStyle: '⚙️ Settings (Style & B-Rolls)',
+        tabAudio: '🎵 Voice & Audio'
+      };
+      drawerTitle.textContent = titles[targetId] || 'Editor Options';
+
+      if (targetId === 'tabCaptions') {
+        renderCaptionsList();
+        if (typeof syncTypographyUI === 'function') syncTypographyUI();
+      } else if (targetId === 'tabBroll') {
+        renderBrollTab();
+      } else if (targetId === 'tabStyle') {
+        if (typeof syncHeroLookUI === 'function') syncHeroLookUI();
+        if (typeof syncTypographyUI === 'function') syncTypographyUI();
+        renderBrollTab();
+        const chkProgressLine = $('chkBottomProgressLine');
+        if (chkProgressLine) {
+          chkProgressLine.checked = Boolean(S.progressBar && S.progressBar.enabled === true);
+        }
       }
     }
+    // For moonshot trigger, the unified dock handler already showed the right panels
+
     requestAnimationFrame(() => {
       fitCanvas();
       try { renderCanvas(true); } catch (_) {}
@@ -30311,60 +30338,112 @@ document.addEventListener('touchend', function(e) {
 })();
 
 
-/* === Moonshot 13-Tab Studio Dock Switcher === */
-(function initMoonshotStudioDock() {
+/* === UNIFIED 13-TAB STUDIO DOCK SWITCHER === */
+/* Maps each moonshot tab to its panel(s) and handles unified show/hide */
+(function initUnifiedStudioDock() {
   const dock = document.getElementById('moonshotStudioDock');
   if (!dock) return;
-  const tabMap = {
-    'auto-edit': 'cardPhase4AutoEdit',
-    'templates': 'categoryPills',
-    'customize': 'phase2StyleControls',
-    'broll': 'cardPhase3BrollFx',
-    'effects': 'cardPhase3BrollFx',
-    'graphics': 'cardPhase4AutoEdit',
-    'settings': 'cardSettingsBrolls',
+
+  // Complete mapping: every moonshot tab → panel ID(s) to show
+  const PANEL_MAP = {
+    'auto-edit':    ['cardPhase4AutoEdit'],
+    'transcript':   ['tabCaptions'],
+    'templates':    ['tabTemplates'],
+    'customize':    ['tabStyle'],
+    'look':         ['msPanelLook'],
+    'voice':        ['msPanelVoice'],
+    'audio':        ['msPanelAudio'],
+    'broll':        ['tabBroll'],
+    'effects':      ['cardPhase3BrollFx'],
+    'graphics':     ['cardPhase4AutoEdit'],
+    'hook':         ['msPanelHook'],
+    'thumbnail':    ['msPanelThumbnail'],
+    'settings':     ['cardSettingsBrolls'],
   };
+
+  // All panel selectors that can be shown/hidden
+  const ALL_PANEL_SELECTORS = [
+    '.tab-pane',
+    '.ms-panel',
+    '#cardPhase4AutoEdit',
+    '#cardPhase3BrollFx',
+    '#cardSettingsBrolls',
+    '#cardHeroLook',
+    '#cardLineByLine',
+    '#cardFontFamily',
+    '#cardTextCasing',
+    '#cardRealEstateColors',
+    '#cardBigType',
+    '#cardDualPlaneSettings',
+  ];
+
+  function hideAllPanels() {
+    ALL_PANEL_SELECTORS.forEach(sel => {
+      document.querySelectorAll(sel).forEach(el => {
+        el.classList.add('hidden');
+        el.setAttribute('hidden', '');
+        el.style.setProperty('display', 'none', 'important');
+      });
+    });
+  }
+
+  function showPanels(panelIds) {
+    panelIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.removeAttribute('hidden');
+        el.style.setProperty('display', '', 'important'); // reset to CSS default
+      }
+    });
+  }
+
+  function setDrawerTitle(tabName) {
+    const titleEl = document.getElementById('drawerTitle');
+    if (titleEl) titleEl.textContent = tabName.replace(/^[^\w]+/, '').trim();
+  }
+
+  // Click handler for all dock tabs
   dock.querySelectorAll('.ms-dock-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
+      // Update active tab styling
       dock.querySelectorAll('.ms-dock-tab').forEach((b) => b.classList.toggle('active', b === btn));
+
       const key = btn.getAttribute('data-ms-tab');
-      const titleEl = document.getElementById('drawerTitle');
-      if (titleEl) titleEl.textContent = btn.textContent.replace(/^[^\w]+/, '').trim();
-      const targetId = tabMap[key];
-      if (targetId) {
-        const el = document.getElementById(targetId);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const panelIds = PANEL_MAP[key] || [];
+
+      // Unified: hide everything, show only mapped panels
+      hideAllPanels();
+      showPanels(panelIds);
+      setDrawerTitle(btn.textContent);
+
+      // Special handling for tabs that need extra initialization
+      if (key === 'transcript') {
+        if (typeof renderCaptionsList === 'function') renderCaptionsList();
+        if (typeof syncTypographyUI === 'function') syncTypographyUI();
+      } else if (key === 'broll') {
+        if (typeof renderBrollTab === 'function') renderBrollTab();
+      } else if (key === 'customize' || key === 'settings') {
+        if (typeof syncHeroLookUI === 'function') syncHeroLookUI();
+        if (typeof syncTypographyUI === 'function') syncTypographyUI();
+        if (typeof renderBrollTab === 'function') renderBrollTab();
+      } else if (key === 'templates') {
+        // Ensure category pills are visible
+        const pills = document.getElementById('categoryPills');
+        if (pills) pills.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      // Ensure drawer is open
+      if (typeof openDrawerTab === 'function') {
+        // Use a fake tab ID to trigger drawer open without switching traditional tabs
+        openDrawerTab('__moonshot__', { instant: true });
       }
     });
   });
-})();
 
-
-/* === Moonshot Dedicated Panel Switching === */
-(function initMoonshotPanelViews() {
-  const dock = document.getElementById('moonshotStudioDock');
-  if (!dock) return;
-  const panelMap = {
-    'look': 'msPanelLook',
-    'voice': 'msPanelVoice',
-    'audio': 'msPanelAudio',
-    'hook': 'msPanelHook',
-    'thumbnail': 'msPanelThumbnail',
-  };
-  dock.querySelectorAll('.ms-dock-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = btn.getAttribute('data-ms-tab');
-      document.querySelectorAll('.ms-panel').forEach((p) => p.classList.add('hidden'));
-      const pid = panelMap[key];
-      if (pid) {
-        const el = document.getElementById(pid);
-        if (el) {
-          el.classList.remove('hidden');
-          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-      }
-    });
-  });
+  // Initialize: show default tab (templates)
+  const defaultTab = dock.querySelector('.ms-dock-tab.active') || dock.querySelector('[data-ms-tab="templates"]');
+  if (defaultTab) defaultTab.click();
 })();
 
 
