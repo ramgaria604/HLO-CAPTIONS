@@ -17313,6 +17313,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       try { renderCanvas(true); } catch (_) {}
     });
   }
+  // Expose globally for unified dock system (different IIFE scope)
+  window.openDrawerTab = openDrawerTab;
 
   function closeDrawer() {
     // On desktop side-by-side layout, inspector panel stays docked on the right
