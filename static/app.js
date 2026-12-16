@@ -18338,7 +18338,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       const headTop = (typeof window._editorialHeadTopRatio === 'number') ? window._editorialHeadTopRatio : 0.16;
       window.checkAutoHeadroom(headTop);
     }
-    const chkWhiteSplash = $('chkWhiteSplash'); const chkWhiteSplash = $('chkWhiteSplash'); if (chkWhiteSplash) {
+    const chkWhiteSplash = $('chkWhiteSplash');
+    if (chkWhiteSplash) {
       chkWhiteSplash.checked = (preset.whiteSplash !== false);
     }
     if (chkWhiteBloom) {
@@ -19165,7 +19166,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     const chkWhiteBloom = $('chkWhiteBloom');
     const cardDubaiEffects = $('cardDubaiEffects');
 
-    const chkWhiteSplash = $('chkWhiteSplash'); const chkWhiteSplash = $('chkWhiteSplash'); if (chkWhiteSplash) {
+    if (chkWhiteSplash) {
       chkWhiteSplash.addEventListener('change', (e) => {
         if (!S.style) S.style = {};
         S.style.whiteSplash = e.target.checked;
