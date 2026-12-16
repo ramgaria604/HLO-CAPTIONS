@@ -16547,10 +16547,66 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   const MAX_HISTORY = 40;
   let isApplyingHistory = false;
 
+  // ==========================================================================
+  // CAPTION SYNCHRONIZATION & OVERLAP FIX
+  // ==========================================================================
+  function validateAndFixCaptions(captions) {
+    if (!Array.isArray(captions) || captions.length === 0) return captions;
+
+    // 1. Sort by start time
+    captions.sort((a, b) => (a.start || 0) - (b.start || 0));
+
+    // 2. Fix overlaps: if caption[i] overlaps caption[i+1], adjust boundaries
+    for (let i = 0; i < captions.length - 1; i++) {
+      const curr = captions[i];
+      const next = captions[i + 1];
+      const currEnd = curr.end || (curr.start + 1);
+      const nextStart = next.start || 0;
+
+      if (currEnd > nextStart) {
+        // Overlap detected - adjust current end to next start (minimum 0.1s duration)
+        const newEnd = Math.max(curr.start + 0.1, nextStart);
+        curr.end = Math.round(newEnd * 100) / 100;
+        
+        // Update word timings in current caption if words exist
+        if (curr.words && curr.words.length) {
+          updateCaptionWordTimings(curr);
+        }
+      }
+    }
+
+    // 3. Fix any zero/negative durations
+    captions.forEach(cap => {
+      if (!cap.start || !cap.end || cap.end <= cap.start) {
+        cap.end = Math.round((cap.start + 0.5) * 100) / 100;
+        if (cap.words && cap.words.length) {
+          updateCaptionWordTimings(cap);
+        }
+      }
+    });
+
+    // 4. Re-sync word text with caption text if they diverged
+    captions.forEach(cap => {
+      if (cap.words && cap.words.length) {
+        const wordTexts = cap.words.map(w => w.t || w.word || '').filter(Boolean).join(' ');
+        if (wordTexts && wordTexts !== cap.text) {
+          cap.text = wordTexts;
+        }
+      }
+    });
+
+    return captions;
+  }
+
   function pushHistoryState(desc = '') {
     if (isApplyingHistory) return;
+    
+    // Validate and fix before saving to history
+    const fixedCaptions = validateAndFixCaptions(S.captions || []);
+    S.captions = fixedCaptions;
+    
     const snapshot = {
-      captions: JSON.parse(JSON.stringify(S.captions || [])),
+      captions: JSON.parse(JSON.stringify(fixedCaptions)),
       style: JSON.parse(JSON.stringify(S.style || {})),
       desc: desc || 'Change'
     };
@@ -18574,6 +18630,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         e.stopPropagation();
         if (S.selectedCaptionId === cap.id) deselectCaption();
         S.captions.splice(idx, 1);
+        validateAndFixCaptions(S.captions);
+        pushHistoryState('Delete caption');
         renderCaptionsList();
         renderTimeline();
         renderCanvas();
@@ -18598,6 +18656,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     };
     S.captions.push(newCap);
     S.captions.sort((a, b) => a.start - b.start);
+    validateAndFixCaptions(S.captions);
+    pushHistoryState('Add caption');
     renderCaptionsList();
     renderTimeline();
     renderCanvas();
@@ -20055,6 +20115,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Failed to clean captions');
           S.captions = normalizeCaptions(data.captions);
+          validateAndFixCaptions(S.captions);
+          pushHistoryState('Clean captions');
           renderCaptionsList();
           renderTimeline();
           const fCount = data.removed_fillers || 0;
@@ -20087,6 +20149,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to convert captions');
           S.captions = normalizeCaptions(data.captions);
           if (data.words && data.words.length > 0) S.words = data.words;
+          validateAndFixCaptions(S.captions);
+          pushHistoryState('Convert to Hinglish');
           renderCaptionsList();
           renderTimeline();
           renderCanvas();
@@ -22533,6 +22597,8 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
     }
 
     S.captions = newCaptions;
+    validateAndFixCaptions(S.captions);
+    pushHistoryState('Remove filler words');
     renderCaptionsList();
     renderTimeline();
     renderCanvas();
@@ -23689,6 +23755,8 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
         const data = await res.json();
         if (data.captions) {
           S.captions = normalizeCaptions(data.captions);
+          validateAndFixCaptions(S.captions);
+          pushHistoryState('Sync script');
           renderCaptionsList();
           renderTimeline();
           renderCanvas();
@@ -26870,6 +26938,7 @@ function setupTimelineActionBar() {
       };
 
       S.captions.splice(capIdx + 1, 0, newCap);
+      validateAndFixCaptions(S.captions);
       pushHistoryState('Split caption');
       console.log('[EDIT]', 'split', capIdx, -1, curT);
       renderTimeline();
@@ -26905,6 +26974,7 @@ function setupTimelineActionBar() {
       newCap.end = Math.round((newCap.start + newDur) * 100) / 100;
 
       S.captions.splice(capIdx + 1, 0, newCap);
+      validateAndFixCaptions(S.captions);
       pushHistoryState('Duplicate caption');
       console.log('[EDIT]', 'duplicate', capIdx, -1, newCap.start);
       renderTimeline();
@@ -26930,7 +27000,8 @@ function setupTimelineActionBar() {
       cap.text = (cap.text + ' ' + nextCap.text).trim();
       cap.words = (cap.words || []).concat(nextCap.words || []);
       S.captions.splice(capIdx + 1, 1);
-
+      updateCaptionWordTimings(cap);
+      validateAndFixCaptions(S.captions);
       pushHistoryState('Merge with next caption');
       console.log('[EDIT]', 'merge', capIdx, -1, cap.end);
       renderTimeline();
@@ -26956,6 +27027,7 @@ function setupTimelineActionBar() {
       cap.start = Math.round(newStart * 100) / 100;
       cap.end = Math.round((cap.end + delta) * 100) / 100;
       updateCaptionWordTimings(cap);
+      validateAndFixCaptions(S.captions);
 
       pushHistoryState('Nudge caption -0.1s');
       console.log('[EDIT]', 'nudge_minus', capIdx, -1, delta);
@@ -26980,6 +27052,7 @@ function setupTimelineActionBar() {
       cap.start = Math.round((cap.start + delta) * 100) / 100;
       cap.end = Math.round(newEnd * 100) / 100;
       updateCaptionWordTimings(cap);
+      validateAndFixCaptions(S.captions);
 
       pushHistoryState('Nudge caption +0.1s');
       console.log('[EDIT]', 'nudge_plus', capIdx, -1, delta);
@@ -26996,6 +27069,7 @@ function setupTimelineActionBar() {
       if (capIdx === -1) return;
       S.captions.splice(capIdx, 1);
       deselectCaption();
+      validateAndFixCaptions(S.captions);
       pushHistoryState('Delete caption');
       console.log('[EDIT]', 'delete', capIdx, -1, 0);
       renderTimeline();
@@ -27300,6 +27374,7 @@ function setupCaptionEditSheet() {
         });
       }
 
+      validateAndFixCaptions(S.captions);
       pushHistoryState('Edit caption text & word timings');
       console.log('[EDIT]', 'save_text_sheet', capIdx, -1, cap.text);
       closeSheet();
