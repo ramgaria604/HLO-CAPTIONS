@@ -30190,7 +30190,7 @@ function initHeroLookUI() {
     init();
   }
 
-})();
+;})();
 
 // Global delegated click listener so quality buttons are 100% clickable anywhere
 document.addEventListener('click', function(e) {
