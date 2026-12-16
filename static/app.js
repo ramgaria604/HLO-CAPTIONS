@@ -17107,10 +17107,14 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       });
     });
 
-    btnToggleTimeline.addEventListener('click', () => {
-      toggleTimelineView();
-    });
+    const btnToggleTimeline = $('btnToggleTimeline');
+    if (btnToggleTimeline) {
+      const btnToggleTimeline = $('btnToggleTimeline'); if (btnToggleTimeline) { btnToggleTimeline.addEventListener('click', () => {
+        toggleTimelineView();
+      });
+    }
 
+    const btnDrawerClose = $('btnDrawerClose');
     if (btnDrawerClose) {
       const handleClose = (e) => {
         if (e) {
@@ -17122,13 +17126,19 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       btnDrawerClose.addEventListener('click', handleClose);
     }
 
-    btnDrawerExpand.addEventListener('click', () => {
-      toggleDrawerFullscreen();
-    });
+    const btnDrawerExpand = $('btnDrawerExpand');
+    if (btnDrawerExpand) {
+      const btnDrawerExpand = $('btnDrawerExpand'); if (btnDrawerExpand) { btnDrawerExpand.addEventListener('click', () => {
+        toggleDrawerFullscreen();
+      });
+    }
 
-    btnGenerateTemplate.addEventListener('click', () => {
-      triggerGenerateActiveTemplate();
-    });
+    const btnGenerateTemplate = $('btnGenerateTemplate');
+    if (btnGenerateTemplate) {
+      btnGenerateTemplate.addEventListener('click', () => {
+        triggerGenerateActiveTemplate();
+      });
+    }
 
     $$('#categoryPills .cat-pill').forEach(pill => {
       pill.addEventListener('click', (e) => {
@@ -18328,7 +18338,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       const headTop = (typeof window._editorialHeadTopRatio === 'number') ? window._editorialHeadTopRatio : 0.16;
       window.checkAutoHeadroom(headTop);
     }
-    if (chkWhiteSplash) {
+    const chkWhiteSplash = $('chkWhiteSplash'); const chkWhiteSplash = $('chkWhiteSplash'); if (chkWhiteSplash) {
       chkWhiteSplash.checked = (preset.whiteSplash !== false);
     }
     if (chkWhiteBloom) {
@@ -19155,7 +19165,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     const chkWhiteBloom = $('chkWhiteBloom');
     const cardDubaiEffects = $('cardDubaiEffects');
 
-    if (chkWhiteSplash) {
+    const chkWhiteSplash = $('chkWhiteSplash'); const chkWhiteSplash = $('chkWhiteSplash'); if (chkWhiteSplash) {
       chkWhiteSplash.addEventListener('change', (e) => {
         if (!S.style) S.style = {};
         S.style.whiteSplash = e.target.checked;
@@ -19937,6 +19947,23 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   // TAB 4: AUDIO CONTROLS
   // ==========================================================================
   function setupAudioHandlers() {
+  const voiceoverVoice = $('voiceoverVoice');
+  const voiceoverText = $('voiceoverText');
+  const btnVoiceGenerate = $('btnVoiceGenerate');
+  const voicePacksList = $('voicePacksList');
+  if (!voiceoverVoice && !voiceoverText && !btnVoiceGenerate && !voicePacksList) {
+    console.warn('[setupAudioHandlers] Audio elements not found, skipping');
+    return;
+  }
+  // Guard against missing elements
+  const voiceoverVoice = $('voiceoverVoice');
+  const voiceoverText = $('voiceoverText');
+  const btnVoiceGenerate = $('btnVoiceGenerate');
+  const voicePacksList = $('voicePacksList');
+  if (!voiceoverVoice && !voiceoverText && !btnVoiceGenerate && !voicePacksList) {
+    console.warn('[setupAudioHandlers] Audio elements not found, skipping');
+    return;
+  }
     // SFX toggle
     $$('#sfxToggleGroup .btn-toggle').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -23704,6 +23731,13 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
   }
 
   function setupModalHandlers() {
+  const modalTemplates = $('modalTemplates');
+  const modalScript = $('modalScript');
+  const modalExport = $('modalExport');
+  if (!modalTemplates && !modalScript && !modalExport) {
+    console.warn('[setupModalHandlers] Modal elements not found, skipping');
+    return;
+  }
     const btnViralHooks = $('btnViralHooks');
     const modalHooks = $('modalHooks');
     const btnCloseHooksModal = $('btnCloseHooksModal');
