@@ -30436,6 +30436,24 @@ document.addEventListener('touchend', function(e) {
     'settings':     ['cardSettingsBrolls'],
   };
 
+  // Map moonshot tabs to traditional tab IDs for proper sync
+  const MOONSHOT_TO_TRADITIONAL = {
+    'transcript':   'tabCaptions',
+    'templates':    'tabTemplates',
+    'customize':    'tabStyle',
+    'broll':        'tabBroll',
+    // These don't have traditional equivalents - use '__moonshot__'
+    'auto-edit':    '__moonshot__',
+    'look':         '__moonshot__',
+    'voice':        '__moonshot__',
+    'audio':        '__moonshot__',
+    'effects':      '__moonshot__',
+    'graphics':     '__moonshot__',
+    'hook':         '__moonshot__',
+    'thumbnail':    '__moonshot__',
+    'settings':     '__moonshot__',
+  };
+
   // All panel selectors that can be shown/hidden
   const ALL_PANEL_SELECTORS = [
     '.tab-pane',
@@ -30508,10 +30526,10 @@ document.addEventListener('touchend', function(e) {
         if (pills) pills.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
 
-      // Ensure drawer is open
+      // Ensure drawer is open AND sync traditional tabs
       if (typeof openDrawerTab === 'function') {
-        // Use a fake tab ID to trigger drawer open without switching traditional tabs
-        openDrawerTab('__moonshot__', { instant: true });
+        const traditionalTab = MOONSHOT_TO_TRADITIONAL[key] || '__moonshot__';
+        openDrawerTab(traditionalTab, { instant: true });
       }
     });
   });
