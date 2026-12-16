@@ -17204,6 +17204,17 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       drawerPanel.style.setProperty('--sheet-h', targetPx);
       fitCanvas();
     });
+
+    // Moonshot drag handle (pill above transport bar) — click to toggle drawer open/closed
+    const moonshotHandle = $('moonshotDragHandle');
+    if (moonshotHandle) {
+      moonshotHandle.addEventListener('click', () => {
+        toggleTimelineView();
+      });
+      // Visual hint: change cursor to pointer
+      moonshotHandle.style.cursor = 'pointer';
+      moonshotHandle.title = 'Click to open/close panels';
+    }
   }
 
   // Map traditional tabs to moonshot tabs for sync
