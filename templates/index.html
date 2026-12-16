@@ -804,23 +804,69 @@
 
         <!-- Moonshot 13-Tab Studio Dock -->
         <div class="moonshot-studio-dock" id="moonshotStudioDock" role="tablist" aria-label="Studio Panels">
-          <button type="button" class="ms-dock-tab" data-ms-tab="auto-edit">✨ Auto edit</button>
-          <button type="button" class="ms-dock-tab" data-ms-tab="transcript">📝 Transcript</button>
-          <button type="button" class="ms-dock-tab active" data-ms-tab="templates">🎨 Templates</button>
-          <button type="button" class="ms-dock-tab" data-ms-tab="customize">🎛️ Customize</button>
-          <button type="button" class="ms-dock-tab" data-ms-tab="look">✨ Look</button>
-          <button type="button" class="ms-dock-tab" data-ms-tab="voice">🎙️ Voice</button>
-          <button type="button" class="ms-dock-tab" data-ms-tab="audio">🎵 Audio</button>
-          <button type="button" class="ms-dock-tab" data-ms-tab="broll">🎬 B-roll</button>
-          <button type="button" class="ms-dock-tab" data-ms-tab="effects">⚡ Effects</button>
-          <button type="button" class="ms-dock-tab" data-ms-tab="graphics">📊 Graphics</button>
-          <button type="button" class="ms-dock-tab" data-ms-tab="hook">🪝 Hook</button>
-          <button type="button" class="ms-dock-tab" data-ms-tab="thumbnail">🖼️ Thumbnail</button>
-          <button type="button" class="ms-dock-tab" data-ms-tab="settings">⚙️ Settings</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="auto" aria-label="Auto edit">✨ Auto edit</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="transcript" aria-label="Transcript">📝 Transcript</button>
+          <button type="button" class="ms-dock-tab active" data-ms-tab="style" aria-label="Templates">🎨 Templates</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="customize" aria-label="Customize">🎛️ Customize</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="look" aria-label="Look">✨ Look</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="voice" aria-label="Voice">🎙️ Voice</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="audio" aria-label="Audio">🎵 Audio</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="broll" aria-label="B-roll">🎬 B-roll</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="effects" aria-label="Effects">⚡ Effects</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="graphics" aria-label="Graphics">📊 Graphics</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="hook" aria-label="Hook">🪝 Hook</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="thumbnail" aria-label="Thumbnail">🖼️ Thumbnail</button>
+          <button type="button" class="ms-dock-tab" data-ms-tab="settings" aria-label="Settings">⚙️ Settings</button>
         </div>
-        <div class="drawer-content">
-          <!-- TAB 1: TEMPLATES -->
-          <div id="tabTemplates" class="tab-pane active">
+                        <div class="drawer-content" id="drawerContent">
+          <!-- PANEL 1: AUTO EDIT -->
+          <div id="panelAuto" class="ms-panel" data-ms-panel="auto" style="display:none;">
+            <div class="control-card">
+              <div class="control-head"><span class="control-title">✨ Auto Edit Formats</span></div>
+              <div class="auto-edit-categories" id="autoEditCategories"></div>
+            </div>
+          </div>
+
+          <!-- PANEL 2: TRANSCRIPT -->
+          <div id="panelTranscript" class="ms-panel" data-ms-panel="transcript" style="display:none;">
+            <div class="transcript-subtabs" id="transcriptSubtabs" role="tablist">
+              <button type="button" class="transcript-subtab active" data-subtab="transcript">Transcript</button>
+              <button type="button" class="transcript-subtab" data-subtab="script">Script</button>
+              <button type="button" class="transcript-subtab" data-subtab="select">Select</button>
+              <button type="button" class="transcript-subtab" data-subtab="hook">Hook</button>
+              <button type="button" class="transcript-subtab" data-subtab="broll">B-roll</button>
+            </div>
+            <div id="subpanelTranscript" class="transcript-subpanel" style="display:block;">
+              <div class="transcript-toolbar">
+                <div class="transcript-lang">
+                  <label for="transcriptLang">Language:</label>
+                  <select id="transcriptLang" class="styled-select">
+                    <option value="auto">Auto</option>
+                    <option value="en">English</option>
+                    <option value="hinglish">Hinglish</option>
+                    <option value="hi">Hindi</option>
+                  </select>
+                </div>
+              </div>
+              <div class="captions-list" id="captionsList"></div>
+            </div>
+            <div id="subpanelScript" class="transcript-subpanel" style="display:none;">
+              <textarea id="scriptEditor" class="script-textarea" placeholder="Paste or write your script here..."></textarea>
+              <button id="btnApplyScript" class="btn-primary">Apply Script</button>
+            </div>
+            <div id="subpanelSelect" class="transcript-subpanel" style="display:none;">
+              <p class="text-muted">Select words to apply styles</p>
+            </div>
+            <div id="subpanelHook" class="transcript-subpanel" style="display:none;">
+              <p class="text-muted">Hook editor</p>
+            </div>
+            <div id="subpanelBroll" class="transcript-subpanel" style="display:none;">
+              <p class="text-muted">B-roll suggestions</p>
+            </div>
+          </div>
+
+          <!-- PANEL 3: TEMPLATES -->
+          <div id="panelTemplates" class="ms-panel" data-ms-panel="style" style="display:block;">
             <div class="templates-toolbar">
               <div class="template-search-wrap">
                 <button type="button" id="btnTemplateSearchToggle" class="btn-search-toggle" title="Search templates" aria-label="Search templates">
@@ -845,7 +891,6 @@
               <button id="btnOpenFullTemplates" class="btn-pill-action" style="display:none;"></button>
             </div>
 
-                        <!-- COMPACT VIDEO TEMPLATES ROW (Rule 2) -->
             <div class="compact-vtemplate-row" id="videoTemplatesCompactRow" style="display:none !important;">
               <div class="compact-vtemplate-info">
                 <div class="compact-vtemplate-badge-row">
@@ -853,7 +898,7 @@
                   <span id="activeTemplateBadge" class="vtemplate-ai-badge">Off</span>
                 </div>
                 <div class="compact-vtemplate-title">Video Templates</div>
-                <div class="compact-vtemplate-sub">Pop Studio & Real Estate styles</div>
+                <div class="compact-vtemplate-sub">Pop Studio &amp; Real Estate styles</div>
               </div>
               <div class="compact-vtemplate-controls">
                 <select id="selectVideoTemplate" class="vtemplate-select-pill" title="Choose video template" aria-label="Choose video template">
@@ -862,12 +907,11 @@
                   <option value="specialRealEstate">Real Estate (Below)</option>
                 </select>
                 <button type="button" id="btnToggleTemplateSettings" class="btn-template-settings-gear" title="Template Settings" aria-label="Template Settings">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 </button>
               </div>
             </div>
 
-            <!-- FEATURED VIDEO TEMPLATES ROW (Rule 9) -->
             <div class="featured-templates-section" style="display:none !important;">
               <div class="featured-section-title">FEATURED TEMPLATES</div>
               <div class="featured-templates-scroll" id="featuredTemplatesScroll">
@@ -878,10 +922,9 @@
                   </div>
                   <div class="featured-card-info">
                     <span class="featured-tag">🎉 POP STUDIO</span>
-                    <span class="featured-name">Scenes & Stickers</span>
+                    <span class="featured-name">Scenes &amp; Stickers</span>
                   </div>
                 </div>
-
                 <div class="featured-card" id="featuredCardRealEstate" data-template="specialRealEstate" title="Activate Real Estate Below Template">
                   <div class="featured-thumb featured-thumb-re">
                     <div class="featured-hero-preview">HERO BELOW</div>
@@ -892,7 +935,6 @@
                     <span class="featured-name">Below / Lower 3rd</span>
                   </div>
                 </div>
-
                 <div class="featured-card" id="featuredCardDuoPop" data-preset="duo_sunset" title="Apply Duo Pop Preset">
                   <div class="featured-thumb featured-thumb-duo">
                     <div class="featured-duo-top">SOME MOMENTS</div>
@@ -906,9 +948,7 @@
               </div>
             </div>
 
-            <!-- EXPANDABLE ACCORDION FOR TEMPLATE SETTINGS -->
             <div id="vtemplateSettingsAccordion" class="vtemplate-settings-accordion hidden">
-              <!-- Real Estate Settings Body -->
               <div id="vtemplateRealEstateSection" class="vtemplate-settings-body hidden">
                 <div class="vtemplate-header" style="margin-bottom:8px;">
                   <span class="vtemplate-name" style="font-size:14px;">Special Real Estate Controls</span>
@@ -935,1710 +975,438 @@
                     <span>Big Type</span>
                   </label>
                   <label class="vtemplate-check-label">
-                    <input type="checkbox" id="chkRealEstatePunch" checked>
-                    <span>⚡ Camera Punch</span>
+                    <input type="checkbox" id="chkRealEstateHero" checked>
+                    <span>Hero Word</span>
                   </label>
                   <label class="vtemplate-check-label">
-                    <input type="checkbox" id="chkRealEstateGlow" checked>
-                    <span>👑 Person Glow</span>
-                  </label>
-                  <label class="vtemplate-check-label">
-                    <input type="checkbox" id="chkRealEstateLowerThird">
-                    <span>👤 Lower Third (3s)</span>
-                  </label>
-                  <label class="vtemplate-check-label">
-                    <input type="checkbox" id="chkRealEstateLocation">
-                    <span>📍 Location Tag</span>
-                  </label>
-                  <label class="vtemplate-check-label">
-                    <input type="checkbox" id="chkRealEstateDepthShadow" checked>
-                    <span>👥 Depth Shadow</span>
+                    <input type="checkbox" id="chkRealEstateBelow" checked>
+                    <span>Below Position</span>
                   </label>
                 </div>
-                <div class="vtemplate-inputs-grid" id="vtemplateLowerThirdInputs">
-                  <div class="vtemplate-input-box">
-                    <label>Presenter Name</label>
-                    <input type="text" id="inputRealEstateName" value="" placeholder="Presenter Name">
+              </div>
+            </div>
+
+            <div class="front-preset-grid" id="frontPresetGrid" aria-label="All caption presets"></div>
+          </div>
+
+          <!-- PANEL 4: CUSTOMIZE -->
+          <div id="panelCustomize" class="ms-panel" data-ms-panel="customize" style="display:none;">
+            <div class="control-card" id="msCustomizeCard" data-style-group="all text color">
+              <div class="control-head" style="justify-content: space-between; align-items: center;">
+                <span class="control-title">Customize the template</span>
+                <div class="word-role-pill-group" id="msCustomizeTabs" role="tablist">
+                  <button type="button" class="btn-edit-mode active" data-ms-ctab="settings">Settings</button>
+                  <button type="button" class="btn-edit-mode" data-ms-ctab="words">Words</button>
+                  <button type="button" class="btn-edit-mode" data-ms-ctab="lines">Lines</button>
+                </div>
+              </div>
+              <div id="msCtabSettings" class="ms-ctab-pane" style="margin-top: 12px; display: grid; gap: 10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12.5px; color:#d4d4d8;">Words per line</span>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" class="btn-edit-mode" id="msWordsPerLineDec">-</button>
+                    <span id="msWordsPerLineVal" style="font-size:13px; font-weight:700; min-width:18px; text-align:center;">5</span>
+                    <button type="button" class="btn-edit-mode" id="msWordsPerLineInc">+</button>
                   </div>
-                  <div class="vtemplate-input-box">
-                    <label>Role / Company</label>
-                    <input type="text" id="inputRealEstateRole" value="" placeholder="Role or Brokerage">
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12.5px; color:#d4d4d8;">Lines per caption</span>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" class="btn-edit-mode" id="msLinesPerCapDec">-</button>
+                    <span id="msLinesPerCapVal" style="font-size:13px; font-weight:700; min-width:18px; text-align:center;">1</span>
+                    <button type="button" class="btn-edit-mode" id="msLinesPerCapInc">+</button>
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12.5px; color:#d4d4d8;">Punctuation</span>
+                  <button type="button" class="btn-edit-mode active" id="msTogglePunctuation" data-on="true">On</button>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12.5px; color:#d4d4d8;">Emojis</span>
+                  <button type="button" class="btn-edit-mode active" id="msToggleEmojis" data-on="true">On</button>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12.5px; color:#d4d4d8;">Shadow</span>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <input type="color" id="msShadowColor" value="#0F080A" title="Shadow color" style="width:26px;height:24px;border:none;background:transparent;cursor:pointer;">
+                    <button type="button" class="btn-edit-mode active" id="msToggleShadow" data-on="true">On</button>
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12px; color:#a1a1aa;">Shadow opacity (<span id="msShadowOpacityVal">58</span>%)</span>
+                  <input type="range" id="msShadowOpacity" min="0" max="100" value="58" style="width:120px;">
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12px; color:#a1a1aa;">Shadow softness (<span id="msShadowSoftnessVal">8</span>px)</span>
+                  <input type="range" id="msShadowSoftness" min="0" max="30" value="8" style="width:120px;">
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12px; color:#a1a1aa;">Shadow distance (<span id="msShadowDistanceVal">2</span>px)</span>
+                  <input type="range" id="msShadowDistance" min="0" max="20" value="2" style="width:120px;">
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12px; color:#a1a1aa;">Transition duration (<span id="msTransitionDurVal">0.12</span>s)</span>
+                  <input type="range" id="msTransitionDur" min="0" max="0.5" step="0.02" value="0.12" style="width:120px;">
+                </div>
+              </div>
+              <div id="msCtabWords" class="ms-ctab-pane" style="margin-top: 12px; display:none;">
+                <div class="word-role-pill-group" id="msWordRoleTabs" style="margin-bottom: 10px;">
+                  <button type="button" class="btn-edit-mode active" data-ms-role="normal">Normal</button>
+                  <button type="button" class="btn-edit-mode" data-ms-role="pop">Pop</button>
+                  <button type="button" class="btn-edit-mode" data-ms-role="hero">Hero</button>
+                </div>
+                <div style="display:grid; gap:8px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:12.5px; color:#d4d4d8;">Role color</span>
+                    <input type="color" id="msRoleColor" value="#E8FC06" style="width:32px;height:26px;border:none;background:transparent;cursor:pointer;">
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:12.5px; color:#d4d4d8;">Font size (<span id="msRoleSizeVal">55</span>px)</span>
+                    <input type="range" id="msRoleSize" min="24" max="110" value="55" style="width:120px;">
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:12.5px; color:#d4d4d8;">Letter case</span>
+                    <select id="msRoleCase" class="lang-select" style="padding:4px 8px; font-size:12px;">
+                      <option value="sentence">Sentence case</option>
+                      <option value="title">Title Case</option>
+                      <option value="upper">UPPERCASE</option>
+                      <option value="lower">lowercase</option>
+                    </select>
                   </div>
                 </div>
               </div>
+              <div id="msCtabLines" class="ms-ctab-pane" style="margin-top: 12px; display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12.5px; color:#d4d4d8;">Line spacing (<span id="msLineSpacingVal">102</span>%)</span>
+                  <input type="range" id="msLineSpacing" min="80" max="160" value="102" style="width:120px;">
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12.5px; color:#d4d4d8;">Word spacing (<span id="msWordSpacingVal">15</span>px)</span>
+                  <input type="range" id="msWordSpacing" min="0" max="40" value="15" style="width:120px;">
+                </div>
+              </div>
+            </div>
 
-              <!-- Pop Studio Settings Body -->
-              <div id="vtemplatePopStudioSection" class="vtemplate-settings-body hidden">
-                <div class="vtemplate-header" style="margin-bottom:8px;">
-                  <span class="vtemplate-name" style="font-size:14px;">Pop Studio Controls</span>
-                  <label class="switch-toggle">
-                    <input type="checkbox" id="togglePopStudio">
-                    <span class="switch-slider"></span>
-                  </label>
+            <div class="control-card" id="msLineControlsCard" data-style-group="all text">
+              <div class="control-head" style="justify-content: space-between; align-items: center;">
+                <span class="control-title">Line controls</span>
+                <span style="font-size:11px; color:#a1a1aa;">Selected line</span>
+              </div>
+              <div style="display:grid; gap:10px; margin-top:10px;">
+                <input type="text" id="msLineEditInput" class="template-search-input" style="width:100%;" placeholder="Edit selected line text...">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12px; color:#d4d4d8;">Apply changes to</span>
+                  <select id="msApplyScope" class="lang-select" style="padding:4px 8px; font-size:12px;">
+                    <option value="this">This line</option>
+                    <option value="normal">All Normal words</option>
+                    <option value="all">All captions</option>
+                  </select>
                 </div>
-                <div class="vtemplate-row">
-                  <span class="vtemplate-row-label">Palette:</span>
-                  <div class="palette-swatch-list" id="popStudioPaletteSwatches">
-                    <button type="button" class="swatch-pill active" data-palette="auto" title="Auto Rotate Palettes">Auto</button>
-                    <button type="button" class="swatch-pill" data-palette="sunset" title="Sunset Pop" style="background: linear-gradient(135deg, #2A1B5E, #5B2EBF, #FFD93D);"></button>
-                    <button type="button" class="swatch-pill" data-palette="mint" title="Mint Fresh" style="background: linear-gradient(135deg, #0F3D3E, #127A6B, #7CFFCB);"></button>
-                    <button type="button" class="swatch-pill" data-palette="cherry" title="Cherry Cream" style="background: linear-gradient(135deg, #FFF3E6, #FFE0D1, #FF4D6D);"></button>
-                    <button type="button" class="swatch-pill" data-palette="neon" title="Midnight Neon" style="background: linear-gradient(135deg, #0B0F1F, #1B1F4B, #00F0FF);"></button>
-                    <button type="button" class="swatch-pill" data-palette="bubblegum" title="Bubblegum" style="background: linear-gradient(135deg, #FFD6E8, #E6C7FF, #7B4DFF);"></button>
-                  </div>
-                </div>
-                <div class="vtemplate-row">
-                  <span class="vtemplate-row-label">Scene mix:</span>
-                  <div class="segmented-control" id="popStudioSceneMixGroup" style="display:inline-flex; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.12);">
-                    <button type="button" class="btn-segment" data-mix="calm" style="padding:4px 10px; font-size:11px; background:rgba(255,255,255,0.06); color:#cbd5e1; border:none; cursor:pointer;">Calm</button>
-                    <button type="button" class="btn-segment active" data-mix="balanced" style="padding:4px 10px; font-size:11px; background:#8b5cf6; color:#fff; border:none; cursor:pointer;">Balanced</button>
-                    <button type="button" class="btn-segment" data-mix="wild" style="padding:4px 10px; font-size:11px; background:rgba(255,255,255,0.06); color:#cbd5e1; border:none; cursor:pointer;">Wild</button>
-                  </div>
-                </div>
-                <div class="vtemplate-checks-grid">
-                  <label class="vtemplate-check-label">
-                    <input type="checkbox" id="chkPopDoodles" checked>
-                    <span>✨ Doodles & Sparkles</span>
-                  </label>
-                  <label class="vtemplate-check-label">
-                    <input type="checkbox" id="chkPopEmoji" checked>
-                    <span>🎉 Emoji Stickers</span>
-                  </label>
-                  <label class="vtemplate-check-label">
-                    <input type="checkbox" id="chkPopPunch" checked>
-                    <span>⚡ Camera Punch</span>
-                  </label>
-                </div>
-                <div class="vtemplate-row" style="flex-direction: column; align-items: stretch; margin-top: 8px;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                    <span class="vtemplate-row-label">Scene Beats:</span>
-                    <span id="popBeatsCountLabel" style="font-size:11px; color:#94a3b8;">0 beats</span>
-                  </div>
-                  <div id="popBeatsListContainer" class="pop-beats-scroll-list" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12px; color:#d4d4d8;">Line role</span>
+                  <div class="word-role-pill-group" id="msLineRolePills">
+                    <button type="button" class="btn-edit-mode active" data-line-role="normal">Normal</button>
+                    <button type="button" class="btn-edit-mode" data-line-role="pop">Pop</button>
+                    <button type="button" class="btn-edit-mode" data-line-role="hero">Hero</button>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- MULTI-FRAME VIDEO TEMPLATE CUSTOMIZER (Chrono Vault HUD / Atelier Zine Studio) -->
-            <div id="videoTemplateCustomizer" class="vtemplate-customizer hidden" aria-label="Customize Multi-Frame Video Template">
-              <div class="vt-custom-head">
-                <div class="vt-custom-title-wrap">
-                  <span class="vt-custom-pill">🎬 4-FRAME TEMPLATE</span>
-                  <strong id="vtCustomName">Chrono Vault HUD</strong>
-                </div>
-                <button type="button" id="btnResetVideoTplConfig" class="vt-reset-btn" title="Reset template fields to default">Reset</button>
-              </div>
-              <div class="vt-scene-row">
-                <span class="vt-row-lbl">Scene Frame:</span>
-                <div class="vt-scene-pills" id="vtSceneModeGroup">
-                  <button type="button" class="vt-scene-btn active" data-scene="auto">Auto (4)</button>
-                  <button type="button" class="vt-scene-btn" data-scene="0">F1 Hook</button>
-                  <button type="button" class="vt-scene-btn" data-scene="1">F2 Card</button>
-                  <button type="button" class="vt-scene-btn" data-scene="2">F3 Focus</button>
-                  <button type="button" class="vt-scene-btn" data-scene="3">F4 Climax</button>
-                </div>
-              </div>
-              <div class="vt-inputs-grid">
-                <label class="vt-field">
-                  <span>Header / Issue</span>
-                  <input type="text" id="vtInputHeader" maxlength="36" placeholder="EP. 04 • VIRAL SYSTEM">
-                </label>
-                <label class="vt-field">
-                  <span>Badge / Tag</span>
-                  <input type="text" id="vtInputTag" maxlength="24" placeholder="STEP 02">
-                </label>
-                <label class="vt-field">
-                  <span>Stat / Index</span>
-                  <input type="text" id="vtInputStat" maxlength="16" placeholder="+340%">
-                </label>
-                <label class="vt-field">
-                  <span>Stat Label</span>
-                  <input type="text" id="vtInputStatLabel" maxlength="28" placeholder="RETENTION BOOST">
-                </label>
-                <label class="vt-field vt-field-wide">
-                  <span>Quote / Callout</span>
-                  <input type="text" id="vtInputQuote" maxlength="64" placeholder="Make it unforgettable.">
-                </label>
-              </div>
-              <div class="vt-toggles-row">
-                <label class="vt-chk"><input type="checkbox" id="vtToggleHeader" checked><span>Header HUD</span></label>
-                <label class="vt-chk"><input type="checkbox" id="vtToggleCard" checked><span>Cards &amp; Stickers</span></label>
-                <label class="vt-chk"><input type="checkbox" id="vtToggleTimeline" checked><span>Progress Rail</span></label>
-                <label class="vt-chk"><input type="checkbox" id="vtToggleCaptions" checked><span>Kinetic Captions</span></label>
-              </div>
-            </div>
+          </div>
 
-<!-- Horizontal/Scrollable Presets Cards Grid -->
-            <div class="presets-grid" id="presetsGrid">
-              <!-- Populated via JavaScript -->
-            </div>
-
-            <!-- PROMINENT GENERATE BUTTON ON TEMPLATE -->
-            <div class="generate-bar" style="display:none !important;">
-              <button id="btnGenerateTemplate" class="btn-generate">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                <span>Generate with <strong id="selectedPresetName">Yellow Box Pop</strong></span>
-              </button>
+          <!-- PANEL 5: LOOK -->
+          <div id="panelLook" class="ms-panel" data-ms-panel="look" style="display:none;">
+            <div class="control-card ms-panel" data-ms-panel="look">
+              <div class="control-head"><span class="control-title">✨ Look (AI Retouch &amp; Lighting)</span></div>
+              <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
+                <button type="button" class="btn-edit-mode" data-look="one-tap">One-Tap Polish</button>
+                <button type="button" class="btn-edit-mode" data-look="fix-light">Fix Light</button>
+                <button type="button" class="btn-edit-mode" data-look="blur-bg">Blur Background</button>
+                <button type="button" class="btn-edit-mode" data-look="skin-smooth">Skin Smooth</button>
+              </div>
             </div>
           </div>
 
-          <!-- TAB 2: EDIT CAPTIONS -->
-          <div id="tabCaptions" class="tab-pane hidden">
-            <!-- QUICK CAPTION TYPOGRAPHY TOOLBAR -->
-            <div class="captions-quick-typography-bar">
-              <div class="quick-typo-item">
-                <span class="quick-typo-label">🔤 Font:</span>
-                <select id="quickSelectFont" class="quick-typo-select">
-                  <option value="Poppins" selected>Poppins (Bold Sans)</option>
-                  <option value="Montserrat">Montserrat (Viral Modern)</option>
-                  <option value="Anton">Anton (Heavy Punch)</option>
-                  <option value="Bebas Neue">Bebas Neue (Tall Reel)</option>
-                  <option value="Outfit">Outfit (Geometric)</option>
-                  <option value="Archivo Black">Archivo Black (Solid Block)</option>
-                  <option value="Bangers">Bangers (Comic Pop)</option>
-                  <option value="Bungee">Bungee (Blocky 3D)</option>
-                  <option value="Inter">Inter (Clean Clean)</option>
-                  <option value="Rubik">Rubik (Rounded Punch)</option>
-                  <option value="Space Mono">Space Mono (Tech)</option>
-                  <option value="Permanent Marker">Permanent Marker</option>
-                </select>
+          <!-- PANEL 6: VOICE -->
+          <div id="panelVoice" class="ms-panel" data-ms-panel="voice" style="display:none;">
+            <div class="control-card ms-panel" data-ms-panel="voice">
+              <div class="control-head"><span class="control-title">🎙️ Voice &amp; Cleanup</span></div>
+              <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
+                <button type="button" class="btn-edit-mode" id="btnMsCleanVoice">Remove Noise</button>
+                <button type="button" class="btn-edit-mode" id="btnMsEnhanceVoice">Enhance Voice</button>
+                <button type="button" class="btn-edit-mode" id="btnMsRemoveSilence">Remove Silence</button>
+                <button type="button" class="btn-edit-mode" data-voice="remove-fluff">Remove Fluff Words</button>
+                <button type="button" class="btn-edit-mode" data-voice="remove-retakes">Remove Retakes</button>
+                <button type="button" class="btn-edit-mode" data-voice="detect-speakers">Detect Speakers</button>
+                <button type="button" class="btn-edit-mode" data-voice="ai-voiceover">AI Voice-over</button>
               </div>
-              <div class="quick-typo-item">
-                <span class="quick-typo-label">🔠 Casing:</span>
-                <div class="btn-group-mini" id="quickCaseGroup">
-                  <button type="button" class="btn-mini active" data-case="upper" title="ALL CAPITAL LETTERS">ABC</button>
-                  <button type="button" class="btn-mini" data-case="title" title="Title Capitalization">Abc</button>
-                  <button type="button" class="btn-mini" data-case="lower" title="all small letters">abc</button>
-                  <button type="button" class="btn-mini" data-case="asIs" title="Original spoken words">Original</button>
-                </div>
-              </div>
-              <button type="button" id="btnQuickOpenCustomize" class="btn-quick-customize" title="Open full style options">
-                🎨 Full Style
-              </button>
-            </div>
-            <div class="captions-toolbar">
-              <div class="captions-info">
-                <span id="captionCountBadge">0 lines</span>
-              </div>
-              <div class="captions-actions">
-                <div class="chunk-mode-group" id="chunkModeGroup" title="Word Chunking Mode">
-                  <button type="button" class="btn-chunk-mode" data-chunk="1" title="1 Word at a time (MrBeast style)">⚡ 1 Word</button>
-                  <button type="button" class="btn-chunk-mode active" data-chunk="3" title="2-3 Words (Hormozi style)">🔥 2-3 Words</button>
-                  <button type="button" class="btn-chunk-mode" data-chunk="sentence" title="Full sentence">🎬 Sentence</button>
-                </div>
-                <button type="button" id="btnViralHooks" class="btn-subaction btn-viral-hooks" title="Viral hook suggestions for first 3 seconds">
-                  💡 Viral Hooks
-                </button>
-                <button id="btnConvertToHinglish" type="button" class="btn-subaction btn-hinglish" title="Convert Devanagari Hindi captions to clean Roman Hinglish (A->A)">
-                  🔤 Hinglish (A-Z)
-                </button>
-                <button id="btnAddCaption" class="btn-subaction">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                  <span>Add Line</span>
-                </button>
-                <button id="btnSyncScriptModal" class="btn-subaction">
-                  ✍️ Sync Script
-                </button>
-                <button id="btnRemoveFillers" type="button" class="btn-subaction" title="Remove hesitation & silent filler words (um, uh, er, ah, hmm)">
-                  ✂️ Remove "um" & "uh"
-                </button>
-                <button id="btnCleanCaptions" class="btn-subaction" title="Remove filler sounds (uh, um), repeated words, and close gaps">
-                  🧹 Clean Gaps & Fillers
-                </button>
-              </div>
-            </div>
-
-            <!-- Captions List -->
-            <div class="captions-list" id="captionsList">
-              <!-- Populated via JavaScript -->
             </div>
           </div>
 
-          <!-- TAB 3: STYLE OPTIONS -->
-          <div id="tabStyle" class="tab-pane hidden">
-            <div class="style-section-pills" id="styleSectionPills">
-              <button type="button" class="cat-pill active" data-style-group="all">All</button>
-              <button type="button" class="cat-pill" data-style-group="text">Font &amp; Size</button>
-              <button type="button" class="cat-pill" data-style-group="color">Colors &amp; Glow</button>
-              <button type="button" class="cat-pill" data-style-group="motion">Motion &amp; Pos</button>
-              <button type="button" class="cat-pill" data-style-group="broll">🎬 B-Rolls</button>
-              <button type="button" class="cat-pill" data-style-group="extras">Extras</button>
+          <!-- PANEL 7: AUDIO -->
+          <div id="panelAudio" class="ms-panel" data-ms-panel="audio" style="display:none;">
+            <div class="control-card ms-panel" data-ms-panel="audio">
+              <div class="control-head"><span class="control-title">🎵 Audio (Music &amp; SFX)</span></div>
+              <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
+                <button type="button" class="btn-edit-mode" data-sfx="whoosh">+ Whoosh SFX</button>
+                <button type="button" class="btn-edit-mode" data-sfx="impact">+ Sub Impact</button>
+                <button type="button" class="btn-edit-mode" data-sfx="chime">+ Chime</button>
+              </div>
             </div>
-            <div class="style-options-grid">
-              <!-- Moonshot-Style Customize Panel (Settings / Words [Normal, Pop, Hero] / Lines) -->
-              <div class="control-card" id="msCustomizeCard" data-style-group="all text color">
-                <div class="control-head" style="justify-content: space-between; align-items: center;">
-                  <span class="control-title">Customize the template</span>
-                  <div class="word-role-pill-group" id="msCustomizeTabs" role="tablist">
-                    <button type="button" class="btn-edit-mode active" data-ms-ctab="settings">Settings</button>
-                    <button type="button" class="btn-edit-mode" data-ms-ctab="words">Words</button>
-                    <button type="button" class="btn-edit-mode" data-ms-ctab="lines">Lines</button>
-                  </div>
-                </div>
+          </div>
 
-                <!-- Sub-tab: Settings -->
-                <div id="msCtabSettings" class="ms-ctab-pane" style="margin-top: 12px; display: grid; gap: 10px;">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12.5px; color:#d4d4d8;">Words per line</span>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <button type="button" class="btn-edit-mode" id="msWordsPerLineDec">-</button>
-                      <span id="msWordsPerLineVal" style="font-size:13px; font-weight:700; min-width:18px; text-align:center;">5</span>
-                      <button type="button" class="btn-edit-mode" id="msWordsPerLineInc">+</button>
-                    </div>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12.5px; color:#d4d4d8;">Lines per caption</span>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <button type="button" class="btn-edit-mode" id="msLinesPerCapDec">-</button>
-                      <span id="msLinesPerCapVal" style="font-size:13px; font-weight:700; min-width:18px; text-align:center;">1</span>
-                      <button type="button" class="btn-edit-mode" id="msLinesPerCapInc">+</button>
-                    </div>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12.5px; color:#d4d4d8;">Punctuation</span>
-                    <button type="button" class="btn-edit-mode active" id="msTogglePunctuation" data-on="true">On</button>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12.5px; color:#d4d4d8;">Emojis</span>
-                    <button type="button" class="btn-edit-mode active" id="msToggleEmojis" data-on="true">On</button>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12.5px; color:#d4d4d8;">Shadow</span>
-                    <div style="display:flex; align-items:center; gap:6px;">
-                      <input type="color" id="msShadowColor" value="#0F080A" title="Shadow color" style="width:26px;height:24px;border:none;background:transparent;cursor:pointer;">
-                      <button type="button" class="btn-edit-mode active" id="msToggleShadow" data-on="true">On</button>
-                    </div>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12px; color:#a1a1aa;">Shadow opacity (<span id="msShadowOpacityVal">58</span>%)</span>
-                    <input type="range" id="msShadowOpacity" min="0" max="100" value="58" style="width:120px;">
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12px; color:#a1a1aa;">Shadow softness (<span id="msShadowSoftnessVal">8</span>px)</span>
-                    <input type="range" id="msShadowSoftness" min="0" max="30" value="8" style="width:120px;">
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12px; color:#a1a1aa;">Shadow distance (<span id="msShadowDistanceVal">2</span>px)</span>
-                    <input type="range" id="msShadowDistance" min="0" max="20" value="2" style="width:120px;">
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12px; color:#a1a1aa;">Transition duration (<span id="msTransitionDurVal">0.12</span>s)</span>
-                    <input type="range" id="msTransitionDur" min="0" max="0.5" step="0.02" value="0.12" style="width:120px;">
-                  </div>
-                </div>
-
-                <!-- Sub-tab: Words (Normal / Pop / Hero) -->
-                <div id="msCtabWords" class="ms-ctab-pane hidden" style="margin-top: 12px;">
-                  <div class="word-role-pill-group" id="msWordRoleTabs" style="margin-bottom: 10px;">
-                    <button type="button" class="btn-edit-mode active" data-ms-role="normal">Normal</button>
-                    <button type="button" class="btn-edit-mode" data-ms-role="pop">Pop</button>
-                    <button type="button" class="btn-edit-mode" data-ms-role="hero">Hero</button>
-                  </div>
-                  <div style="display:grid; gap:8px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <span style="font-size:12.5px; color:#d4d4d8;">Role color</span>
-                      <input type="color" id="msRoleColor" value="#E8FC06" style="width:32px;height:26px;border:none;background:transparent;cursor:pointer;">
-                    </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <span style="font-size:12.5px; color:#d4d4d8;">Font size (<span id="msRoleSizeVal">55</span>px)</span>
-                      <input type="range" id="msRoleSize" min="24" max="110" value="55" style="width:120px;">
-                    </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <span style="font-size:12.5px; color:#d4d4d8;">Letter case</span>
-                      <select id="msRoleCase" class="lang-select" style="padding:4px 8px; font-size:12px;">
-                        <option value="sentence">Sentence case</option>
-                        <option value="title">Title Case</option>
-                        <option value="upper">UPPERCASE</option>
-                        <option value="lower">lowercase</option>
-                      </select>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <span style="font-size:12.5px; color:#d4d4d8;">Text effects</span>
-                      <select id="msRoleEffect" class="lang-select" style="padding:4px 8px; font-size:12px; max-width:150px;">
-                        <option value="none">No text effects</option>
-                        <option value="neon">Neon</option>
-                        <option value="fur">Fur</option>
-                        <option value="marker-swipe">Marker swipe</option>
-                        <option value="text-selection">Text selection</option>
-                        <option value="karaoke">Karaoke</option>
-                        <option value="karaoke-fill">Karaoke fill</option>
-                        <option value="weight-shift">Weight shift</option>
-                        <option value="outline-fill">Outline fill</option>
-                        <option value="sweep">Sweep</option>
-                        <option value="highlight">Highlight</option>
-                        <option value="box">Box</option>
-                        <option value="glitch">Glitch</option>
-                        <option value="tape">Tape</option>
-                        <option value="metallic">Metallic</option>
-                        <option value="plush">Plush</option>
-                        <option value="sheep">Sheep</option>
-                        <option value="raised-3d">Raised 3D</option>
-                        <option value="sticker">Sticker</option>
-                        <option value="chrome-word">Chrome word</option>
-                        <option value="inception">Inception</option>
-                        <option value="echo">Echo</option>
-                        <option value="slice">Slice</option>
-                        <option value="active-word">Active word</option>
-                        <option value="underline-draw">Underline draw</option>
-                      </select>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <span style="font-size:12.5px; color:#d4d4d8;">Text animations</span>
-                      <select id="msRoleAnim" class="lang-select" style="padding:4px 8px; font-size:12px; max-width:150px;">
-                        <option value="none">No text animations</option>
-                        <option value="fade">Fade</option>
-                        <option value="rise">Rise</option>
-                        <option value="pop">Pop</option>
-                        <option value="typewriter">Typewriter</option>
-                        <option value="pulse">Pulse</option>
-                        <option value="spring">Spring</option>
-                        <option value="bounce-in">Bounce in</option>
-                        <option value="word-wave">Word wave</option>
-                        <option value="jelly">Jelly</option>
-                        <option value="wiggle">Wiggle</option>
-                        <option value="shake">Shake</option>
-                        <option value="blur-reveal">Blur reveal</option>
-                        <option value="letter-stagger">Letter stagger</option>
-                        <option value="slide">Slide</option>
-                        <option value="zoom">Zoom</option>
-                        <option value="elastic-snap">Elastic snap</option>
-                        <option value="gravity-drop">Gravity drop</option>
-                        <option value="punch-zoom">Punch zoom</option>
-                        <option value="neon-flicker">Neon flicker</option>
-                        <option value="stamp">Stamp</option>
-                        <option value="impact">Impact</option>
-                        <option value="slam-drop">Slam drop</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Sub-tab: Lines -->
-                <div id="msCtabLines" class="ms-ctab-pane hidden" style="margin-top: 12px; display: grid; gap: 10px;">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12.5px; color:#d4d4d8;">Line spacing (<span id="msLineSpacingVal">102</span>%)</span>
-                    <input type="range" id="msLineSpacing" min="80" max="160" value="102" style="width:120px;">
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12.5px; color:#d4d4d8;">Word spacing (<span id="msWordSpacingVal">15</span>px)</span>
-                    <input type="range" id="msWordSpacing" min="0" max="40" value="15" style="width:120px;">
-                  </div>
+          <!-- PANEL 8: B-ROLL -->
+          <div id="panelBroll" class="ms-panel" data-ms-panel="broll" style="display:none;">
+            <div class="control-card broll-hero-card">
+              <div class="broll-hero-content">
+                <div class="broll-hero-icon">✨</div>
+                <div class="broll-hero-text">
+                  <strong>Auto B-Roll with Coverr / Stock Library</strong>
+                  <span>Automatically detects key moments in captions &amp; inserts relevant free stock video clips</span>
                 </div>
               </div>
-
-              <!-- Moonshot-Style Per-Line Controls -->
-              <div class="control-card" id="msLineControlsCard" data-style-group="all text">
-                <div class="control-head" style="justify-content: space-between; align-items: center;">
-                  <span class="control-title">Line controls</span>
-                  <span style="font-size:11px; color:#a1a1aa;">Selected line</span>
-                </div>
-                <div style="display:grid; gap:10px; margin-top:10px;">
-                  <input type="text" id="msLineEditInput" class="template-search-input" style="width:100%;" placeholder="Edit selected line text...">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12px; color:#d4d4d8;">Apply changes to</span>
-                    <select id="msApplyScope" class="lang-select" style="padding:4px 8px; font-size:12px;">
-                      <option value="this">This line</option>
-                      <option value="normal">All Normal words</option>
-                      <option value="all">All captions</option>
-                    </select>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12px; color:#d4d4d8;">Line role</span>
-                    <div class="word-role-pill-group" id="msLineRolePills">
-                      <button type="button" class="btn-edit-mode active" data-line-role="normal">Normal</button>
-                      <button type="button" class="btn-edit-mode" data-line-role="pop">Pop</button>
-                      <button type="button" class="btn-edit-mode" data-line-role="hero">Hero</button>
-                    </div>
-                  </div>
+              <div class="broll-actions-row">
+                <button type="button" id="btnAutoBroll" class="btn-subaction btn-primary-gradient">
+                  <span>🎬 Auto B-Rolls Only</span>
+                </button>
+                <button type="button" id="btnTogglePexelsSearch" class="btn-subaction">
+                  <span>🔍 Search Stock Videos</span>
+                </button>
+              </div>
+              <div id="brollStatusMsg" class="broll-status-msg hidden"></div>
+            </div>
+            <div class="control-card" id="brollSearchCard">
+              <div class="control-header">
+                <label>🔍 Search Coverr &amp; Pexels Stock Videos</label>
+                <span id="brollKeyBadge" class="val-badge badge-green">✓ Coverr Connected</span>
+              </div>
+              <div class="broll-search-row">
+                <input type="text" id="brollSearchInput" class="styled-text-input" placeholder="Search clips (e.g. money, nature, city, business)...">
+                <button type="button" id="btnSearchPexels" class="btn-subaction btn-search-broll">Search</button>
+              </div>
+              <div class="broll-orient-row">
+                <span class="broll-orient-label">Orientation:</span>
+                <div class="btn-group" id="brollOrientGroup">
+                  <button type="button" class="btn-toggle active" data-orient="portrait">📱 Vertical (9:16)</button>
+                  <button type="button" class="btn-toggle" data-orient="landscape">🖥️ Horizontal (16:9)</button>
+                  <button type="button" class="btn-toggle" data-orient="square">⏹️ Square (1:1)</button>
                 </div>
               </div>
-              <!-- 🎬 Active B-Rolls in Settings -->
-              <!-- Moonshot-Style Dedicated Panels: Look, Voice, Audio, Hook, Thumbnail -->
-              <div class="control-card ms-panel hidden" id="msPanelLook" data-ms-panel="look">
-                <div class="control-head"><span class="control-title">✨ Look (AI Retouch &amp; Lighting)</span></div>
-                <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
-                  <button type="button" class="btn-edit-mode" data-look="one-tap">One-Tap Polish</button>
-                  <button type="button" class="btn-edit-mode" data-look="fix-light">Fix Light</button>
-                  <button type="button" class="btn-edit-mode" data-look="blur-bg">Blur Background</button>
-                  <button type="button" class="btn-edit-mode" data-look="skin-smooth">Skin Smooth</button>
+              <div id="pexelsResultsGrid" class="pexels-results-grid hidden"></div>
+            </div>
+            <div class="control-card">
+              <div class="control-header">
+                <label>🎬 Active B-Rolls on Video (<span id="brollCountBadge">0</span>)</label>
+                <button type="button" id="btnClearAllBrolls" class="btn-text-danger" style="display:none;">Clear All</button>
+              </div>
+              <div class="broll-bulk-bar" id="brollBulkBar" style="display:none;">
+                <label class="broll-select-all-label">
+                  <input type="checkbox" id="chkSelectAllBrolls" class="broll-select-checkbox">
+                  <span>Select All</span>
+                </label>
+                <button type="button" id="btnDeleteSelectedBrolls" class="btn-bulk-delete" style="display:none;">
+                  🗑️ Delete Selected (<span id="brollSelectedCount">0</span>)
+                </button>
+              </div>
+              <div id="brollList" class="broll-items-list">
+                <div class="broll-empty-state" id="brollEmptyState">
+                  <div class="empty-icon">🎬</div>
+                  <p>No B-Rolls added yet.</p>
+                  <p class="empty-sub">Click <strong>Auto Add B-Rolls</strong> to generate clips automatically from your captions, or search stock videos above.</p>
                 </div>
               </div>
+            </div>
+          </div>
 
-              <div class="control-card ms-panel hidden" id="msPanelVoice" data-ms-panel="voice">
-                <div class="control-head"><span class="control-title">🎙️ Voice &amp; Cleanup</span></div>
-                <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
-                  <button type="button" class="btn-edit-mode" id="btnMsCleanVoice">Remove Noise</button>
-                  <button type="button" class="btn-edit-mode" id="btnMsEnhanceVoice">Enhance Voice</button>
-                  <button type="button" class="btn-edit-mode" id="btnMsRemoveSilence">Remove Silence</button>
-                </div>
+          <!-- PANEL 9: EFFECTS -->
+          <div id="panelEffects" class="ms-panel" data-ms-panel="effects" style="display:none;">
+            <div class="control-card" id="cardPhase3BrollFx" data-style-group="all broll motion">
+              <div class="control-head">
+                <span class="control-title">✨ Pro B-Roll Layouts &amp; FX</span>
               </div>
-
-              <div class="control-card ms-panel hidden" id="msPanelAudio" data-ms-panel="audio">
-                <div class="control-head"><span class="control-title">🎵 Audio (Music &amp; SFX)</span></div>
-                <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
-                  <button type="button" class="btn-edit-mode" data-sfx="whoosh">+ Whoosh SFX</button>
-                  <button type="button" class="btn-edit-mode" data-sfx="impact">+ Sub Impact</button>
-                  <button type="button" class="btn-edit-mode" data-sfx="chime">+ Chime</button>
-                </div>
-              </div>
-
-              <div class="control-card ms-panel hidden" id="msPanelHook" data-ms-panel="hook">
-                <div class="control-head"><span class="control-title">🪝 Hook Generator</span></div>
-                <input type="text" id="inputMsHook" class="template-search-input" style="width:100%;margin-top:8px;" placeholder="Type opening hook line...">
-              </div>
-
-              <div class="control-card ms-panel hidden" id="msPanelThumbnail" data-ms-panel="thumbnail">
-                <div class="control-head"><span class="control-title">🖼️ Thumbnail</span></div>
-                <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
-                  <button type="button" class="btn-edit-mode active" data-thumb="9:16">9:16 Vertical</button>
-                  <button type="button" class="btn-edit-mode" data-thumb="16:9">16:9 Wide</button>
-                  <button type="button" class="btn-edit-mode" data-thumb="1:1">1:1 Square</button>
-                </div>
-              </div>
-
-              <!-- Phase 3: Pro B-Roll Layouts, Motion & Effects -->
-              <div class="control-card" id="cardPhase3BrollFx" data-style-group="all broll motion">
-                <div class="control-head">
-                  <span class="control-title">✨ Pro B-Roll Layouts &amp; FX</span>
-                </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-                  <div>
-                    <label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:3px;">B-Roll Layout</label>
-                    <select id="selectBrollLayout" class="preview-quality-select" style="width:100%;">
-                      <option value="cover">Cover (Full)</option>
-                      <option value="contain">Contain</option>
-                      <option value="rounded">Rounded Card</option>
-                      <option value="split50">Split 50/50</option>
-                      <option value="split-pop">Split Pop-Out</option>
-                      <option value="behind">Behind Person</option>
-                      <option value="caption-aware">Caption Aware</option>
-                      <option value="film-gate">Film Gate</option>
-                      <option value="torn-print">Torn Print</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:3px;">Motion &amp; Transition</label>
-                    <select id="selectBrollMotion" class="preview-quality-select" style="width:100%;">
-                      <option value="steady-push">Steady Push</option>
-                      <option value="drift">Organic Drift</option>
-                      <option value="handheld">Handheld</option>
-                      <option value="whip-pan">Whip Pan</option>
-                      <option value="zoom-in">Zoom In</option>
-                      <option value="flash-cut">Flash Cut</option>
-                      <option value="blur-dip">Blur Dip</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="word-role-pill-group" id="phase3FxPills" style="flex-wrap:wrap;gap:4px;margin-top:10px;">
-                  <button type="button" class="btn-edit-mode" data-fx="crash-zoom">Crash Zoom</button>
-                  <button type="button" class="btn-edit-mode" data-fx="punch-in">Punch In</button>
-                  <button type="button" class="btn-edit-mode" data-fx="shake">Camera Shake</button>
-                  <button type="button" class="btn-edit-mode" data-fx="flash">Light Flash</button>
-                  <button type="button" class="btn-edit-mode" data-fx="rgb-split">RGB Split</button>
-                  <button type="button" class="btn-edit-mode" data-fx="vhs">VHS</button>
-                  <button type="button" class="btn-edit-mode" data-fx="vignette">Vignette</button>
-                  <button type="button" class="btn-edit-mode" data-fx="teal-gold">Teal &amp; Gold</button>
-                </div>
-              </div>
-
-              <!-- Phase 4: Auto Edit, Motion Graphics & Voice Cleanup -->
-              <div class="control-card" id="cardPhase4AutoEdit" data-style-group="all motion extras">
-                <div class="control-head">
-                  <span class="control-title">🤖 Auto Edit &amp; Motion Graphics</span>
-                </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-                  <select id="selectAutoPurpose" class="preview-quality-select" style="width:100%;">
-                    <option value="auto">Purpose: Auto</option>
-                    <option value="teach">Teach</option>
-                    <option value="persuade">Persuade</option>
-                    <option value="entertain">Entertain</option>
-                  </select>
-                  <select id="selectAutoStyle" class="preview-quality-select" style="width:100%;">
-                    <option value="balanced">Style: Balanced</option>
-                    <option value="restrained">Restrained</option>
-                    <option value="expressive">Expressive</option>
-                  </select>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:#cbd5e1;">
-                  <label><input type="checkbox" id="chkAutoVisualFx" checked> Visual FX</label>
-                  <label><input type="checkbox" id="chkAutoSfx" checked> Sound FX</label>
-                  <label><input type="checkbox" id="chkCleanVoice" checked> Clean Voice</label>
-                  <label><input type="checkbox" id="chkRemoveSilence"> Remove Silence</label>
-                </div>
-                <div class="word-role-pill-group" id="phase4MgPills" style="flex-wrap:wrap;gap:4px;margin-top:8px;">
-                  <button type="button" class="btn-edit-mode" data-mg="lower-third">+ Lower Third</button>
-                  <button type="button" class="btn-edit-mode" data-mg="big-number">+ Big Number</button>
-                  <button type="button" class="btn-edit-mode" data-mg="comment-cta">+ Comment CTA</button>
-                  <button type="button" class="btn-edit-mode" data-mg="notification">+ Notification</button>
-                  <button type="button" class="btn-edit-mode" data-mg="progress-bar">+ Progress Bar</button>
-                </div>
-                <button type="button" id="btnApplyAutoEdit" class="btn-primary-gradient" style="width:100%;margin-top:10px;padding:8px 12px;border-radius:10px;font-weight:700;">⚡ Apply Auto Edit</button>
-              </div>
-
-              <div class="control-card" id="cardSettingsBrolls" data-style-group="all broll motion extras">
-                <div class="control-header">
-                  <label>🎬 Active B-Rolls on Video</label>
-                  <span id="settingsBrollBadge" class="val-badge badge-green">0 CLIPS</span>
-                </div>
-                <p class="voiceover-help">Replace video, set entrance animation (Pop, Slide, Fade, Zoom), or delete single / multiple B-rolls.</p>
-
-                <!-- Bulk Selection & Actions -->
-                <div class="broll-bulk-bar" id="settingsBrollBulkBar" style="display:none;">
-                  <label class="broll-select-all-label">
-                    <input type="checkbox" id="chkSelectAllSettingsBrolls" class="broll-select-checkbox">
-                    <span>Select All</span>
-                  </label>
-                  <button type="button" id="btnDeleteSelectedSettingsBrolls" class="btn-bulk-delete" style="display:none;">
-                    🗑️ Delete Selected (<span id="settingsBrollSelectedCount">0</span>)
-                  </button>
-                </div>
-
-                <div id="settingsBrollList" class="broll-items-list">
-                  <div class="broll-empty-state" id="settingsBrollEmptyState">
-                    <div class="empty-icon">🎬</div>
-                    <p>No B-Rolls added yet.</p>
-                    <p class="empty-sub">Search stock videos below or click Auto-Match to instantly add B-rolls to your reel.</p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 🔍 Search & Add Stock B-Rolls in Settings -->
-              <div class="control-card" id="cardSettingsBrollSearch" data-style-group="all broll motion extras">
-                <div class="control-header">
-                  <label>🔍 Add Stock B-Roll Clips</label>
-                  <span class="val-badge badge-green">Free Stock</span>
-                </div>
-                <p class="voiceover-help">Search free stock videos and 1-click add to your reel at the current video timestamp.</p>
-
-                <div class="broll-search-row">
-                  <input type="text" id="settingsBrollSearchInput" class="styled-text-input" placeholder="Search clips (e.g. money, nature, luxury, city)...">
-                  <button type="button" id="btnSettingsSearchPexels" class="btn-subaction btn-search-broll">Search</button>
-                </div>
-
-                <!-- Active Replacement Banner (Shows when Replace is clicked) -->
-                <div id="brollReplacingBanner" class="broll-replacing-banner hidden" style="margin-top: 8px;">
-                  <div class="replacing-banner-text">
-                    <span class="replacing-icon">🔁</span>
-                    <span>Replacing Clip <strong id="lblReplacingClipNum">#1</strong>: "<span id="lblReplacingClipTopic">Topic</span>"</span>
-                  </div>
-                  <button type="button" id="btnCancelReplaceBroll" class="btn-cancel-replace" title="Cancel replacement">✕ Cancel</button>
-                </div>
-
-                <!-- Relative Suggestions Row (Contextual to the clip being replaced) -->
-                <div id="relativeSuggestionsContainer" class="relative-suggestions-container hidden" style="margin-top: 8px;">
-                  <span class="relative-suggestions-label">💡 Relative Suggestions:</span>
-                  <div class="relative-suggestions-chips" id="relativeSuggestionsChips"></div>
-                </div>
-
-                <!-- Orientation Filter -->
-                <div class="broll-orient-row" style="margin-top: 8px;">
-                  <span class="broll-orient-label">Orientation:</span>
-                  <div class="btn-group" id="settingsBrollOrientGroup">
-                    <button type="button" class="btn-toggle active" data-orient="portrait">📱 Vertical (9:16)</button>
-                    <button type="button" class="btn-toggle" data-orient="landscape">🖥️ Horizontal (16:9)</button>
-                    <button type="button" class="btn-toggle" data-orient="square">⏹️ Square (1:1)</button>
-                  </div>
-                </div>
-
-                <!-- Quick Category Keywords -->
-                <div class="broll-quick-keywords" style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;">
-                  <button type="button" class="chip-kw" data-kw="trending">🔥 Trending</button>
-                  <button type="button" class="chip-kw" data-kw="money luxury">💰 Luxury</button>
-                  <button type="button" class="chip-kw" data-kw="business office">💼 Business</button>
-                  <button type="button" class="chip-kw" data-kw="neon cyber tech">🤖 Tech</button>
-                  <button type="button" class="chip-kw" data-kw="nature drone">🌿 Nature</button>
-                  <button type="button" class="chip-kw" data-kw="gym fitness">💪 Fitness</button>
-                </div>
-
-                <!-- Auto B-Roll Button in Settings -->
-                <div style="margin-top: 10px;">
-                  <button type="button" id="btnSettingsAutoBroll" class="btn-subaction btn-primary-gradient" style="width: 100%;">
-                    <span>🎬 Auto-Match B-Rolls from Captions</span>
-                  </button>
-                </div>
-
-                <!-- Stock Results Grid in Settings -->
-                <div id="settingsPexelsResultsGrid" class="pexels-results-grid hidden" style="margin-top: 10px;">
-                  <!-- Populated dynamically -->
-                </div>
-              </div>
-
-              <!-- Hero Look Selector (Solid, See-through, Texture) -->
-              <div class="control-card" id="cardHeroLook" data-style-group="motion">
-                <div class="control-header">
-                  <label>Hero Look</label>
-                  <span id="valHeroLookBadge" class="val-badge badge-green">SOLID</span>
-                </div>
-                <p class="voiceover-help">Choose styling for the big hero word: see-through blend, video texture, or legacy solid.</p>
-                <div class="btn-group segmented-3" id="heroLookToggleGroup">
-                  <button type="button" class="btn-toggle" id="btnHeroLookSeeThrough" data-look="seeThrough" onclick="setHeroLook('seeThrough')">See-Through</button>
-                  <button type="button" class="btn-toggle" id="btnHeroLookTexture" data-look="texture" onclick="setHeroLook('texture')">Texture</button>
-                  <button type="button" class="btn-toggle active" id="btnHeroLookSolid" data-look="solid" onclick="setHeroLook('solid')">Solid</button>
-                </div>
-              </div>
-
-              <!-- Line by Line Animation Toggle -->
-              <div class="control-card" id="cardLineByLine" data-style-group="motion">
-                <div class="control-header">
-                  <label>Line by Line Animation</label>
-                  <label class="switch-toggle">
-                    <input type="checkbox" id="chkLineByLine" checked>
-                    <span class="switch-slider"></span>
-                  </label>
-                </div>
-                <p class="voiceover-help">Animate top line, hero word, and bottom line sequentially as spoken words arrive.</p>
-              </div>
-
-              <!-- 🔤 CAPTION FONT FAMILY & VISUAL FONT PICKER -->
-              <div class="control-card" id="cardFontFamily" data-style-group="text">
-                <div class="control-header">
-                  <label>🔤 Caption Font Family</label>
-                  <span id="valFontBadge" class="val-badge badge-green">POPPINS</span>
-                </div>
-                <p class="voiceover-help">Tap any font chip below to instantly change all captions.</p>
-
-                <!-- Visual Font Preview Chips Carousel / Grid -->
-                <div class="font-chips-grid" id="fontChipsGrid">
-                  <button type="button" class="font-chip active" data-font="Poppins" onclick="setCaptionFont('Poppins')" style="font-family: 'Poppins', sans-serif;">
-                    <span class="font-chip-name">Poppins</span>
-                    <span class="font-chip-preview">Clean Bold</span>
-                  </button>
-                  <button type="button" class="font-chip" data-font="Montserrat" onclick="setCaptionFont('Montserrat')" style="font-family: 'Montserrat', sans-serif;">
-                    <span class="font-chip-name">Montserrat</span>
-                    <span class="font-chip-preview">Viral Modern</span>
-                  </button>
-                  <button type="button" class="font-chip" data-font="Anton" onclick="setCaptionFont('Anton')" style="font-family: 'Anton', sans-serif;">
-                    <span class="font-chip-name">Anton</span>
-                    <span class="font-chip-preview">Heavy Punch</span>
-                  </button>
-                  <button type="button" class="font-chip" data-font="Bebas Neue" onclick="setCaptionFont('Bebas Neue')" style="font-family: 'Bebas Neue', sans-serif;">
-                    <span class="font-chip-name">Bebas Neue</span>
-                    <span class="font-chip-preview">Tall Reel</span>
-                  </button>
-                  <button type="button" class="font-chip" data-font="Outfit" onclick="setCaptionFont('Outfit')" style="font-family: 'Outfit', sans-serif;">
-                    <span class="font-chip-name">Outfit</span>
-                    <span class="font-chip-preview">Geometric</span>
-                  </button>
-                  <button type="button" class="font-chip" data-font="Archivo Black" onclick="setCaptionFont('Archivo Black')" style="font-family: 'Archivo Black', sans-serif;">
-                    <span class="font-chip-name">Archivo Black</span>
-                    <span class="font-chip-preview">Solid Block</span>
-                  </button>
-                  <button type="button" class="font-chip" data-font="Bangers" onclick="setCaptionFont('Bangers')" style="font-family: 'Bangers', cursive;">
-                    <span class="font-chip-name">Bangers</span>
-                    <span class="font-chip-preview">Comic Pop</span>
-                  </button>
-                  <button type="button" class="font-chip" data-font="Bungee" onclick="setCaptionFont('Bungee')" style="font-family: 'Bungee', cursive;">
-                    <span class="font-chip-name">Bungee</span>
-                    <span class="font-chip-preview">Blocky 3D</span>
-                  </button>
-                  <button type="button" class="font-chip" data-font="Inter" onclick="setCaptionFont('Inter')" style="font-family: 'Inter', sans-serif;">
-                    <span class="font-chip-name">Inter</span>
-                    <span class="font-chip-preview">Minimalist</span>
-                  </button>
-                  <button type="button" class="font-chip" data-font="Rubik" onclick="setCaptionFont('Rubik')" style="font-family: 'Rubik', sans-serif;">
-                    <span class="font-chip-name">Rubik</span>
-                    <span class="font-chip-preview">Rounded Punch</span>
-                  </button>
-                  <button type="button" class="font-chip" data-font="Space Mono" onclick="setCaptionFont('Space Mono')" style="font-family: 'Space Mono', monospace;">
-                    <span class="font-chip-name">Space Mono</span>
-                    <span class="font-chip-preview">Retro Tech</span>
-                  </button>
-                  <button type="button" class="font-chip" data-font="Permanent Marker" onclick="setCaptionFont('Permanent Marker')" style="font-family: 'Permanent Marker', cursive;">
-                    <span class="font-chip-name">Permanent Marker</span>
-                    <span class="font-chip-preview">Handwritten</span>
-                  </button>
-                </div>
-
-                <!-- Font dropdown for all Google fonts -->
-                <div style="margin-top: 6px;">
-                  <select id="selectFont" class="styled-select" onchange="setCaptionFont(this.value)">
-                    <option value="Poppins" selected>Poppins (Bold Sans)</option>
-                    <option value="Montserrat">Montserrat (Viral Modern)</option>
-                    <option value="Anton">Anton (Heavy Punch)</option>
-                    <option value="Bebas Neue">Bebas Neue (Tall Reel)</option>
-                    <option value="Outfit">Outfit (Geometric)</option>
-                    <option value="Archivo Black">Archivo Black (Solid Block)</option>
-                    <option value="Bangers">Bangers (Comic Pop)</option>
-                    <option value="Bungee">Bungee (Blocky 3D)</option>
-                    <option value="Inter">Inter (Clean Clean)</option>
-                    <option value="Rubik">Rubik (Rounded Punch)</option>
-                    <option value="Space Mono">Space Mono (Tech)</option>
-                    <option value="Permanent Marker">Permanent Marker</option>
-                    <option value="Cinzel">Cinzel (Cinematic Elegance)</option>
-                    <option value="Playfair Display">Playfair Display (Luxury Editorial)</option>
-                    <option value="Syne">Syne (Avant-Garde)</option>
-                  </select>
-                </div>
-
-                <div class="font-upload-row">
-                  <button type="button" id="btnUploadFont" class="btn-subaction">
-                    📁 Upload Custom Font (.ttf/.otf)
-                  </button>
-                  <input type="file" id="inputCustomFont" accept=".ttf,.otf,.woff,.woff2" class="file-input-hidden">
-                </div>
-              </div>
-
-              <!-- 🔠 TEXT CASING (CAPITAL / LOWERCASE / TITLE) -->
-              <div class="control-card" id="cardTextCasing" data-style-group="text">
-                <div class="control-header">
-                  <label>🔠 Text Casing</label>
-                  <span id="valCasingBadge" class="val-badge badge-green">ALL CAPS</span>
-                </div>
-                <p class="voiceover-help">Switch captions to all capital letters, title case, lowercase, or original.</p>
-                <div class="btn-group segmented-4" id="caseButtonGroup">
-                  <button type="button" class="btn-toggle active" data-case="upper" onclick="setCaptionCase('upper')" title="ALL CAPITAL LETTERS">
-                    <strong>ABC</strong><span class="case-label">ALL CAPS</span>
-                  </button>
-                  <button type="button" class="btn-toggle" data-case="title" onclick="setCaptionCase('title')" title="Capitalize First Letter of Words">
-                    <strong>Abc</strong><span class="case-label">Title</span>
-                  </button>
-                  <button type="button" class="btn-toggle" data-case="lower" onclick="setCaptionCase('lower')" title="all small lowercase letters">
-                    <strong>abc</strong><span class="case-label">lower</span>
-                  </button>
-                  <button type="button" class="btn-toggle" data-case="asIs" onclick="setCaptionCase('asIs')" title="Original spoken transcript casing">
-                    <strong>As-Is</strong><span class="case-label">Original</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Real Estate Clr Palette Dots -->
-              <div class="control-card" id="cardRealEstateColors" data-style-group="color">
-                <div class="control-header">
-                  <label>Real Estate Clr Palette</label>
-                  <span id="valRealEstateColorBadge" class="val-badge badge-green">AUTO ROTATION</span>
-                </div>
-                <p class="voiceover-help">Hero color rotates each caption. Tap a dot to lock a single color, or Auto for rotation.</p>
-                <div class="real-estate-palette-dots" id="realEstatePaletteDots">
-                  <button type="button" class="re-dot-btn active" data-color="auto" title="Auto rotation">Auto</button>
-                  <button type="button" class="re-dot-btn re-dot-emerald" data-color="emerald" title="Emerald" style="background:#2EE6A6;"></button>
-                  <button type="button" class="re-dot-btn re-dot-magenta" data-color="magenta" title="Magenta" style="background:#FF3DA5;"></button>
-                  <button type="button" class="re-dot-btn re-dot-gold" data-color="gold" title="Gold" style="background:#FFD23F;"></button>
-                  <button type="button" class="re-dot-btn re-dot-sky" data-color="sky" title="Sky" style="background:#4CB8FF;"></button>
-                  <button type="button" class="re-dot-btn re-dot-navy" data-color="navy" title="Royal Navy" style="background:#3550B8;"></button>
-                  <button type="button" class="re-dot-btn re-dot-orange" data-color="orange" title="Orange" style="background:#FF8A3D;"></button>
-                  <button type="button" class="re-dot-btn re-dot-violet" data-color="violet" title="Violet" style="background:#A66BFF;"></button>
-                </div>
-              </div>
-
-              <!-- Big Type Switch (Behind Person) -->
-              <div class="control-card" id="cardBigType" data-style-group="text">
-                <div class="control-header">
-                  <label>Big Type (Behind Person)</label>
-                  <span id="valBigTypeBadge" class="val-badge badge-green">ON</span>
-                </div>
-                <p class="voiceover-help">Uses tall heavy Anton type, readability guard, and contrast pills for behind-person captions.</p>
-                <div class="btn-group" id="bigTypeToggleGroup">
-                  <button type="button" class="btn-toggle active" id="btnBigTypeOn" data-bigtype="on">Big Type: ON</button>
-                  <button type="button" class="btn-toggle" id="btnBigTypeOff" data-bigtype="off">Big Type: OFF</button>
-                </div>
-              </div>
-
-              <!-- Dual-Plane 3D Depth Settings (Behind Head + Front Subtitles) -->
-              <div class="control-card hidden" id="cardDualPlaneSettings" data-style-group="motion" style="background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(20,28,48,0.85)); border: 1px solid rgba(250, 204, 21, 0.25);">
-                <div class="control-header">
-                  <label style="color: #fde047; font-weight: 700;">👑 Behind Person 3D Controls</label>
-                  <span id="valDualPlaneBadge" class="val-badge badge-green">DUAL-PLANE</span>
-                </div>
-                <p class="voiceover-help">Cinematic 3D title behind the head with live spoken captions in front of the chest.</p>
-                
-                <!-- Keyword Mode: Auto-Detect vs Custom Word -->
-                <div style="margin-top: 10px;">
-                  <label style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; display: block; margin-bottom: 4px;">🎯 Behind Keyword / Hook</label>
-                  <input type="text" id="inputDualPlaneKeyword" placeholder="Auto-detect key word (or type e.g. RETHINK)" class="text-input" style="width: 100%; font-size: 13px; padding: 7px 10px; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; color: #fff;">
-                </div>
-
-                <!-- Behind Text Height Slider -->
-                <div style="margin-top: 12px;">
-                  <div style="display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 4px;">
-                    <span>⬆️ Behind Text Height (Head Level)</span>
-                    <span id="valDualPlaneBehindY" style="color: #fde047; font-weight: 600;">20%</span>
-                  </div>
-                  <input type="range" id="inputDualPlaneBehindY" min="10" max="40" value="20" class="styled-slider" style="width: 100%;">
-                </div>
-
-                <!-- Front Caption Height Slider -->
-                <div style="margin-top: 12px;">
-                  <div style="display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 4px;">
-                    <span>⬇️ Front Captions Height (Chest Level)</span>
-                    <span id="valDualPlaneFrontY" style="color: #fde047; font-weight: 600;">66%</span>
-                  </div>
-                  <input type="range" id="inputDualPlaneFrontY" min="45" max="85" value="66" class="styled-slider" style="width: 100%;">
-                </div>
-
-                <!-- Depth Mask Feather / Rim Glow -->
-                <div style="margin-top: 12px;">
-                  <div style="display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 4px;">
-                    <span>✨ Rim Glow &amp; Light Wrap</span>
-                    <span id="valDualPlaneGlow" style="color: #fde047; font-weight: 600;">12px</span>
-                  </div>
-                  <input type="range" id="inputDualPlaneGlow" min="0" max="30" value="12" class="styled-slider" style="width: 100%;">
-                </div>
-              </div>
-
-              <!-- Editorial Depth Stack Controls (See-Through Blend & Above Head / Below Torso) -->
-              <div class="control-card hidden" id="cardEditorialSettings" data-style-group="motion" style="background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(24,24,37,0.90)); border: 1px solid rgba(34, 197, 94, 0.35);">
-                <div class="control-header">
-                  <label style="color: #4ade80; font-weight: 700;">👑 Editorial Depth Stack Controls</label>
-                  <span id="valEditorialBadge" class="val-badge badge-green">SEE-THROUGH BLEND</span>
-                </div>
-                <p class="voiceover-help">Giant 3D see-through keyword behind the speaker with crisp white companion text.</p>
-
-                <!-- 1. Position Mode (Top vs Below vs Alternate) -->
-                <div style="margin-top: 10px;">
-                  <label style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; display: block; margin-bottom: 6px;">📍 Placement (Above Head / Below Torso)</label>
-                  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;" id="groupEditorialPosition">
-                    <button type="button" class="btn-toggle active" id="btnEditorialPosAlt" data-pos="alternate" style="font-size: 11px; padding: 6px 4px;">⚡ Alternate</button>
-                    <button type="button" class="btn-toggle" id="btnEditorialPosTop" data-pos="top" style="font-size: 11px; padding: 6px 4px;">⬆️ Above Head</button>
-                    <button type="button" class="btn-toggle" id="btnEditorialPosBelow" data-pos="below" style="font-size: 11px; padding: 6px 4px;">⬇️ Behind Torso</button>
-                  </div>
-                </div>
-
-                <!-- 2. Blend Mode (Overlay / Screen / Soft Light / Normal) -->
-                <div style="margin-top: 12px;">
-                  <div style="display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 4px;">
-                    <span>🎨 Blend Type (See-Through Style)</span>
-                    <span id="valEditorialBlend" style="color: #4ade80; font-weight: 600;">Overlay</span>
-                  </div>
-                  <select id="selectEditorialBlend" class="text-input" style="width: 100%; font-size: 12px; padding: 6px 10px; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; color: #fff;">
-                    <option value="overlay" selected>Overlay (Reference Video Texture Bleed)</option>
-                    <option value="soft-light">Soft Light (Subtle Ambient Bleed)</option>
-                    <option value="screen">Screen (Luminous Jewel Glow)</option>
-                    <option value="normal">Normal (Translucent Clean Tint)</option>
-                  </select>
-                </div>
-
-                <!-- 3. See-Through Opacity Slider -->
-                <div style="margin-top: 12px;">
-                  <div style="display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 4px;">
-                    <span>👁️ See-Through Opacity</span>
-                    <span id="valEditorialOpacity" style="color: #4ade80; font-weight: 600;">78%</span>
-                  </div>
-                  <input type="range" id="inputEditorialOpacity" min="30" max="100" value="78" class="styled-slider" style="width: 100%;">
-                </div>
-
-                <!-- 4. Behind Torso Level Slider (When in Below or Alternate mode) -->
-                <div style="margin-top: 12px;" id="rowEditorialTorsoY">
-                  <div style="display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 4px;">
-                    <span>⬇️ Below Height (Torso / Chest Level)</span>
-                    <span id="valEditorialTorsoY" style="color: #4ade80; font-weight: 600;">58%</span>
-                  </div>
-                  <input type="range" id="inputEditorialTorsoY" min="45" max="75" value="58" class="styled-slider" style="width: 100%;">
-                </div>
-              </div>
-
-
-              <!-- 1. Words per line Stepper (Chunk Pacing) -->
-              <div class="stepper-card" data-style-group="text">
-                <div class="stepper-header-row">
-                  <div class="stepper-label-col">
-                    <label class="stepper-label">⚡ Words Per Line</label>
-                    <span class="stepper-sub">Chunk pacing for maximum retention</span>
-                  </div>
-                  <button type="button" class="btn-step-reset" id="btnResetWords">Reset</button>
-                </div>
-                <div class="stepper-control-row">
-                  <button type="button" class="btn-step" id="btnStepWordsDown" title="Decrease chunk">−</button>
-                  <span class="stepper-value" id="valWordsPerLine">2-3 Words</span>
-                  <button type="button" class="btn-step" id="btnStepWordsUp" title="Increase chunk">+</button>
-                </div>
-              </div>
-
-              <!-- 2. Caption Font Size Stepper -->
-              <div class="stepper-card" data-style-group="text">
-                <div class="stepper-header-row">
-                  <div class="stepper-label-col">
-                    <label class="stepper-label">📏 Caption Size</label>
-                    <span class="stepper-sub">Scale text size on screen</span>
-                  </div>
-                  <button type="button" class="btn-step-reset" id="btnResetSize">Reset</button>
-                </div>
-                <div class="stepper-control-row">
-                  <button type="button" class="btn-step" id="btnStepSizeDown" title="Smaller">−</button>
-                  <span class="stepper-value" id="valFontSize">100% (48px)</span>
-                  <button type="button" class="btn-step" id="btnStepSizeUp" title="Larger">+</button>
-                </div>
-                <div class="size-presets-row" id="sizePresetsRow">
-                  <button type="button" class="btn-size-preset" data-scale="0.8">80% S</button>
-                  <button type="button" class="btn-size-preset active" data-scale="1.0">100% M</button>
-                  <button type="button" class="btn-size-preset" data-scale="1.2">120% L</button>
-                  <button type="button" class="btn-size-preset" data-scale="1.4">140% XL</button>
-                </div>
-                <div style="margin-top: 8px;">
-                  <input type="range" id="inputFontSize" min="50" max="180" value="100" class="styled-slider" style="width: 100%;">
-                </div>
-              </div>
-
-              <!-- 3. Line Spacing Stepper -->
-              <div class="stepper-card" data-style-group="text">
-                <div class="stepper-header-row">
-                  <div class="stepper-label-col">
-                    <label class="stepper-label">↕️ Line Spacing</label>
-                    <span class="stepper-sub">Vertical gap between multiple lines</span>
-                  </div>
-                  <button type="button" class="btn-step-reset" id="btnResetLineSpacing">Reset</button>
-                </div>
-                <div class="stepper-control-row">
-                  <button type="button" class="btn-step" id="btnStepLineSpacingDown">−</button>
-                  <span class="stepper-value" id="valLineSpacing">120%</span>
-                  <button type="button" class="btn-step" id="btnStepLineSpacingUp">+</button>
-                </div>
-              </div>
-
-              <!-- 3b. Letter & Word Spacing Stepper -->
-              <div class="stepper-card" data-style-group="text">
-                <div class="stepper-header-row">
-                  <div class="stepper-label-col">
-                    <label class="stepper-label">↔️ Letter Spacing</label>
-                    <span class="stepper-sub">Horizontal tracking between characters</span>
-                  </div>
-                  <button type="button" class="btn-step-reset" id="btnResetLetterSpacing">Reset</button>
-                </div>
-              </div>
-
-              <!-- Phase 2: Entrance Animations & Letter Styles (Moonshot-style) -->
-              <div class="phase2-style-controls" id="phase2StyleControls" style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
                 <div>
-                  <label style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#94a3b8;display:block;margin-bottom:4px;">Entrance Animation</label>
-                  <select id="selectEntranceAnim" class="preview-quality-select" style="width:100%;">
-                    <option value="auto">Auto (Preset Default)</option>
-                    <option value="spring">Spring</option>
-                    <option value="pixel-spring">Pixel Spring</option>
-                    <option value="pendulum">Pendulum</option>
-                    <option value="arc">Arc</option>
-                    <option value="stretch">Stretch</option>
-                    <option value="glide">Glide</option>
-                    <option value="slide">Slide</option>
-                    <option value="drop">Drop</option>
-                    <option value="pop-up">Pop Up</option>
-                    <option value="fly-in">Fly In</option>
-                    <option value="fade">Fade</option>
-                    <option value="stroke-in">Stroke In</option>
-                    <option value="letter-drop">Letter Drop</option>
-                    <option value="climb">Climb</option>
-                    <option value="spin-in">Spin In</option>
-                    <option value="stretch-in">Stretch In</option>
+                  <label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:3px;">B-Roll Layout</label>
+                  <select id="selectBrollLayout" class="preview-quality-select" style="width:100%;">
+                    <option value="cover">Cover (Full)</option>
+                    <option value="contain">Contain</option>
+                    <option value="rounded">Rounded Card</option>
+                    <option value="split50">Split 50/50</option>
+                    <option value="split-pop">Split Pop-Out</option>
+                    <option value="behind">Behind Person</option>
+                    <option value="caption-aware">Caption Aware</option>
+                    <option value="film-gate">Film Gate</option>
+                    <option value="torn-print">Torn Print</option>
                   </select>
                 </div>
                 <div>
-                  <label style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#94a3b8;display:block;margin-bottom:4px;">Letter Style</label>
-                  <div class="word-role-pill-group" id="letterStylePills" style="flex-wrap:wrap;gap:4px;">
-                    <button type="button" class="btn-edit-mode active" data-lstyle="auto">Auto</button>
-                    <button type="button" class="btn-edit-mode" data-lstyle="flat">Flat</button>
-                    <button type="button" class="btn-edit-mode" data-lstyle="raised">Raised</button>
-                    <button type="button" class="btn-edit-mode" data-lstyle="puffy">Puffy</button>
-                    <button type="button" class="btn-edit-mode" data-lstyle="depth-blur">Depth Blur</button>
-                  </div>
+                  <label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:3px;">Motion &amp; Transition</label>
+                  <select id="selectBrollMotion" class="preview-quality-select" style="width:100%;">
+                    <option value="steady-push">Steady Push</option>
+                    <option value="drift">Organic Drift</option>
+                    <option value="handheld">Handheld</option>
+                    <option value="whip-pan">Whip Pan</option>
+                    <option value="zoom-in">Zoom In</option>
+                    <option value="flash-cut">Flash Cut</option>
+                    <option value="blur-dip">Blur Dip</option>
+                  </select>
                 </div>
               </div>
-                </div>
-                <div class="stepper-control-row">
-                  <button type="button" class="btn-step" id="btnStepLetterSpacingDown">−</button>
-                  <span class="stepper-value" id="valLetterSpacing">0%</span>
-                  <button type="button" class="btn-step" id="btnStepLetterSpacingUp">+</button>
-                </div>
+              <div class="word-role-pill-group" id="phase3FxPills" style="flex-wrap:wrap;gap:4px;margin-top:10px;">
+                <button type="button" class="btn-edit-mode" data-fx="crash-zoom">Crash Zoom</button>
+                <button type="button" class="btn-edit-mode" data-fx="punch-in">Punch In</button>
+                <button type="button" class="btn-edit-mode" data-fx="shake">Camera Shake</button>
+                <button type="button" class="btn-edit-mode" data-fx="flash">Light Flash</button>
+                <button type="button" class="btn-edit-mode" data-fx="rgb-split">RGB Split</button>
+                <button type="button" class="btn-edit-mode" data-fx="vhs">VHS</button>
+                <button type="button" class="btn-edit-mode" data-fx="vignette">Vignette</button>
+                <button type="button" class="btn-edit-mode" data-fx="teal-gold">Teal &amp; Gold</button>
               </div>
-
-              <!-- 4. Text Glow Bloom Stepper & Color Swatches -->
-              <div class="stepper-card glow-stepper-card" data-style-group="color">
-                <div class="stepper-header-row">
-                  <div class="stepper-label-col">
-                    <label class="stepper-label">✨ Text Glow-Up & Neon Bloom</label>
-                    <span class="stepper-sub">Atmospheric viral glow lighting</span>
-                  </div>
-                  <div class="btn-group" id="glowToggleGroup">
-                    <button type="button" class="btn-toggle active" data-glow="on">ON</button>
-                    <button type="button" class="btn-toggle" data-glow="off">OFF</button>
-                  </div>
-                </div>
-                
-                <div id="glowOptionsBox" class="glow-options-box">
-                  <div class="color-picker-row" style="margin-bottom:10px;">
-                    <div class="color-swatches" id="glowColorSwatches">
-                      <button type="button" class="swatch active" style="--c:#FFC72C" data-color="#FFC72C" title="Dubai Luxury Gold"></button>
-                    <button type="button" class="swatch" style="--c:#FFE600" data-color="#FFE600" title="Viral Yellow"></button>
-                      <button type="button" class="swatch" style="--c:#00F0FF" data-color="#00F0FF" title="Cyan Neon"></button>
-                      <button type="button" class="swatch" style="--c:#FF0055" data-color="#FF0055" title="Hot Red"></button>
-                      <button type="button" class="swatch" style="--c:#A855F7" data-color="#A855F7" title="Purple"></button>
-                      <button type="button" class="swatch" style="--c:#10B981" data-color="#10B981" title="Neon Green"></button>
-                      <button type="button" class="swatch" style="--c:#FF8A00" data-color="#FF8A00" title="Sunset Orange"></button>
-                      <button type="button" class="swatch" style="--c:#FFFFFF" data-color="#FFFFFF" title="Clean White"></button>
-                    </div>
-                    <label class="custom-color-wrap" title="Pick any custom glow color">
-                      <input type="color" id="inputCustomGlow" class="custom-color-input" value="#FFE600">
-                      <span class="custom-color-label">Custom</span>
-                    </label>
-                  </div>
-
-                  <div class="stepper-control-row">
-                    <button type="button" class="btn-step" id="btnStepGlowDown">−</button>
-                    <span class="stepper-value" id="valGlowBlur">18px Bloom</span>
-                    <button type="button" class="btn-step" id="btnStepGlowUp">+</button>
-                    <button type="button" class="btn-step-reset" id="btnResetGlow">Reset</button>
-                  </div>
-                  <input type="range" id="inputGlowBlur" min="4" max="45" value="18" class="styled-slider" style="display:none;">
-                </div>
-              </div>
-
-              <!-- 5. Vertical Position & Auto Emojis -->
-              <div class="stepper-card" data-style-group="motion">
-                <div class="stepper-header-row">
-                  <div class="stepper-label-col">
-                    <label class="stepper-label">📍 Screen Position</label>
-                    <span class="stepper-sub">Vertical caption placement</span>
-                  </div>
-                  <div class="btn-group" id="posButtonGroup">
-                    <button type="button" class="btn-toggle" data-pos="0.25">Top</button>
-                    <button type="button" class="btn-toggle" data-pos="0.50">Middle</button>
-                    <button type="button" class="btn-toggle active" data-pos="0.67">Bottom</button>
-                  </div>
-                </div>
-                <div class="stepper-control-row" style="margin-top: 10px;">
-                  <button type="button" class="btn-step" id="btnStepPosUp" title="Move Up">▲ Up</button>
-                  <span class="stepper-value" id="valPosition">67% (Lower)</span>
-                  <button type="button" class="btn-step" id="btnStepPosDown" title="Move Down">▼ Down</button>
-                  <button type="button" class="btn-step-reset" id="btnResetPos">Reset</button>
-                </div>
-                <div style="margin-top: 8px;">
-                  <input type="range" id="inputCustomPos" min="15" max="85" value="67" class="styled-slider" style="width: 100%;">
-                </div>
-              </div>
-
-              <!-- 🎬 Video Framing / Safe Headroom (Auto Face Protection) -->
-              <div class="stepper-card" data-style-group="motion" style="margin-top: 14px;">
-                <div class="stepper-header-row">
-                  <div class="stepper-label-col">
-                    <label class="stepper-label">🎬 Video Framing (Safe Headroom)</label>
-                    <span class="stepper-sub">Automatically pulls video down so captions never cover the face</span>
-                  </div>
-                  <span class="stepper-value" id="valPullDown" style="color: #FACC15; font-weight: 600;">⚡ Auto Active</span>
-                  <button type="button" class="btn-step-reset" id="btnResetPullDown" title="Reset video framing">Reset</button>
-                </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 7px 12px; background: rgba(250, 204, 21, 0.08); border: 1px solid rgba(250, 204, 21, 0.25); border-radius: 8px;">
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 15px;">⚡</span>
-                    <div>
-                      <strong style="font-size: 12px; color: #FACC15;">Auto Face Protection</strong>
-                      <p style="font-size: 11px; color: #94a3b8; margin: 1px 0 0 0;">AI senses head crown & auto-drops video for clear caption headroom</p>
-                    </div>
-                  </div>
-                  <label class="switch-toggle" style="margin: 0;">
-                    <input type="checkbox" id="chkAutoPullDown" checked>
-                    <span class="switch-slider"></span>
-                  </label>
-                </div>
-                <div style="margin-top: 10px;">
-                  <input type="range" id="inputPullDown" min="0" max="25" value="0" step="1" class="styled-slider" style="width: 100%;">
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-                  <span>0% (Default)</span>
-                  <span style="color: #FACC15; font-weight: 600;">8-14% (Safe Headroom)</span>
-                  <span>25% (Max Drop)</span>
-                </div>
-              </div>
-
-              <!-- 👑 Dubai Luxury Effects (White Splash Sheen & Atmospheric Glow) -->
-              <div class="control-card" id="cardDubaiEffects" data-style-group="color">
-                <div class="control-header">
-                  <label>👑 Luxury White Splash & Glow</label>
-                  <span id="valDubaiEffectsBadge" class="val-badge badge-green">ON</span>
-                </div>
-                <p class="voiceover-help">Luxury reel styling effects for gold keyword and ambient backdrop lighting.</p>
-                <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
-                  <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:rgba(255,255,255,0.04); border-radius:8px;">
-                    <div>
-                      <strong style="font-size:13px; color:#fff;">✨ White Splash Metallic Sheen</strong>
-                      <p style="font-size:11px; color:#94a3b8; margin:2px 0 0 0;">Glossy white spotlight reflection across top of gold keyword</p>
-                    </div>
-                    <label class="switch-toggle">
-                      <input type="checkbox" id="chkWhiteSplash" checked>
-                      <span class="switch-slider"></span>
-                    </label>
-                  </div>
-                  <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:rgba(255,255,255,0.04); border-radius:8px;">
-                    <div>
-                      <strong style="font-size:13px; color:#fff;">☁️ Soft White Atmospheric Glow</strong>
-                      <p style="font-size:11px; color:#94a3b8; margin:2px 0 0 0;">Soft white ambient light splash behind captions for floating pop</p>
-                    </div>
-                    <label class="switch-toggle">
-                      <input type="checkbox" id="chkWhiteBloom" checked>
-                      <span class="switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <div class="stepper-card" data-style-group="motion">
-                <div class="stepper-header-row">
-                  <div class="stepper-label-col">
-                    <label class="stepper-label">🔥 Auto Emojis</label>
-                    <span class="stepper-sub">Smart animated icons on speech</span>
-                  </div>
-                  <div class="btn-group" id="emojiButtonGroup">
-                    <button type="button" class="btn-toggle active" data-emoji="above">Above</button>
-                    <button type="button" class="btn-toggle" data-emoji="beside">Beside</button>
-                    <button type="button" class="btn-toggle" data-emoji="off">Off</button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 6. Motion & Animation -->
-              <div class="control-card" data-style-group="motion">
-                <div class="control-header">
-                  <label>🎬 Animation Style</label>
-                  <span id="valAnimName" class="val-badge">Pop & Bounce</span>
-                </div>
-                <div class="anim-grid" id="animGrid">
-                  <button type="button" class="btn-anim-choice active" data-anim="pop">
-                    <span class="anim-icon">💥</span>
-                    <span class="anim-label">Pop</span>
-                  </button>
-                  <button type="button" class="btn-anim-choice" data-anim="karaoke">
-                    <span class="anim-icon">🎙️</span>
-                    <span class="anim-label">Karaoke</span>
-                  </button>
-                  <button type="button" class="btn-anim-choice" data-anim="fade">
-                    <span class="anim-icon">✨</span>
-                    <span class="anim-label">Soft Fade</span>
-                  </button>
-                  <button type="button" class="btn-anim-choice" data-anim="slide-up">
-                    <span class="anim-icon">⬆️</span>
-                    <span class="anim-label">Slide Up</span>
-                  </button>
-                  <button type="button" class="btn-anim-choice" data-anim="zoom">
-                    <span class="anim-icon">🔍</span>
-                    <span class="anim-label">Zoom In</span>
-                  </button>
-                  <button type="button" class="btn-anim-choice" data-anim="none">
-                    <span class="anim-icon">⏹️</span>
-                    <span class="anim-label">Static</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- 7. Colors: Highlight & Base -->
-              <div class="control-card" data-style-group="color">
-                <div class="control-header">
-                  <label>🎨 Highlight Word Color</label>
-                  <span id="valHighlightColor" class="val-badge" style="background:#FFE600; color:#000;">#FFE600</span>
-                </div>
-                <div class="color-picker-row">
-                  <div class="color-swatches" id="colorSwatches">
-                    <button type="button" class="swatch active" style="--c:#FFC72C" data-color="#FFC72C" title="Dubai Luxury Gold"></button>
-                    <button type="button" class="swatch" style="--c:#FFE600" data-color="#FFE600" title="Viral Yellow"></button>
-                    <button type="button" class="swatch" style="--c:#00F0FF" data-color="#00F0FF" title="Cyan Neon"></button>
-                    <button type="button" class="swatch" style="--c:#FF0055" data-color="#FF0055" title="Hot Red"></button>
-                    <button type="button" class="swatch" style="--c:#A855F7" data-color="#A855F7" title="Purple"></button>
-                    <button type="button" class="swatch" style="--c:#10B981" data-color="#10B981" title="Neon Green"></button>
-                    <button type="button" class="swatch" style="--c:#FF8A00" data-color="#FF8A00" title="Sunset Orange"></button>
-                    <button type="button" class="swatch" style="--c:#FFFFFF" data-color="#FFFFFF" title="Clean White"></button>
-                  </div>
-                  <label class="custom-color-wrap" title="Pick any custom color">
-                    <input type="color" id="inputCustomHighlight" class="custom-color-input" value="#FFE600">
-                    <span class="custom-color-label">Custom</span>
-                  </label>
-                </div>
-              </div>
-
-              <!-- 7b. Base Text Color -->
-              <div class="control-card" data-style-group="color">
-                <div class="control-header">
-                  <label>🖋️ Base Text Color</label>
-                  <span id="valBaseColor" class="val-badge" style="background:#FFFFFF; color:#000;">#FFFFFF</span>
-                </div>
-                <div class="color-picker-row">
-                  <div class="color-swatches" id="baseColorSwatches">
-                    <button type="button" class="swatch active" style="--c:#FFFFFF" data-color="#FFFFFF" title="Pure White"></button>
-                    <button type="button" class="swatch" style="--c:#F8FAFC" data-color="#F8FAFC" title="Porcelain"></button>
-                    <button type="button" class="swatch" style="--c:#FFFDD0" data-color="#FFFDD0" title="Warm Cream"></button>
-                    <button type="button" class="swatch" style="--c:#E2E8F0" data-color="#E2E8F0" title="Silver Mist"></button>
-                    <button type="button" class="swatch" style="--c:#FFE600" data-color="#FFE600" title="Yellow"></button>
-                    <button type="button" class="swatch" style="--c:#00F0FF" data-color="#00F0FF" title="Ice Cyan"></button>
-                    <button type="button" class="swatch" style="--c:#FF9A8B" data-color="#FF9A8B" title="Rose Peach"></button>
-                    <button type="button" class="swatch" style="--c:#0F172A" data-color="#0F172A" title="Ink Black"></button>
-                  </div>
-                  <label class="custom-color-wrap" title="Pick any custom base color">
-                    <input type="color" id="inputCustomBaseColor" class="custom-color-input" value="#FFFFFF">
-                    <span class="custom-color-label">Custom</span>
-                  </label>
-                </div>
-              </div>
-
-              <!-- 10. Dynamic Auto-Zoom: Fully User-Adjustable (Speed, Duration, Interval) -->
-              <div class="control-card" data-style-group="motion">
-                <div class="control-header">
-                  <label>🎥 Dynamic Auto-Zoom (Retention Cut)</label>
-                  <span id="valAutoZoomBadge" class="val-badge badge-green">Smooth (Every 10s)</span>
-                </div>
-                <p class="voiceover-help">Subtle cinematic zoom that resets viewer attention smoothly without jumping too fast.</p>
-                <div class="btn-group" id="autoZoomToggleGroup" style="margin-bottom: 10px;">
-                  <button type="button" class="btn-toggle active" data-zoom="on">Zoom: ON</button>
-                  <button type="button" class="btn-toggle" data-zoom="off">Zoom: OFF</button>
-                </div>
-
-                <div class="zoom-options-block" id="zoomOptionsBlock">
-                  <div class="broll-orient-row">
-                    <span class="broll-orient-label">How Often (Interval):</span>
-                    <div class="btn-group" id="zoomIntervalGroup">
-                      <button type="button" class="btn-toggle active" data-interval="10">Slow (10s)</button>
-                      <button type="button" class="btn-toggle" data-interval="15">Subtle (15s)</button>
-                      <button type="button" class="btn-toggle" data-interval="0">Key Words</button>
-                      <button type="button" class="btn-toggle" data-interval="5">Fast (5s)</button>
-                    </div>
-                  </div>
-
-                  <div class="broll-orient-row" style="margin-top: 8px;">
-                    <span class="broll-orient-label">How Long (Hold Time):</span>
-                    <div class="btn-group" id="zoomDurationGroup">
-                      <button type="button" class="btn-toggle active" data-duration="3.5">3.5 sec</button>
-                      <button type="button" class="btn-toggle" data-duration="5.0">5.0 sec</button>
-                      <button type="button" class="btn-toggle" data-duration="2.0">2.0 sec</button>
-                    </div>
-                  </div>
-
-                  <div class="broll-orient-row" style="margin-top: 8px;">
-                    <span class="broll-orient-label">Zoom Speed (Ease):</span>
-                    <div class="btn-group" id="zoomSpeedGroup">
-                      <button type="button" class="btn-toggle active" data-speed="0.6">Smooth Glide (0.6s)</button>
-                      <button type="button" class="btn-toggle" data-speed="1.2">Slow Cinematic (1.2s)</button>
-                      <button type="button" class="btn-toggle" data-speed="0.2">Punch Cut (0.2s)</button>
-                    </div>
-                  </div>
-
-                  <div class="broll-orient-row" style="margin-top: 8px;">
-                    <span class="broll-orient-label">Zoom Scale:</span>
-                    <div class="btn-group" id="zoomScaleGroup">
-                      <button type="button" class="btn-toggle active" data-scale="1.10">1.10x Natural</button>
-                      <button type="button" class="btn-toggle" data-scale="1.07">1.07x Subtle</button>
-                      <button type="button" class="btn-toggle" data-scale="1.18">1.18x Punchy</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 11. Reel Progress Bar -->
-              <div class="control-card" id="cardProgressBar" data-style-group="extras">
-                <div class="control-header">
-                  <label>📊 Bottom Progress Bar</label>
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <span id="valProgressBarBadge" class="val-badge badge-gray">Hidden</span>
-                    <label class="switch-toggle" title="Toggle progress line">
-                      <input type="checkbox" id="chkBottomProgressLine" onchange="toggleBottomProgressLine(this.checked)">
-                      <span class="switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-                <p class="voiceover-help">Animated progress line running across the bottom or top of your video.</p>
-                <div class="btn-group" id="progressBarToggleGroup" style="display:none;">
-                  <button type="button" class="btn-toggle" data-progress="on">Progress Bar: ON</button>
-                  <button type="button" class="btn-toggle active" data-progress="off">Progress Bar: OFF</button>
-                </div>
-                <div class="broll-orient-row">
-                  <span class="broll-orient-label">Position:</span>
-                  <div class="btn-group" id="progressBarPosGroup">
-                    <button type="button" class="btn-toggle active" data-pos="bottom">Bottom Line</button>
-                    <button type="button" class="btn-toggle" data-pos="top">Top Line</button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 12. Creator Social Handle & Watermark -->
-              <div class="control-card" data-style-group="extras">
-                <div class="control-header">
-                  <label>🏷️ Creator Handle & Watermark</label>
-                  <span class="val-badge">Branding</span>
-                </div>
-                <p class="voiceover-help">Adds a clean, frosted social handle pill to prevent people from stealing your reels.</p>
-                <div class="broll-search-row">
-                  <input type="text" id="inputWatermarkText" class="styled-text-input" placeholder="@yourhandle (e.g. @nikhil)">
-                </div>
-                <div class="broll-orient-row" style="margin-top: 10px;">
-                  <span class="broll-orient-label">Platform:</span>
-                  <div class="btn-group" id="wmPlatformGroup">
-                    <button type="button" class="btn-toggle active" data-platform="instagram">📷 Instagram</button>
-                    <button type="button" class="btn-toggle" data-platform="youtube">▶️ YouTube</button>
-                    <button type="button" class="btn-toggle" data-platform="tiktok">🎵 TikTok</button>
-                    <button type="button" class="btn-toggle" data-platform="twitter">𝕏 Twitter</button>
-                  </div>
-                </div>
-                <div class="broll-orient-row" style="margin-top: 10px;">
-                  <span class="broll-orient-label">Position:</span>
-                  <div class="btn-group" id="wmPosGroup">
-                    <button type="button" class="btn-toggle" data-pos="top-left">Top-L</button>
-                    <button type="button" class="btn-toggle" data-pos="top-right">Top-R</button>
-                    <button type="button" class="btn-toggle" data-pos="bottom-left">Bottom-L</button>
-                    <button type="button" class="btn-toggle active" data-pos="bottom-right">Bottom-R</button>
-                  </div>
-                </div>
-                <div class="control-header" style="margin-top: 10px;">
-                  <label>Watermark Opacity</label>
-                  <span id="valWmOpacity" class="val-badge">80%</span>
-                </div>
-                <input type="range" id="inputWmOpacity" min="20" max="100" value="80" class="styled-slider">
-              </div>
-
+            </div>
+            <div class="control-card" id="effectsLibrary" style="margin-top:12px;">
+              <div class="control-head"><span class="control-title">⚡ Effects Library</span></div>
+              <div class="effects-categories" id="effectsCategories"></div>
             </div>
           </div>
-          <!-- TAB 4: AUDIO -->
-          <div id="tabAudio" class="tab-pane hidden">
-            <div class="audio-panel">
-              <div class="control-card voiceover-card">
-                <div class="control-header">
-                  <label>🎙️ AI Voiceover Producer</label>
-                  <span class="val-badge">Viral Hindi & Reels</span>
-                </div>
-                <p class="voiceover-help">Write or edit your script, choose a natural creator voice, and replace the video's audio with 1 click.</p>
-                <textarea id="voiceoverText" class="script-textarea voiceover-text" maxlength="4000" placeholder="Type or paste your Hindi/Hinglish/English voiceover script here…"></textarea>
-                <label class="voiceover-label">Voice Packs & Instant Generation</label>
-                <select id="voiceoverVoice" class="styled-select" style="display:none;">
-                  <option value="eleven_bunty" selected>🚀 ElevenLabs Bunty (Reel King)</option>
-                  <option value="special_voice">⭐ Special Voice (ElevenLabs Multilingual)</option>
-                  <option value="eleven_adam">🔥 ElevenLabs Adam (Deep Viral Creator)</option>
-                  <option value="madhur_creator">🔥 Viral Reel Storyteller (Madhur)</option>
-                  <option value="swara_soft">🌸 Soft & Emotional Aesthetic (Swara)</option>
-                  <option value="madhur_fast">⚡ High-Retention Fast Reel (Madhur - 1.15x)</option>
-                  <option value="prabhat_hinglish">🇮🇳 Casual Hinglish Creator (Prabhat)</option>
-                  <option value="madhur_calm">🎙️ Calm Documentary / Podcast (Madhur)</option>
-                  <option value="swara_creator">⚡ Dynamic Reel Creator (Swara)</option>
-                  <option value="neerja_expressive">✨ Expressive Reel Creator (Neerja)</option>
-                  <option value="jenny_soft">🇺🇸 Soft English Human (Jenny)</option>
-                  <option value="guy_calm">🇺🇸 Calm English Podcast (Guy)</option>
+
+          <!-- PANEL 10: GRAPHICS -->
+          <div id="panelGraphics" class="ms-panel" data-ms-panel="graphics" style="display:none;">
+            <div class="control-card" id="cardPhase4AutoEdit" data-style-group="all motion extras">
+              <div class="control-head">
+                <span class="control-title">🤖 Auto Edit &amp; Motion Graphics</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                <select id="selectAutoPurpose" class="preview-quality-select" style="width:100%;">
+                  <option value="auto">Purpose: Auto</option>
+                  <option value="teach">Teach</option>
+                  <option value="persuade">Persuade</option>
+                  <option value="entertain">Entertain</option>
                 </select>
-
-                <div class="voice-packs-list" id="voicePacksList">
-                  <div class="voice-pack-card active" data-voice="eleven_bunty">
-                    <div class="voice-pack-info">
-                      <div class="voice-pack-header">
-                        <strong class="voice-pack-title">🚀 ElevenLabs Bunty</strong>
-                        <span class="voice-pack-tag">Reel King #1</span>
-                      </div>
-                      <span class="voice-pack-desc">Punchy, crisp & energetic viral Indian creator voice</span>
-                    </div>
-                    <button type="button" class="btn-pack-generate" data-voice="eleven_bunty">⚡ Generate</button>
-                  </div>
-
-                  <div class="voice-pack-card" data-voice="special_voice">
-                    <div class="voice-pack-info">
-                      <div class="voice-pack-header">
-                        <strong class="voice-pack-title">⭐ Special Voice</strong>
-                        <span class="voice-pack-tag">ElevenLabs Multilingual</span>
-                      </div>
-                      <span class="voice-pack-desc">Ultra-realistic, soft & human Instagram creator voice</span>
-                    </div>
-                    <button type="button" class="btn-pack-generate" data-voice="special_voice">⚡ Generate</button>
-                  </div>
-
-                  <div class="voice-pack-card" data-voice="eleven_adam">
-                    <div class="voice-pack-info">
-                      <div class="voice-pack-header">
-                        <strong class="voice-pack-title">🔥 ElevenLabs Adam</strong>
-                        <span class="voice-pack-tag">Viral #1</span>
-                      </div>
-                      <span class="voice-pack-desc">Deep, authoritative and famous viral creator voice</span>
-                    </div>
-                    <button type="button" class="btn-pack-generate" data-voice="eleven_adam">⚡ Generate</button>
-                  </div>
-
-                  <div class="voice-pack-card" data-voice="madhur_creator">
-                    <div class="voice-pack-info">
-                      <div class="voice-pack-header">
-                        <strong class="voice-pack-title">🔥 Madhur Reel Storyteller</strong>
-                        <span class="voice-pack-tag">Viral #1</span>
-                      </div>
-                      <span class="voice-pack-desc">Deep, confident & punchy Indian creator narration</span>
-                    </div>
-                    <button type="button" class="btn-pack-generate" data-voice="madhur_creator">⚡ Generate</button>
-                  </div>
-
-                  <div class="voice-pack-card" data-voice="swara_soft">
-                    <div class="voice-pack-info">
-                      <div class="voice-pack-header">
-                        <strong class="voice-pack-title">🌸 Swara Soft Aesthetic</strong>
-                        <span class="voice-pack-tag">Soft Human</span>
-                      </div>
-                      <span class="voice-pack-desc">Ultra-soft, sweet & emotional female narration</span>
-                    </div>
-                    <button type="button" class="btn-pack-generate" data-voice="swara_soft">⚡ Generate</button>
-                  </div>
-
-                  <div class="voice-pack-card" data-voice="madhur_fast">
-                    <div class="voice-pack-info">
-                      <div class="voice-pack-header">
-                        <strong class="voice-pack-title">⚡ Madhur Fast Reel</strong>
-                        <span class="voice-pack-tag">1.15x</span>
-                      </div>
-                      <span class="voice-pack-desc">High-retention, dynamic pacing for viral shorts</span>
-                    </div>
-                    <button type="button" class="btn-pack-generate" data-voice="madhur_fast">⚡ Generate</button>
-                  </div>
-
-                  <div class="voice-pack-card" data-voice="prabhat_hinglish">
-                    <div class="voice-pack-info">
-                      <div class="voice-pack-header">
-                        <strong class="voice-pack-title">🇮🇳 Prabhat Modern Creator</strong>
-                        <span class="voice-pack-tag">Hinglish</span>
-                      </div>
-                      <span class="voice-pack-desc">Modern conversational Indian English & Hinglish</span>
-                    </div>
-                    <button type="button" class="btn-pack-generate" data-voice="prabhat_hinglish">⚡ Generate</button>
-                  </div>
-
-                  <div class="voice-pack-card" data-voice="madhur_calm">
-                    <div class="voice-pack-info">
-                      <div class="voice-pack-header">
-                        <strong class="voice-pack-title">🎙️ Madhur Calm Documentary</strong>
-                        <span class="voice-pack-tag">Podcast</span>
-                      </div>
-                      <span class="voice-pack-desc">Soothing, relaxed & deep storytelling tone</span>
-                    </div>
-                    <button type="button" class="btn-pack-generate" data-voice="madhur_calm">⚡ Generate</button>
-                  </div>
-                </div>
-                <div class="voiceover-actions">
-                  <button id="btnGenerateVoiceover" class="btn-subaction">🔊 Generate Voiceover</button>
-                  <button id="btnReplaceVoiceover" class="btn-subaction" disabled>✓ Replace Original Audio</button>
-                </div>
-                <audio id="voiceoverAudio" class="voiceover-audio hidden" controls></audio>
-                <p id="voiceoverStatus" class="voiceover-status" aria-live="polite">Click Generate to preview the voice, then Replace to apply it to your video.</p>
+                <select id="selectAutoStyle" class="preview-quality-select" style="width:100%;">
+                  <option value="balanced">Style: Balanced</option>
+                  <option value="restrained">Restrained</option>
+                  <option value="expressive">Expressive</option>
+                </select>
               </div>
-
-              <!-- Viral Sound Effects (SFX) -->
-              <div class="control-card sfx-card">
-                <div class="control-header">
-                  <label>🔊 Viral Sound Effects (SFX)</label>
-                  <span id="valSfxBadge" class="val-badge">Auto Synced</span>
-                </div>
-                <p class="voiceover-help">Punchy sound effects trigger when keywords and animations pop.</p>
-                <div class="btn-group" id="sfxToggleGroup" style="margin-bottom:10px;">
-                  <button type="button" class="btn-toggle active" data-sfx="on">Auto SFX: ON</button>
-                  <button type="button" class="btn-toggle" data-sfx="off">Auto SFX: OFF</button>
-                </div>
-                <div class="sfx-buttons-row">
-                  <button type="button" class="btn-sfx-sound" data-sound="pop">💥 Pop</button>
-                  <button type="button" class="btn-sfx-sound" data-sound="whoosh">💨 Whoosh</button>
-                  <button type="button" class="btn-sfx-sound" data-sound="ding">🔔 Ding</button>
-                  <button type="button" class="btn-sfx-sound" data-sound="chaching">💰 Cha-Ching</button>
-                  <button type="button" class="btn-sfx-sound" data-sound="boom">💣 Boom</button>
-                </div>
-                <div class="control-header" style="margin-top:10px;">
-                  <label>SFX Volume</label>
-                  <span id="valSfxVol" class="val-badge">70%</span>
-                </div>
-                <input type="range" id="inputSfxVol" min="0" max="100" value="70" class="styled-slider">
+              <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:#cbd5e1;">
+                <label><input type="checkbox" id="chkAutoVisualFx" checked> Visual FX</label>
+                <label><input type="checkbox" id="chkAutoSfx" checked> Sound FX</label>
+                <label><input type="checkbox" id="chkCleanVoice" checked> Clean Voice</label>
+                <label><input type="checkbox" id="chkRemoveSilence"> Remove Silence</label>
               </div>
-
-              <div class="control-card">
-                <div class="control-header">
-                  <label>Original Video Volume</label>
-                  <span id="valVidVol" class="val-badge">100%</span>
-                </div>
-                <input type="range" id="inputVidVol" min="0" max="150" value="100" class="styled-slider">
+              <div class="word-role-pill-group" id="phase4MgPills" style="flex-wrap:wrap;gap:4px;margin-top:8px;">
+                <button type="button" class="btn-edit-mode" data-mg="lower-third">+ Lower Third</button>
+                <button type="button" class="btn-edit-mode" data-mg="big-number">+ Big Number</button>
+                <button type="button" class="btn-edit-mode" data-mg="comment-cta">+ Comment CTA</button>
+                <button type="button" class="btn-edit-mode" data-mg="notification">+ Notification</button>
+                <button type="button" class="btn-edit-mode" data-mg="progress-bar">+ Progress Bar</button>
               </div>
+              <button type="button" id="btnApplyAutoEdit" class="btn-primary-gradient" style="width:100%;margin-top:10px;padding:8px 12px;border-radius:10px;font-weight:700;">⚡ Apply Auto Edit</button>
+            </div>
+            <div class="control-card" id="graphicsLibrary" style="margin-top:12px;">
+              <div class="control-head"><span class="control-title">📊 Graphics Library</span></div>
+              <div class="graphics-categories" id="graphicsCategories"></div>
+            </div>
+          </div>
 
-              <div class="control-card">
-                <div class="control-header">
-                  <label>Background Music (BGM)</label>
-                </div>
-                <div class="bgm-row">
-                  <button id="btnAddBgm" class="btn-subaction">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                    <span>Upload MP3 / Audio</span>
-                  </button>
-                  <span id="bgmFilename" class="bgm-label">No music added</span>
-                  <input type="file" id="bgmFileInput" accept="audio/*" class="file-input-hidden">
-                </div>
-                <div class="control-header" style="margin-top:12px;">
-                  <label>BGM Volume</label>
-                  <span id="valBgmVol" class="val-badge">30%</span>
-                </div>
-                <input type="range" id="inputBgmVol" min="0" max="100" value="30" class="styled-slider">
+          <!-- PANEL 11: HOOK -->
+          <div id="panelHook" class="ms-panel" data-ms-panel="hook" style="display:none;">
+            <div class="control-card ms-panel" data-ms-panel="hook">
+              <div class="control-head"><span class="control-title">🪝 Hook Generator</span></div>
+              <input type="text" id="inputMsHook" class="template-search-input" style="width:100%;margin-top:8px;" placeholder="Type opening hook line...">
+              <button type="button" id="btnGenerateHooks" class="btn-primary" style="margin-top:8px;width:100%;">✨ Generate 4 Hooks</button>
+              <div id="hookTemplates" class="hook-templates" style="margin-top:12px;"></div>
+            </div>
+          </div>
+
+          <!-- PANEL 12: THUMBNAIL -->
+          <div id="panelThumbnail" class="ms-panel" data-ms-panel="thumbnail" style="display:none;">
+            <div class="control-card ms-panel" data-ms-panel="thumbnail">
+              <div class="control-head"><span class="control-title">🖼️ Thumbnail</span></div>
+              <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
+                <button type="button" class="btn-edit-mode active" data-thumb="9:16">9:16 Vertical</button>
+                <button type="button" class="btn-edit-mode" data-thumb="16:9">16:9 Wide</button>
+                <button type="button" class="btn-edit-mode" data-thumb="1:1">1:1 Square</button>
               </div>
             </div>
           </div>
 
-          <!-- TAB: B-ROLL & STOCK VISUALS -->
-          <div class="tab-pane hidden" id="tabBroll">
-            <div class="drawer-scrollable">
-              
-              <!-- Quick Auto-Broll Card -->
-              <div class="control-card broll-hero-card">
-                <div class="broll-hero-content">
-                  <div class="broll-hero-icon">✨</div>
-                  <div class="broll-hero-text">
-                    <strong>Auto B-Roll with Coverr / Stock Library</strong>
-                    <span>Automatically detects key moments in captions &amp; inserts relevant free stock video clips</span>
-                  </div>
-                </div>
-                <div class="broll-actions-row">
-                  <button type="button" id="btnAutoBroll" class="btn-subaction btn-primary-gradient">
-                    <span>🎬 Auto B-Rolls Only</span>
-                  </button>
-                  <button type="button" id="btnTogglePexelsSearch" class="btn-subaction">
-                    <span>🔍 Search Stock Videos</span>
-                  </button>
-                </div>
-                <div id="brollStatusMsg" class="broll-status-msg hidden"></div>
+          <!-- PANEL 13: SETTINGS -->
+          <div id="panelSettings" class="ms-panel" data-ms-panel="settings" style="display:none;">
+            <div class="control-card" id="cardSettingsBrolls" data-style-group="all broll motion extras">
+              <div class="control-header">
+                <label>🎬 Active B-Rolls on Video</label>
+                <span id="settingsBrollBadge" class="val-badge badge-green">0 CLIPS</span>
               </div>
-
-              <!-- Pexels Search Box -->
-              <div class="control-card" id="brollSearchCard">
-                <div class="control-header">
-                  <label>🔍 Search Coverr & Pexels Stock Videos</label>
-                  <span id="brollKeyBadge" class="val-badge badge-green">✓ Coverr Connected</span>
-                </div>
-                <div class="broll-search-row">
-                  <input type="text" id="brollSearchInput" class="styled-text-input" placeholder="Search clips (e.g. money, nature, city, business)...">
-                  <button type="button" id="btnSearchPexels" class="btn-subaction btn-search-broll">Search</button>
-                </div>
-                <div class="broll-orient-row">
-                  <span class="broll-orient-label">Orientation:</span>
-                  <div class="btn-group" id="brollOrientGroup">
-                    <button type="button" class="btn-toggle active" data-orient="portrait">📱 Vertical (9:16)</button>
-                    <button type="button" class="btn-toggle" data-orient="landscape">🖥️ Horizontal (16:9)</button>
-                    <button type="button" class="btn-toggle" data-orient="square">⏹️ Square (1:1)</button>
-                  </div>
-                </div>
-
-                <!-- Pexels Results Grid -->
-                <div id="pexelsResultsGrid" class="pexels-results-grid hidden">
-                  <!-- Populated dynamically -->
+              <p class="voiceover-help">Replace video, set entrance animation (Pop, Slide, Fade, Zoom), or delete single / multiple B-rolls.</p>
+              <div class="broll-bulk-bar" id="settingsBrollBulkBar" style="display:none;">
+                <label class="broll-select-all-label">
+                  <input type="checkbox" id="chkSelectAllSettingsBrolls" class="broll-select-checkbox">
+                  <span>Select All</span>
+                </label>
+                <button type="button" id="btnDeleteSelectedSettingsBrolls" class="btn-bulk-delete" style="display:none;">
+                  🗑️ Delete Selected (<span id="settingsBrollSelectedCount">0</span>)
+                </button>
+              </div>
+              <div id="settingsBrollList" class="broll-items-list">
+                <div class="broll-empty-state" id="settingsBrollEmptyState">
+                  <div class="empty-icon">🎬</div>
+                  <p>No B-Rolls added yet.</p>
+                  <p class="empty-sub">Search stock videos below or click Auto-Match to instantly add B-rolls to your reel.</p>
                 </div>
               </div>
-
-              <!-- Active B-Roll Timeline Clips -->
-              <div class="control-card">
-                <div class="control-header">
-                  <label>🎬 Active B-Rolls on Video (<span id="brollCountBadge">0</span>)</label>
-                  <button type="button" id="btnClearAllBrolls" class="btn-text-danger" style="display:none;">Clear All</button>
-                </div>
-
-                <!-- Bulk Selection & Actions for B-Roll Tab -->
-                <div class="broll-bulk-bar" id="brollBulkBar" style="display:none;">
-                  <label class="broll-select-all-label">
-                    <input type="checkbox" id="chkSelectAllBrolls" class="broll-select-checkbox">
-                    <span>Select All</span>
-                  </label>
-                  <button type="button" id="btnDeleteSelectedBrolls" class="btn-bulk-delete" style="display:none;">
-                    🗑️ Delete Selected (<span id="brollSelectedCount">0</span>)
-                  </button>
-                </div>
-
-                <div id="brollList" class="broll-items-list">
-                  <div class="broll-empty-state" id="brollEmptyState">
-                    <div class="empty-icon">🎬</div>
-                    <p>No B-Rolls added yet.</p>
-                    <p class="empty-sub">Click <strong>Auto Add B-Rolls</strong> to generate clips automatically from your captions, or search stock videos above.</p>
-                  </div>
+            </div>
+            <div class="control-card" id="cardSettingsBrollSearch" data-style-group="all broll motion extras" style="margin-top:12px;">
+              <div class="control-header">
+                <label>🔍 Add Stock B-Roll Clips</label>
+                <span class="val-badge badge-green">Free Stock</span>
+              </div>
+              <p class="voiceover-help">Search free stock videos and 1-click add to your reel at the current video timestamp.</              <div class="broll-search-row">
+                <input type="text" id="settingsBrollSearchInput" class="styled-text-input" placeholder="Search clips (e.g. money, nature, luxury, city)...">
+                <button type="button" id="btnSettingsSearchPexels" class="btn-subaction btn-search-broll">Search</button>
+              </div>
+              <div class="broll-orient-row" style="margin-top: 8px;">
+                <span class="broll-orient-label">Orientation:</span>
+                <div class="btn-group" id="settingsBrollOrientGroup">
+                  <button type="button" class="btn-toggle active" data-orient="portrait">📱 Vertical (9:16)</button>
+                  <button type="button" class="btn-toggle" data-orient="landscape">🖥️ Horizontal (16:9)</button>
+                  <button type="button" class="btn-toggle" data-orient="square">⏹️ Square (1:1)</button>
                 </div>
               </div>
-
-              <!-- Stock Video API Key Settings (Collapsible) -->
-              <div class="control-card broll-config-card">
-                <details class="broll-key-details" id="brollKeyDetails">
-                  <summary class="broll-key-summary">🔑 Stock Video API Key Settings</summary>
-                  <div class="broll-key-body">
-                    <p class="broll-help-text">
-                      Coverr & Pexels provide 100% free stock videos for your reels. Built-in Coverr API key is pre-connected! You can also add a custom key below.
-                      <a href="https://coverr.co" target="_blank" rel="noopener">Coverr Library ↗</a> | <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">Pexels ↗</a>
-                    </p>
-                    <div class="broll-search-row">
-                      <input type="password" id="inputPexelsKey" class="styled-text-input" placeholder="Paste Coverr or Pexels API key here...">
-                      <button type="button" id="btnSavePexelsKey" class="btn-subaction">Save Key</button>
-                    </div>
-                    <span id="pexelsKeyStatus" class="broll-key-status"></span>
-                  </div>
-                </details>
+              <div class="broll-quick-keywords" style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;">
+                <button type="button" class="chip-kw" data-kw="trending">🔥 Trending</button>
+                <button type="button" class="chip-kw" data-kw="money luxury">💰 Luxury</button>
+                <button type="button" class="chip-kw" data-kw="business office">💼 Business</button>
+                <button type="button" class="chip-kw" data-kw="neon cyber tech">🤖 Tech</button>
+                <button type="button" class="chip-kw" data-kw="nature drone">🌿 Nature</button>
+                <button type="button" class="chip-kw" data-kw="gym fitness">💪 Fitness</button>
               </div>
-
+              <button type="button" id="btnSettingsAutoBroll" class="btn-subaction btn-primary-gradient" style="width: 100%; margin-top: 10px;">
+                <span>🎬 Auto-Match B-Rolls from Captions</span>
+              </button>
+              <div id="settingsPexelsResultsGrid" class="pexels-results-grid hidden" style="margin-top: 10px;"></div>
+            </div>
+            <div class="control-card" id="settingsGeneral" style="margin-top:12px;">
+              <div class="control-head"><span class="control-title">⚙️ General Settings</span></div>
+              <div style="display:grid; gap:10px; margin-top:10px;">
+                <div>
+                  <label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:3px;">When switching templates</label>
+                  <div class="btn-group" id="templateSwitchBehavior">
+                    <button type="button" class="btn-toggle active" data-behavior="ask">Ask every time</button>
+                    <button type="button" class="btn-toggle" data-behavior="keep">Keep styling</button>
+                    <button type="button" class="btn-toggle" data-behavior="clear">Clear styling</button>
+                  </div>
+                </div>
+                <label class="switch-toggle" style="margin-top:8px;">
+                  <input type="checkbox" id="chkAddEffectsWithTemplates" checked>
+                  <span class="switch-slider"></span>
+                  <span>Add effects with templates (Real Estate templates open with an effect)</span>
+                </label>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-
-      
-
-    </div>
-
-    <!-- MOONSHOT 5 CORE BOTTOM TABS -->
-      <nav class="bottom-nav-bar" id="bottomNavBar">
-        <button class="bottom-nav-btn" data-tab="tabBroll" id="btnNavAutoEdit">
-          <span class="nav-btn-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/></svg>
-          </span>
-          <span class="nav-btn-label">Auto Edit</span>
-        </button>
-        <button class="bottom-nav-btn" data-tab="tabCaptions" id="btnNavTranscript">
-          <span class="nav-btn-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="14" y2="13"/></svg>
-          </span>
-          <span class="nav-btn-label">Captions</span>
-        </button>
-        <button class="bottom-nav-btn active" data-tab="tabTemplates" id="btnNavTemplates">
-          <span class="nav-btn-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-          </span>
-          <span class="nav-btn-label">Templates</span>
-        </button>
-        <button class="bottom-nav-btn" data-tab="tabStyle" id="btnNavCustomize" title="Settings: Style, Fonts, Colors &amp; B-Rolls">
-          <span class="nav-btn-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="1" x2="7" y1="14" y2="14"/><line x1="9" x2="15" y1="8" y2="8"/><line x1="17" x2="23" y1="16" y2="16"/></svg>
-          </span>
-          <span class="nav-btn-label">Settings</span>
-        </button>
-        <button class="bottom-nav-btn" data-tab="tabAudio" id="btnNavVoice">
-          <span class="nav-btn-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-          </span>
-          <span class="nav-btn-label">Voice</span>
-        </button>
-      </nav>
-
-      <!-- CONTEXTUAL CAPTION BOTTOM BAR (Preview Tap: Back, Edit, Impact, Text, Colour, Style) -->
-      <nav class="bottom-nav-bar caption-context-nav hidden" id="captionContextNavBar">
-        <button class="bottom-nav-btn cap-context-btn" id="btnCapNavBack" title="Back to Settings">
-          <span class="nav-btn-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-          </span>
-          <span class="nav-btn-label">Back</span>
-        </button>
-        <button class="bottom-nav-btn cap-context-btn" id="btnCapNavEdit" title="Edit Caption & Words">
-          <span class="nav-btn-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
-          </span>
-          <span class="nav-btn-label">Edit</span>
-        </button>
-        <button class="bottom-nav-btn cap-context-btn" id="btnCapNavEmoji" title="Toggle Emojis & Stickers">
-          <span class="nav-btn-icon">
-            <span style="font-size: 18px; line-height: 1;">😃</span>
-          </span>
-          <span class="nav-btn-label" id="lblCapNavEmoji">Emojis</span>
-        </button>
-        <button class="bottom-nav-btn cap-context-btn" id="btnCapNavImpact" title="Impact Emphasis">
-          <span class="nav-btn-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          </span>
-          <span class="nav-btn-label">Impact</span>
-        </button>
-        <button class="bottom-nav-btn cap-context-btn" id="btnCapNavText" title="Font & Sizing">
-          <span class="nav-btn-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg>
-          </span>
-          <span class="nav-btn-label">Text</span>
-        </button>
-        <button class="bottom-nav-btn cap-context-btn" id="btnCapNavColour" title="Highlight & Base Colors">
-          <span class="nav-btn-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-          </span>
-          <span class="nav-btn-label">Colour</span>
-        </button>
-        <button class="bottom-nav-btn cap-context-btn" id="btnCapNavStyle" title="Templates & Style Presets">
-          <span class="nav-btn-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
-          </span>
-          <span class="nav-btn-label">Style</span>
-        </button>
-      </nav>
-  </main>
+        </div></main>
   </div> <!-- /#app -->
 
 
