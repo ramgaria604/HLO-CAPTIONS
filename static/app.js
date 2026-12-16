@@ -19956,15 +19956,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     console.warn('[setupAudioHandlers] Audio elements not found, skipping');
     return;
   }
-  // Guard against missing elements
-  const voiceoverVoice = $('voiceoverVoice');
-  const voiceoverText = $('voiceoverText');
-  const btnVoiceGenerate = $('btnVoiceGenerate');
-  const voicePacksList = $('voicePacksList');
-  if (!voiceoverVoice && !voiceoverText && !btnVoiceGenerate && !voicePacksList) {
-    console.warn('[setupAudioHandlers] Audio elements not found, skipping');
-    return;
-  }
     // SFX toggle
     $$('#sfxToggleGroup .btn-toggle').forEach(btn => {
       btn.addEventListener('click', () => {
