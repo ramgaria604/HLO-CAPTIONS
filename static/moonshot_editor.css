@@ -248,6 +248,10 @@ body:has(#viewEditor:not(.hidden)) #app {
   display: none !important;
 }
 
+#viewEditor #panelTranscript:has(#videoEditMiniToolbar:not(.hidden)) .caption-row {
+  scroll-margin-top: 88px;
+}
+
 #viewEditor .caption-edit-label {
   flex: 0 0 100%;
   color: var(--ms-text-muted);
