@@ -1813,10 +1813,18 @@ def transcribe():
     is_hinglish = False
     if raw_lang in ("hinglish", "en-in", "hi-latn", "hi_en"):
         is_hinglish = True
-        recognition_lang = "hi-IN"
+        recognition_lang = "en-IN"
         target_label = "Hinglish"
-        whisper_lang = "hi"
-        whisper_prompt = "Hinglish, Hindi, English dialogue."
+        # Code-switched speech is not reliably handled when Whisper is forced
+        # to Hindi. Leave language detection open and guide it with a Hinglish
+        # prompt; Hindi output is romanized below when needed.
+        whisper_lang = None
+        whisper_prompt = (
+            "Conversational Hinglish, switching naturally between Hindi and English. "
+            "Transcribe every spoken word verbatim. Keep English words in English "
+            "and write Hindi words in Roman letters, for example: 'aaj hum restaurant ja rahe hain'. "
+            "Do not translate, summarize, or omit words."
+        )
     elif raw_lang in ("hi", "hi-in", "hindi"):
         is_hinglish = False
         recognition_lang = "hi-IN"
@@ -1919,8 +1927,10 @@ def transcribe():
                         ("timestamp_granularities[]", "segment"),
                     ]
                     if is_hinglish:
-                        post_data.append(("language", "hi"))
-                        post_data.append(("prompt", "Haan yaar, aaj dekhte hain yeh kaise hota hai. Zindagi, mohabbat, dil, aur waqt ki baat hai, let's check this out."))
+                        # Omitting the language parameter lets Whisper handle
+                        # Hindi-English code-switching instead of treating all
+                        # speech as Hindi.
+                        post_data.append(("prompt", whisper_prompt))
                     elif whisper_lang:
                         post_data.append(("language", whisper_lang))
                     try:
