@@ -177,40 +177,44 @@
     thumbnail: 'tabStyle',
     settings: 'tabStyle'
   };
+  function switchStudioTab(key) {
+    const targetId = dockMap[key];
+    if (!targetId) return;
+    document.querySelectorAll('#moonshotStudioDock .ms-dock-tab').forEach((b) => {
+      b.classList.toggle('active', (b.getAttribute('data-ms-tab') || '').toLowerCase() === key);
+    });
+    document.querySelectorAll('#bottomNavBar button').forEach((b) => {
+      b.classList.toggle('active', (b.getAttribute('data-ms-tab') || '').toLowerCase() === key);
+    });
+    document.querySelectorAll('#drawerPanel .tab-pane').forEach((p) => {
+      const isTarget = p.id === targetId;
+      p.classList.toggle('hidden', !isTarget);
+      p.classList.toggle('active', isTarget);
+      p.style.setProperty('display', isTarget ? (targetId === 'tabTemplates' ? 'flex' : 'block') : 'none', 'important');
+    });
+    const titleEl = document.getElementById('drawerTitle');
+    if (titleEl) {
+      const labels = { transcript: '📝 Captions', templates: 'Templates', customize: '🎛️ Customize', voice: '🎙️ Voice' };
+      if (labels[key]) titleEl.textContent = labels[key];
+    }
+    const edBody = document.getElementById('editorBody');
+    const drawer = document.getElementById('drawerPanel');
+    if (edBody) edBody.classList.add('drawer-open');
+    if (drawer) drawer.classList.remove('collapsed');
+  }
+
   document.querySelectorAll('#moonshotStudioDock .ms-dock-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = (btn.getAttribute('data-ms-tab') || '').toLowerCase();
-      const targetId = dockMap[key];
-      if (!targetId) return;
-      document.querySelectorAll('#moonshotStudioDock .ms-dock-tab').forEach((b) => {
-        b.classList.toggle('active', b === btn);
-      });
-      document.querySelectorAll('#drawerPanel .tab-pane').forEach((p) => {
-        const isTarget = p.id === targetId;
-        p.classList.toggle('hidden', !isTarget);
-        p.classList.toggle('active', isTarget);
-        p.style.setProperty('display', isTarget ? (targetId === 'tabTemplates' ? 'flex' : 'block') : 'none', 'important');
-      });
-      const edBody = document.getElementById('editorBody');
-      const drawer = document.getElementById('drawerPanel');
-      if (edBody) edBody.classList.add('drawer-open');
-      if (drawer) drawer.classList.remove('collapsed');
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      switchStudioTab((btn.getAttribute('data-ms-tab') || '').toLowerCase());
     });
   });
 
-  // Ensure clicking any #bottomNavBar button reopens #drawerPanel and syncs #moonshotStudioDock
+  // Ensure clicking any #bottomNavBar button reopens #drawerPanel and switches tab cleanly
   document.querySelectorAll('#bottomNavBar button').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const edBody = document.getElementById('editorBody');
-      const drawer = document.getElementById('drawerPanel');
-      if (edBody) edBody.classList.add('drawer-open');
-      if (drawer) drawer.classList.remove('collapsed');
-      document.querySelectorAll('#bottomNavBar button').forEach((b) => b.classList.toggle('active', b === btn));
-      const tabKey = btn.getAttribute('data-ms-tab');
-      if (tabKey) {
-        const dockBtn = document.querySelector(`#moonshotStudioDock .ms-dock-tab[data-ms-tab="${tabKey}"]`);
-        if (dockBtn) dockBtn.click();
-      }
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      switchStudioTab((btn.getAttribute('data-ms-tab') || '').toLowerCase());
     });
   });
 
