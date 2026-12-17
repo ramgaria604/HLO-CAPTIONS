@@ -26972,7 +26972,7 @@ function setupVideoOverlayInteractions() {
   if (btnMiniStyle) {
     btnMiniStyle.addEventListener('click', (e) => {
       e.stopPropagation();
-      openDrawerTab('tabStyle', { instant: true });
+      openDrawerTab('tabTemplates', { instant: true });
       const dc = document.querySelector('#drawerPanel .drawer-content');
       if (dc) dc.scrollTop = 0;
     });
