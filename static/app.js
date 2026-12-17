@@ -30583,9 +30583,9 @@ document.addEventListener('touchend', function(e) {
   // Complete mapping: every moonshot tab → panel ID(s) to show
   const PANEL_MAP = {
     'auto-edit':    ['cardPhase4AutoEdit'],
-    'transcript':   ['tabCaptions'],
-    'templates':    ['tabTemplates'],
-    'customize':    ['tabStyle'],
+    'transcript':   ['panelTranscript'],
+    'templates':    ['panelTemplates'],
+    'customize':    ['panelCustomize'],
     'look':         ['msPanelLook'],
     'voice':        ['msPanelVoice'],
     'audio':        ['msPanelAudio'],
@@ -30599,9 +30599,9 @@ document.addEventListener('touchend', function(e) {
 
   // Map moonshot tabs to traditional tab IDs for proper sync
   const MOONSHOT_TO_TRADITIONAL = {
-    'transcript':   'tabCaptions',
-    'templates':    'tabTemplates',
-    'customize':    'tabStyle',
+    'transcript':   '__moonshot__',
+    'templates':    '__moonshot__',
+    'customize':    '__moonshot__',
     'broll':        'tabBroll',
     // These don't have traditional equivalents - use '__moonshot__'
     'auto-edit':    '__moonshot__',
