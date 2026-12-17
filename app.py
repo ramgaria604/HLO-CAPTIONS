@@ -1751,7 +1751,7 @@ def transcribe_audio_gap(audio_path, gap_start, gap_end, lang_code="hi-IN", is_h
     try:
         for speed, temp, max_nsp in attempts:
             atempo_f = f",atempo={speed}" if speed != 1.0 else ""
-            af_chain = f"highpass=f=180,lowpass=f=6500,equalizer=f=2500:t=q:w=1.2:g=4{atempo_f},dynaudnorm=f=75:g=7:p=0.9"
+            af_chain = f"highpass=f=100,lowpass=f=7800,equalizer=f=2200:t=q:w=1.0:g=2.5{atempo_f},dynaudnorm=f=75:g=7:p=0.9"
             subprocess.run([
                 ffmpeg_path(), "-y", "-ss", str(pad_start), "-to", str(pad_end),
                 "-i", str(audio_path), "-vn", "-af", af_chain, "-ar", "16000", "-ac", "1", str(tmp_flac)
@@ -1762,12 +1762,14 @@ def transcribe_audio_gap(audio_path, gap_start, gap_end, lang_code="hi-IN", is_h
                     headers={"Authorization": f"Bearer {groq_key}"},
                     files={"file": (tmp_flac.name, af, "audio/flac")},
                     data=[
-                        ("model", "whisper-large-v3-turbo"),
+                        ("model", "whisper-large-v3"),
                         ("response_format", "verbose_json"),
                         ("temperature", temp),
                         ("timestamp_granularities[]", "word"),
                         ("timestamp_granularities[]", "segment"),
-                    ],
+                    ] + ([
+                        ("prompt", "Hinglish audio; Hindi-English words may be sung or rapped over music. Keep English in English and Hindi in Roman letters. Transcribe only audible words; do not invent unclear lyrics.")
+                    ] if is_hinglish else [("language", (lang_code or "hi-IN").split("-")[0])]),
                     timeout=30,
                 )
             if not resp.ok:
@@ -1820,10 +1822,11 @@ def transcribe():
         # prompt; Hindi output is romanized below when needed.
         whisper_lang = None
         whisper_prompt = (
-            "Conversational Hinglish, switching naturally between Hindi and English. "
-            "Transcribe every spoken word verbatim. Keep English words in English "
-            "and write Hindi words in Roman letters, for example: 'aaj hum restaurant ja rahe hain'. "
-            "Do not translate, summarize, or omit words."
+            "Hinglish audio with Hindi and English code-switching. It may be spoken, "
+            "sung, or rapped over music. Transcribe only words that are audible; "
+            "preserve the original wording, keep English words in English, and write "
+            "Hindi words in Roman letters (for example, 'aaj hum restaurant ja rahe hain'). "
+            "Do not translate, summarize, complete lyrics from memory, or invent unclear words."
         )
     elif raw_lang in ("hi", "hi-in", "hindi"):
         is_hinglish = False
@@ -1899,15 +1902,23 @@ def transcribe():
     groq_key = (os.environ.get("GROQ_API_KEY") or d.get("groq_api_key") or "").strip()
     groq_model = d.get("groq_model") or os.environ.get("GROQ_MODEL")
     if groq_model not in ("whisper-large-v3", "whisper-large-v3-turbo"):
-        groq_model = "whisper-large-v3-turbo"
+        # The larger multilingual model is more suitable for Hindi-English
+        # code-switching and lyric-heavy Hinglish; keep Turbo as the faster
+        # default for other languages.
+        groq_model = "whisper-large-v3" if is_hinglish else "whisper-large-v3-turbo"
     groq_engine_name = "Groq Whisper Large v3" if groq_model == "whisper-large-v3" else "Groq Whisper Large v3 Turbo"
     if groq_key:
         audio_for_groq = WORK / f"{name}_groq.flac"
         try:
-            # Clean vocal extraction: bandpass + afftdn + loudnorm to lossless 16kHz FLAC
+            # Gently reduce bass-heavy music and lift vocal presence for Hinglish
+            # without hard filtering that can erase consonants or sung words.
+            vocal_filter = (
+                "highpass=f=90,lowpass=f=7800,equalizer=f=2200:t=q:w=1.0:g=2.5,"
+                "dynaudnorm=f=120:g=9:p=0.9,loudnorm=I=-16:TP=-1.5:LRA=11"
+            ) if is_hinglish else "highpass=f=85,dynaudnorm=f=120:g=9:p=0.9,loudnorm=I=-16:TP=-1.5:LRA=11"
             subprocess.run([
                 ffmpeg_path(), "-y", "-threads", "0", "-i", str(WORK / name), "-vn",
-                "-af", "highpass=f=85,dynaudnorm=f=120:g=9:p=0.9,loudnorm=I=-16:TP=-1.5:LRA=11",
+                "-af", vocal_filter,
                 "-ar", "16000", "-ac", "1", str(audio_for_groq)
             ], capture_output=True, check=True)
 
