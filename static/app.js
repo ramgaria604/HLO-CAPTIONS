@@ -30656,19 +30656,19 @@ document.addEventListener('touchend', function(e) {
 
   // Complete mapping: every moonshot tab → panel ID(s) to show
   const PANEL_MAP = {
-    'auto-edit':    ['cardPhase4AutoEdit'],
+    'auto-edit':    ['panelAuto'],
     'transcript':   ['panelTranscript'],
     'style':        ['panelTemplates'],
     'customize':    ['panelCustomize'],
-    'look':         ['msPanelLook'],
-    'voice':        ['msPanelVoice'],
-    'audio':        ['msPanelAudio'],
-    'broll':        ['tabBroll'],
-    'effects':      ['cardPhase3BrollFx'],
-    'graphics':     ['cardPhase4AutoEdit'],
-    'hook':         ['msPanelHook'],
-    'thumbnail':    ['msPanelThumbnail'],
-    'settings':     ['cardSettingsBrolls'],
+    'look':         ['panelLook'],
+    'voice':        ['panelVoice'],
+    'audio':        ['panelAudio'],
+    'broll':        ['panelBroll'],
+    'effects':      ['panelEffects'],
+    'graphics':     ['panelGraphics'],
+    'hook':         ['panelHook'],
+    'thumbnail':    ['panelThumbnail'],
+    'settings':     ['panelSettings'],
   };
 
   // Map moonshot tabs to traditional tab IDs for proper sync
@@ -30719,9 +30719,22 @@ document.addEventListener('touchend', function(e) {
     panelIds.forEach(id => {
       const el = document.getElementById(id);
       if (el) {
-        el.classList.remove('hidden');
-        el.removeAttribute('hidden');
-        el.style.setProperty('display', '', 'important'); // reset to CSS default
+        const show = (panel) => {
+          panel.classList.remove('hidden');
+          panel.removeAttribute('hidden');
+          panel.style.setProperty('display', '', 'important'); // reset to CSS default
+        };
+        show(el);
+
+        // Some panels wrap their actual control card in a second .ms-panel with
+        // the same data key. hideAllPanels hides both, so restore those children
+        // along with the selected panel.
+        const panelKey = el.getAttribute('data-ms-panel');
+        if (panelKey) {
+          el.querySelectorAll('.ms-panel[data-ms-panel]').forEach(child => {
+            if (child.getAttribute('data-ms-panel') === panelKey) show(child);
+          });
+        }
       }
     });
   }
