@@ -1732,7 +1732,15 @@ def load_presets():
     for _item in more_moonshot_presets:
         out.insert(6, _item)
 
-    return out
+    # Keep the picker focused: these presets share the same basic stack/pop
+    # treatment and differ mainly by palette. Retain one representative per family.
+    duplicate_color_variant_ids = {
+        "spatial_yellow",  # same Montserrat yellow stack as hormozi_bold
+        "red_editorial",   # same Poppins stack as sunset_wave
+        "liquid_glass",    # same Poppins stack as sunset_wave
+        "desi_bold",       # same Poppins stack as sunset_wave
+    }
+    return [preset for preset in out if preset.get("id") not in duplicate_color_variant_ids]
 
 
 PRESETS = load_presets()
