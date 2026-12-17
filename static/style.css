@@ -9235,7 +9235,7 @@ button {
   z-index: 30 !important;
   display: inline-flex !important;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   background: rgba(15, 23, 42, 0.94);
   backdrop-filter: blur(16px);
@@ -9248,6 +9248,39 @@ button {
   user-select: none;
   box-sizing: border-box;
   white-space: nowrap;
+  max-width: calc(100% - 16px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.video-edit-mini-toolbar > *,
+.video-edit-mini-toolbar .edit-mode-pill-group > *,
+.video-edit-mini-toolbar .word-role-pill-group > * {
+  flex: 0 0 auto;
+}
+
+.video-edit-mini-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.mini-scale-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 7px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  flex: 0 0 auto;
+}
+
+.video-edit-mini-toolbar .mini-scale-controls .btn-mini-tool {
+  width: 34px;
+  min-width: 34px;
+  border-radius: 9px;
+  font-size: 11px;
+  letter-spacing: -0.04em;
+  flex: 0 0 auto;
 }
 
 .edit-mode-pill-group {
@@ -10073,6 +10106,10 @@ button {
 .caption-bounding-box,
 .video-edit-mini-toolbar {
   touch-action: none !important;
+}
+
+.video-edit-overlay-container.is-active .video-edit-mini-toolbar {
+  touch-action: pan-x !important;
 }
 
 .video-edit-overlay-container {
