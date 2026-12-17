@@ -80,6 +80,12 @@ body:has(#viewEditor:not(.hidden)) #app {
   overflow: hidden !important;
 }
 
+/* The Moonshot drawer is part of the editor grid/column, not a floating sheet.
+   Remove the shared layout's old spacer or the preview collapses above it. */
+#viewEditor .editor-body.drawer-open {
+  padding-bottom: 0 !important;
+}
+
 #viewEditor .stage-section {
   display: flex !important;
   flex-direction: column !important;
@@ -334,6 +340,13 @@ body:has(#viewEditor:not(.hidden)) #app {
     position: static !important;
     border-top: 1px solid var(--ms-border) !important;
     z-index: var(--z-sheet) !important;
+  }
+
+  #viewEditor #drawerContent,
+  #viewEditor .drawer-content {
+    box-sizing: border-box !important;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px)) !important;
+    scroll-padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   #viewEditor .editor-body:not(.drawer-open) #drawerPanel,
