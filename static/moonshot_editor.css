@@ -19,6 +19,8 @@
 #viewEditor:not(.hidden) {
   display: flex !important;
   flex-direction: column !important;
+  width: 100% !important;
+  max-width: 100vw !important;
   height: 100dvh !important;
   max-height: 100dvh !important;
   overflow: hidden !important;
@@ -234,6 +236,14 @@
 
   #viewEditor .stage-section {
     flex: 1 1 0% !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+  }
+
+  #viewEditor #timelineSection {
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: auto !important;
   }
 
   #viewEditor .editor-body.drawer-open #drawerPanel:not(.collapsed) {
@@ -252,19 +262,29 @@
   }
 
   #viewEditor #bottomNavBar {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
     position: static !important;
     flex: 0 0 auto !important;
     width: 100% !important;
     background: var(--ms-bg-surface) !important;
     border-top: 1px solid var(--ms-border) !important;
-    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
-  #viewEditor #bottomNavBar button {
+  #viewEditor #bottomNavBar .bottom-nav-btn {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 2px !important;
+    background: transparent !important;
+    border: none !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
     color: var(--ms-text-muted) !important;
   }
 
-  #viewEditor #bottomNavBar button.active {
+  #viewEditor #bottomNavBar .bottom-nav-btn.active {
     color: var(--ms-accent) !important;
   }
 }

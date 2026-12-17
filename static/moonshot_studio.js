@@ -198,13 +198,19 @@
     });
   });
 
-  // Ensure clicking any #bottomNavBar button reopens #drawerPanel even if tab is already active
+  // Ensure clicking any #bottomNavBar button reopens #drawerPanel and syncs #moonshotStudioDock
   document.querySelectorAll('#bottomNavBar button').forEach((btn) => {
     btn.addEventListener('click', () => {
       const edBody = document.getElementById('editorBody');
       const drawer = document.getElementById('drawerPanel');
       if (edBody) edBody.classList.add('drawer-open');
       if (drawer) drawer.classList.remove('collapsed');
+      document.querySelectorAll('#bottomNavBar button').forEach((b) => b.classList.toggle('active', b === btn));
+      const tabKey = btn.getAttribute('data-ms-tab');
+      if (tabKey) {
+        const dockBtn = document.querySelector(`#moonshotStudioDock .ms-dock-tab[data-ms-tab="${tabKey}"]`);
+        if (dockBtn) dockBtn.click();
+      }
     });
   });
 

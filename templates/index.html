@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/static/style.css?v=7.35.0">
   <link rel="stylesheet" href="/static/layout.css?v=7.29.0">
   <link rel="stylesheet" href="/static/moonshot_home.css?v=1.0.2">
-  <link rel="stylesheet" href="/static/moonshot_editor.css?v=1.0.7">
+  <link rel="stylesheet" href="/static/moonshot_editor.css?v=1.0.8">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Razorpay Official Checkout SDK in Head (Matches Moonshot) -->
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -1418,7 +1418,23 @@
               </div>
             </div>
           </div>
-        </div></main>
+        </div>
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav id="bottomNavBar" class="bottom-nav-bar" aria-label="Editor Navigation">
+      <button type="button" class="bottom-nav-btn" data-ms-tab="transcript">
+        <span>📝</span><span>Captions</span>
+      </button>
+      <button type="button" class="bottom-nav-btn active" data-ms-tab="templates">
+        <span>🎨</span><span>Templates</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-ms-tab="customize">
+        <span>🎛️</span><span>Customize</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-ms-tab="voice">
+        <span>🎙️</span><span>Voice</span>
+      </button>
+    </nav>
+  </main>
   </div> <!-- /#app -->
 
 
@@ -1952,6 +1968,6 @@
     window.MediaPipeVision = { FilesetResolver, ImageSegmenter };
   </script>
   <script src="/static/app.js?v=7.36.4"></script>
-  <script src="/static/moonshot_studio.js?v=1.0.2"></script>
+  <script src="/static/moonshot_studio.js?v=1.0.3"></script>
 </body>
 </html>
