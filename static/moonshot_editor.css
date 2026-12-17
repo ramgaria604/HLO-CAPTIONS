@@ -472,7 +472,7 @@ body:has(#viewEditor:not(.hidden)) #app {
   border-color: var(--ms-accent) !important;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 959px) {
   #viewEditor .editor-body.drawer-open #drawerPanel:not(.collapsed) {
     height: 48dvh !important;
     min-height: 48dvh !important;

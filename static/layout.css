@@ -977,9 +977,9 @@ html, body {
 }
 
 /* ==========================================================================
-   DESKTOP LAYOUT (width >= 900px) (STUDIO WORKSPACE)
+   DESKTOP LAYOUT (width >= 960px) (STUDIO WORKSPACE)
    ========================================================================== */
-@media (min-width: 900px) {
+@media (min-width: 960px) {
   #viewEditor:not(.hidden) {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) clamp(390px, 31vw, 460px) !important;
