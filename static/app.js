@@ -14350,6 +14350,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       S.currentProjectId = data.id;
       if (data.captions) S.captions = normalizeCaptions(data.captions);
       if (data.style) S.style = data.style;
+      resetHistoryToCurrentState('Loaded project');
       if (data.aspect) S.aspect = data.aspect;
       if (data.watermark) S.watermark = data.watermark;
       if (data.filename) {
@@ -15731,6 +15732,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       voiceoverAudio.classList.add('hidden');
       voiceoverStatus.textContent = 'Generated audio stays private to this video project.';
       S.captions = [];
+      resetHistoryToCurrentState('New project');
       fileInput.value = '';
       selectedMediaName.textContent = '';
       selectedMediaName.classList.add('hidden');
@@ -16217,6 +16219,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
             { word: 'here', start: round(segDur * 0.75, 2), end: round(segDur, 2) }
           ]
         }];
+        resetHistoryToCurrentState('Generated fallback captions');
 
         if (!vid.src || !vid.src.startsWith('blob:')) {
           vid.src = '/video/' + S.filename;
@@ -16232,6 +16235,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       uploadStatusText.textContent = 'Captions generated successfully!';
 
       S.captions = normalizeCaptions(data.captions || []);
+      resetHistoryToCurrentState('Generated captions');
 
       if (!vid.src || !vid.src.startsWith('blob:')) {
         vid.src = '/video/' + S.filename;
@@ -16618,6 +16622,19 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       historyStack.shift();
     }
     historyIndex = historyStack.length - 1;
+    updateUndoRedoUI();
+  }
+
+  function resetHistoryToCurrentState(desc = 'Current captions') {
+    const captions = validateAndFixCaptions(S.captions || []);
+    S.captions = captions;
+    historyStack.length = 0;
+    historyStack.push({
+      captions: JSON.parse(JSON.stringify(captions)),
+      style: JSON.parse(JSON.stringify(S.style || {})),
+      desc
+    });
+    historyIndex = 0;
     updateUndoRedoUI();
   }
 
