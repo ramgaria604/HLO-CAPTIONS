@@ -26972,7 +26972,7 @@ function setupVideoOverlayInteractions() {
   if (btnMiniStyle) {
     btnMiniStyle.addEventListener('click', (e) => {
       e.stopPropagation();
-      const templatesTab = document.querySelector('#moonshotStudioDock [data-ms-tab="templates"]');
+      const templatesTab = document.querySelector('#moonshotStudioDock [data-ms-tab="style"]');
       if (templatesTab) templatesTab.click();
       else openDrawerTab('tabTemplates', { instant: true });
       const dc = document.querySelector('#drawerPanel .drawer-content');
@@ -30584,7 +30584,7 @@ document.addEventListener('touchend', function(e) {
   const PANEL_MAP = {
     'auto-edit':    ['cardPhase4AutoEdit'],
     'transcript':   ['panelTranscript'],
-    'templates':    ['panelTemplates'],
+    'style':        ['panelTemplates'],
     'customize':    ['panelCustomize'],
     'look':         ['msPanelLook'],
     'voice':        ['msPanelVoice'],
@@ -30600,7 +30600,7 @@ document.addEventListener('touchend', function(e) {
   // Map moonshot tabs to traditional tab IDs for proper sync
   const MOONSHOT_TO_TRADITIONAL = {
     'transcript':   '__moonshot__',
-    'templates':    '__moonshot__',
+    'style':        '__moonshot__',
     'customize':    '__moonshot__',
     'broll':        'tabBroll',
     // These don't have traditional equivalents - use '__moonshot__'
@@ -30696,7 +30696,7 @@ document.addEventListener('touchend', function(e) {
   });
 
   // Initialize: show default tab (templates)
-  const defaultTab = dock.querySelector('.ms-dock-tab.active') || dock.querySelector('[data-ms-tab="templates"]');
+  const defaultTab = dock.querySelector('.ms-dock-tab.active') || dock.querySelector('[data-ms-tab="style"]');
   if (defaultTab) defaultTab.click();
 })();
 
