@@ -162,20 +162,24 @@
     });
   });
 
-  // Wire #moonshotStudioDock .ms-dock-tab to switch .tab-pane cleanly
+  // Wire #moonshotStudioDock .ms-dock-tab & #bottomNavBar to switch #drawerPanel .ms-panel cleanly
   const dockMap = {
-    transcript: 'tabCaptions',
-    templates: 'tabTemplates',
-    customize: 'tabStyle',
-    look: 'tabStyle',
-    voice: 'tabAudio',
-    audio: 'tabAudio',
-    broll: 'tabBroll',
-    effects: 'tabStyle',
-    graphics: 'tabStyle',
-    hook: 'tabStyle',
-    thumbnail: 'tabStyle',
-    settings: 'tabStyle'
+    'auto-edit': 'panelAuto',
+    auto: 'panelAuto',
+    transcript: 'panelTranscript',
+    captions: 'panelTranscript',
+    templates: 'panelTemplates',
+    style: 'panelTemplates',
+    customize: 'panelCustomize',
+    look: 'panelLook',
+    voice: 'panelVoice',
+    audio: 'panelAudio',
+    broll: 'panelBroll',
+    effects: 'panelEffects',
+    graphics: 'panelGraphics',
+    hook: 'panelHook',
+    thumbnail: 'panelThumbnail',
+    settings: 'panelSettings'
   };
   function switchStudioTab(key) {
     const targetId = dockMap[key];
@@ -186,15 +190,28 @@
     document.querySelectorAll('#bottomNavBar button').forEach((b) => {
       b.classList.toggle('active', (b.getAttribute('data-ms-tab') || '').toLowerCase() === key);
     });
-    document.querySelectorAll('#drawerPanel .tab-pane').forEach((p) => {
+    document.querySelectorAll('#drawerPanel .ms-panel').forEach((p) => {
       const isTarget = p.id === targetId;
       p.classList.toggle('hidden', !isTarget);
       p.classList.toggle('active', isTarget);
-      p.style.setProperty('display', isTarget ? (targetId === 'tabTemplates' ? 'flex' : 'block') : 'none', 'important');
+      p.style.setProperty('display', isTarget ? 'block' : 'none', 'important');
     });
     const titleEl = document.getElementById('drawerTitle');
     if (titleEl) {
-      const labels = { transcript: '📝 Captions', templates: 'Templates', customize: '🎛️ Customize', voice: '🎙️ Voice' };
+      const labels = {
+        transcript: '📝 Captions',
+        templates: 'Templates',
+        customize: '🎛️ Customize',
+        look: '✨ Look',
+        voice: '🎙️ Voice',
+        audio: '🎵 Audio',
+        broll: '🎬 B-roll',
+        effects: '⚡ Effects',
+        graphics: '🖼️ Graphics',
+        hook: '🪝 Hook',
+        thumbnail: '🖼️ Thumbnail',
+        settings: '⚙️ Settings'
+      };
       if (labels[key]) titleEl.textContent = labels[key];
     }
     const edBody = document.getElementById('editorBody');
@@ -219,7 +236,7 @@
   });
 
   // Initialize Templates tab visibly on load so drawer body is never empty
-  if (document.getElementById('tabTemplates')) {
+  if (document.getElementById('panelTemplates')) {
     switchStudioTab('templates');
   }
 
