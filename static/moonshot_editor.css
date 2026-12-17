@@ -235,6 +235,17 @@ body:has(#viewEditor:not(.hidden)) #app {
   background: rgba(108, 71, 255, 0.1) !important;
 }
 
+/* Mobile: dock tabs stay clickable above drawer panel */
+@media (max-width: 959px) {
+  #viewEditor .ms-dock-tab {
+    position: relative !important;
+    z-index: 45 !important;
+  }
+  #viewEditor .ms-dock-tab.active {
+    z-index: 46 !important;
+  }
+}
+
 #viewEditor .control-card,
 #viewEditor .stepper-card {
   background: var(--ms-bg-surface) !important;
@@ -295,11 +306,12 @@ body:has(#viewEditor:not(.hidden)) #app {
   #viewEditor .editor-body.drawer-open #drawerPanel:not(.collapsed) {
     display: flex !important;
     flex-direction: column !important;
-    flex: 0 0 46dvh !important;
-    height: 46dvh !important;
-    max-height: 46dvh !important;
+    flex: 0 0 var(--sheet-half) !important;
+    height: var(--sheet-half) !important;
+    max-height: var(--sheet-half) !important;
     position: static !important;
     border-top: 1px solid var(--ms-border) !important;
+    z-index: var(--z-sheet) !important;
   }
 
   #viewEditor .editor-body:not(.drawer-open) #drawerPanel,
@@ -310,8 +322,11 @@ body:has(#viewEditor:not(.hidden)) #app {
   #viewEditor #bottomNavBar {
     display: grid !important;
     grid-template-columns: repeat(4, 1fr) !important;
-    position: static !important;
-    flex: 0 0 auto !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 50 !important;
     width: 100% !important;
     background: var(--ms-bg-surface) !important;
     border-top: 1px solid var(--ms-border) !important;

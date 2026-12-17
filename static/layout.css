@@ -20,7 +20,7 @@
 
   /* SHEET SNAP HEIGHTS (STEP 2) */
   --sheet-closed: 0dvh;
-  --sheet-half: clamp(150px, 25dvh, 280px);
+  --sheet-half: clamp(120px, 18dvh, 220px);
   --sheet-full: 100%;
   --sheet-h: var(--sheet-closed);
 }
@@ -270,12 +270,12 @@ html, body {
 /* Mobile drawer panel: more compact height and card spacing */
 @media (max-width: 600px) {
   .drawer-panel {
-    height: 46dvh !important;
-    max-height: 46dvh !important;
+    height: var(--sheet-h, var(--sheet-half)) !important;
+    max-height: var(--sheet-h, var(--sheet-half)) !important;
   }
   .drawer-content {
     overflow-y: auto !important;
-    max-height: none !important;
+    max-height: calc(var(--sheet-h, var(--sheet-half)) - 60px) !important;
   }
   .control-card {
     padding: 12px 14px !important;
@@ -288,7 +288,7 @@ html, body {
   .control-card div {
     white-space: normal !important;
     word-break: normal !important;
-    overflow-wrap: break-word !important;
+    overflow-wrap: anywhere !important;
     font-size: 13px !important;
     line-height: 1.4 !important;
   }
