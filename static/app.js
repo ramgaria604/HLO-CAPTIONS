@@ -26972,7 +26972,9 @@ function setupVideoOverlayInteractions() {
   if (btnMiniStyle) {
     btnMiniStyle.addEventListener('click', (e) => {
       e.stopPropagation();
-      openDrawerTab('tabTemplates', { instant: true });
+      const templatesTab = document.querySelector('#moonshotStudioDock [data-ms-tab="templates"]');
+      if (templatesTab) templatesTab.click();
+      else openDrawerTab('tabTemplates', { instant: true });
       const dc = document.querySelector('#drawerPanel .drawer-content');
       if (dc) dc.scrollTop = 0;
     });
