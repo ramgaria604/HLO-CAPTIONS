@@ -9274,6 +9274,23 @@ button {
   flex: 0 0 auto;
 }
 
+.mini-position-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 7px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  flex: 0 0 auto;
+}
+
+.video-edit-mini-toolbar .mini-position-controls .btn-mini-tool {
+  width: 30px;
+  min-width: 30px;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1;
+}
+
 .video-edit-mini-toolbar .mini-scale-controls .btn-mini-tool {
   width: 34px;
   min-width: 34px;
@@ -9328,6 +9345,21 @@ button {
 .video-edit-mini-toolbar .btn-mini-tool:hover {
   background: rgba(255, 255, 255, 0.22);
   color: #fff;
+}
+
+.video-edit-mini-toolbar .btn-mini-tool:focus-visible,
+.video-edit-mini-toolbar .btn-edit-mode:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
+}
+
+.video-edit-mini-toolbar .mini-quick-tool {
+  width: auto;
+  min-width: 54px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .video-edit-mini-toolbar .btn-mini-done {
