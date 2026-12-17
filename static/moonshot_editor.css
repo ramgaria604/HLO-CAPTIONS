@@ -16,6 +16,18 @@
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
+html:has(#viewEditor:not(.hidden)),
+body:has(#viewEditor:not(.hidden)),
+body:has(#viewEditor:not(.hidden)) #app {
+  width: 100% !important;
+  max-width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
 #viewEditor:not(.hidden) {
   display: flex !important;
   flex-direction: column !important;
@@ -103,9 +115,29 @@
 #viewEditor #timelineRibbon,
 #viewEditor #timelineLane {
   flex: 0 0 auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
   background: var(--ms-bg-surface) !important;
   border-color: var(--ms-border) !important;
   color: var(--ms-text-main) !important;
+}
+
+#viewEditor .transport-bar,
+#viewEditor #timelineSection {
+  width: 100% !important;
+  overflow-x: auto !important;
+}
+
+#viewEditor #templateSwitchBehavior .btn-toggle {
+  background: var(--ms-bg-subtle) !important;
+  color: var(--ms-text-main) !important;
+  border: 1px solid var(--ms-border) !important;
+}
+
+#viewEditor #templateSwitchBehavior .btn-toggle.active {
+  background: var(--ms-accent) !important;
+  color: #ffffff !important;
+  border-color: var(--ms-accent) !important;
 }
 
 #viewEditor .transport-bar button,
