@@ -522,7 +522,7 @@
 
             <!-- Sleek Docked Control Bar (Moonshot Style: Pinned at bottom of player) -->
             <div id="videoEditMiniToolbar" class="video-edit-mini-toolbar hidden">
-              <div class="edit-mode-pill-group" title="Adjust all captions, this line, or single word">
+              <div class="edit-mode-pill-group" role="group" aria-label="Apply changes to all captions, this line, or one word" title="Choose what to adjust">
                 <button type="button" class="btn-edit-mode" id="btnAdjustScopeAll" title="All captions">All</button>
                 <button type="button" class="btn-edit-mode active" id="btnAdjustScopeOne" title="This line only">Line</button>
                 <button type="button" class="btn-edit-mode" id="btnEditModeWord" title="Single word">Words</button>
@@ -537,7 +537,7 @@
                 <button type="button" class="btn-mini-tool" id="btnMiniNudgeLeft" title="Move caption left" aria-label="Move caption left">←</button>
                 <button type="button" class="btn-mini-tool" id="btnMiniNudgeRight" title="Move caption right" aria-label="Move caption right">→</button>
               </div>
-              <button type="button" class="btn-mini-tool mini-quick-tool" id="btnMiniCenter" title="Center caption" aria-label="Center caption">Center</button>
+              <button type="button" class="btn-mini-tool mini-quick-tool" id="btnMiniCenter" title="Center caption horizontally" aria-label="Center caption horizontally">Center X</button>
               <button type="button" class="btn-mini-tool mini-quick-tool" id="btnMiniResetPos" title="Reset caption size and position" aria-label="Reset caption size and position">Reset</button>
               <button type="button" class="btn-mini-tool mini-quick-tool" id="btnMiniEditText" title="Edit caption words" aria-label="Edit caption words">Edit text</button>
               <button type="button" class="btn-mini-tool mini-quick-tool" id="btnMiniStyle" title="Change caption style" aria-label="Change caption style">Style</button>
