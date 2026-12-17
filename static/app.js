@@ -18429,11 +18429,11 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   // TAB 2: CAPTIONS LIST
   // ==========================================================================
   function renderCaptionsList() {
-    captionsList.innerHTML = '';
-    captionCountBadge.textContent = S.captions.length + ' lines';
+    if (captionsList) captionsList.innerHTML = '';
+    if (captionCountBadge) captionCountBadge.textContent = S.captions.length + ' lines';
 
     if (!S.captions.length) {
-      captionsList.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:20px; font-size:13px;">No captions found. Tap "Add Line" to create one.</div>';
+      if (captionsList) captionsList.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:20px; font-size:13px;">No captions found. Tap "Add Line" to create one.</div>';
       return;
     }
 
@@ -18694,7 +18694,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         renderCanvas();
       });
 
-      captionsList.appendChild(row);
+      if (captionsList) captionsList.appendChild(row);
     });
   }
 
