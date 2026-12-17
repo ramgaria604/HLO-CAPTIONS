@@ -218,6 +218,11 @@
     });
   });
 
+  // Initialize Templates tab visibly on load so drawer body is never empty
+  if (document.getElementById('tabTemplates')) {
+    switchStudioTab('templates');
+  }
+
   // Standalone /editor-preview route: open #viewEditor immediately with sample state
   if (window.location.pathname === '/editor-preview') {
     const up = document.getElementById('viewUpload');

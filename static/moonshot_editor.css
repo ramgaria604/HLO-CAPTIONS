@@ -75,21 +75,26 @@ body:has(#viewEditor:not(.hidden)) #app {
 #viewEditor .editor-body {
   flex: 1 1 0% !important;
   min-height: 0 !important;
+  height: 100% !important;
+  align-content: stretch !important;
   overflow: hidden !important;
 }
 
 #viewEditor .stage-section {
   display: flex !important;
   flex-direction: column !important;
+  flex: 1 1 0% !important;
   min-height: 0 !important;
   overflow: hidden !important;
   background: var(--ms-bg-canvas) !important;
 }
 
+#viewEditor #stageWrapper,
 #viewEditor .stage-wrapper,
 #viewEditor .video-stage {
   flex: 1 1 0% !important;
   min-height: 0 !important;
+  width: 100% !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -98,7 +103,7 @@ body:has(#viewEditor:not(.hidden)) #app {
   background: var(--ms-bg-canvas) !important;
 }
 
-#viewEditor .player-container {
+#viewEditor #stage {
   position: relative !important;
   height: 100% !important;
   max-height: 100% !important;
@@ -200,9 +205,11 @@ body:has(#viewEditor:not(.hidden)) #app {
   border-color: var(--ms-border) !important;
 }
 
+#viewEditor #drawerContent,
 #viewEditor .drawer-content {
   flex: 1 1 0% !important;
   min-height: 0 !important;
+  max-height: none !important;
   overflow-y: auto !important;
   background: var(--ms-bg-canvas) !important;
 }
@@ -335,6 +342,8 @@ body:has(#viewEditor:not(.hidden)) #app {
     grid-template-columns: minmax(0, 1fr) 400px !important;
     grid-template-rows: minmax(0, 1fr) !important;
     align-items: stretch !important;
+    align-content: stretch !important;
+    height: 100% !important;
   }
 
   #viewEditor .stage-section {
