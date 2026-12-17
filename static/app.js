@@ -18363,6 +18363,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     if (chkWhiteSplash) {
       chkWhiteSplash.checked = (preset.whiteSplash !== false);
     }
+    const chkWhiteBloom = $('chkWhiteBloom');
     if (chkWhiteBloom) {
       chkWhiteBloom.checked = (preset.whiteBloom !== false);
     }
@@ -19656,7 +19657,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     const valGlowColor = $('valGlowColor');
     const glowOptionsBox = $('glowOptionsBox');
     const inputCustomGlow = $('inputCustomGlow');
-    const inputGlowSlider = $('inputGlowBlur');
+    const inputGlowBlur = $('inputGlowBlur');
 
     function setGlowColor(color) {
       if (!S.style) S.style = {};
