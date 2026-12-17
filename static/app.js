@@ -16533,12 +16533,29 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   // ==========================================================================
   function updateCaptionWordTimings(cap) {
     if (!cap || !cap.words || !cap.words.length) return;
-    const dur = Math.max(0.1, cap.end - cap.start);
-    const wDur = dur / cap.words.length;
+    const capStart = Number(cap.start);
+    const capEnd = Number(cap.end);
+    const dur = capEnd - capStart;
+    if (!Number.isFinite(capStart) || !Number.isFinite(capEnd) || dur <= 0) return;
+
+    const original = cap.words.map(w => ({
+      start: Number(w.s ?? w.start),
+      end: Number(w.e ?? w.end)
+    }));
+    const valid = original.filter(w => Number.isFinite(w.start) && Number.isFinite(w.end) && w.end > w.start);
+    const oldStart = valid.length ? Math.min(...valid.map(w => w.start)) : NaN;
+    const oldEnd = valid.length ? Math.max(...valid.map(w => w.end)) : NaN;
+    const oldDur = oldEnd - oldStart;
+
     cap.words.forEach((w, i) => {
-      w.s = Math.round((cap.start + i * wDur) * 100) / 100;
+      const prev = original[i];
+      const hasTiming = Number.isFinite(prev.start) && Number.isFinite(prev.end) && prev.end > prev.start && oldDur > 0;
+      const startRatio = hasTiming ? Math.max(0, Math.min(1, (prev.start - oldStart) / oldDur)) : i / cap.words.length;
+      const endRatio = hasTiming ? Math.max(startRatio, Math.min(1, (prev.end - oldStart) / oldDur)) : (i + 1) / cap.words.length;
+      const minWordDur = Math.min(0.01, dur / cap.words.length);
+      w.s = Math.min(capEnd - minWordDur, Math.round((capStart + startRatio * dur) * 100) / 100);
       w.start = w.s;
-      w.e = Math.round((cap.start + (i + 1) * wDur) * 100) / 100;
+      w.e = Math.min(capEnd, Math.max(w.s + minWordDur, Math.round((capStart + endRatio * dur) * 100) / 100));
       w.end = w.e;
     });
   }
@@ -16558,18 +16575,19 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     if (!Array.isArray(captions) || captions.length === 0) return captions;
 
     // 1. Sort by start time
-    captions.sort((a, b) => (a.start || 0) - (b.start || 0));
+    captions.sort((a, b) => (Number(a.start) || 0) - (Number(b.start) || 0));
 
     // 2. Fix overlaps: if caption[i] overlaps caption[i+1], adjust boundaries
     for (let i = 0; i < captions.length - 1; i++) {
       const curr = captions[i];
       const next = captions[i + 1];
-      const currEnd = curr.end || (curr.start + 1);
-      const nextStart = next.start || 0;
+      const currStart = Number(curr.start) || 0;
+      const currEnd = Number.isFinite(Number(curr.end)) ? Number(curr.end) : currStart + 1;
+      const nextStart = Number(next.start) || 0;
 
       if (currEnd > nextStart) {
         // Overlap detected - adjust current end to next start (minimum 0.1s duration)
-        const newEnd = Math.max(curr.start + 0.1, nextStart);
+        const newEnd = Math.max(currStart + 0.1, nextStart);
         curr.end = Math.round(newEnd * 100) / 100;
         
         // Update word timings in current caption if words exist
@@ -16581,8 +16599,11 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     // 3. Fix any zero/negative durations
     captions.forEach(cap => {
-      if (!cap.start || !cap.end || cap.end <= cap.start) {
-        cap.end = Math.round((cap.start + 0.5) * 100) / 100;
+      const start = Number.isFinite(Number(cap.start)) ? Number(cap.start) : 0;
+      const end = Number(cap.end);
+      if (!Number.isFinite(end) || end <= start) {
+        cap.start = start;
+        cap.end = Math.round((start + 0.5) * 100) / 100;
         if (cap.words && cap.words.length) {
           updateCaptionWordTimings(cap);
         }
@@ -18472,6 +18493,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           e.stopPropagation();
           cap.end = Math.max(cap.start + 0.25, Math.round((cap.end - 0.2) * 100) / 100);
           updateCaptionWordTimings(cap);
+          pushHistoryState('Shorten caption');
           renderCaptionsList();
           renderTimeline();
           renderCanvas();
@@ -18481,8 +18503,14 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         btnPlus.addEventListener('click', (e) => {
           e.stopPropagation();
           const dur = vid.duration || S.probe.duration || 10;
-          cap.end = Math.min(dur, Math.round((cap.end + 0.2) * 100) / 100);
+          const capIdx = S.captions.indexOf(cap);
+          const nextCap = capIdx >= 0 ? S.captions[capIdx + 1] : null;
+          const maxEnd = nextCap ? Math.min(dur, Number(nextCap.start)) : dur;
+          if (Number.isFinite(maxEnd) && maxEnd >= cap.start + 0.25) {
+            cap.end = Math.min(maxEnd, Math.max(cap.start + 0.25, Math.round((cap.end + 0.2) * 100) / 100));
+          }
           updateCaptionWordTimings(cap);
+          pushHistoryState('Extend caption');
           renderCaptionsList();
           renderTimeline();
           renderCanvas();
@@ -18493,6 +18521,15 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       captionInput.className = 'caption-text-input';
       captionInput.rows = 1;
       captionInput.value = cleanCaptionText(cap.text);
+      let lastSavedCaptionText = cap.text;
+      let captionTextHistoryTimer = null;
+      const saveCaptionTextHistory = () => {
+        clearTimeout(captionTextHistoryTimer);
+        if (cap.text !== lastSavedCaptionText) {
+          lastSavedCaptionText = cap.text;
+          pushHistoryState('Edit caption text');
+        }
+      };
       captionCenter.appendChild(captionInput);
 
       // 1-Click Word Chips for instant 👑 Hero Highlight
@@ -18694,9 +18731,12 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         }
         renderCanvas();
         renderTimeline();
+        clearTimeout(captionTextHistoryTimer);
+        captionTextHistoryTimer = setTimeout(saveCaptionTextHistory, 500);
       });
 
       textarea.addEventListener('blur', () => {
+        saveCaptionTextHistory();
         renderCaptionsList();
       });
 
@@ -20394,10 +20434,14 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     });
     document.addEventListener('fullscreenchange', fitCanvas);
     window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 150));
-    if (drawerPanel) drawerPanel.addEventListener('transitionend', fitCanvas);
+    if (drawerPanel) drawerPanel.addEventListener('transitionend', () => {
+      fitCanvas();
+      if (S.selectedCaptionId) updateVideoEditOverlay();
+    });
     if (window.ResizeObserver && stage) {
       const ro = new ResizeObserver(() => {
         fitCanvas();
+        if (S.selectedCaptionId) updateVideoEditOverlay();
       });
       ro.observe(stage);
     }
@@ -22355,6 +22399,9 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
 
   function renderCanvas(isPreview = true) {
     const drawStart = performance.now();
+    // Hit testing must use the layout drawn in this preview frame. Keeping old
+    // boxes across preset or drawer-size changes makes selection handles drift.
+    if (isPreview && Array.isArray(S.cachedLayoutBoxes)) S.cachedLayoutBoxes.length = 0;
     let dpr = 1;
     let w = 360;
     let h = 640;
@@ -26186,7 +26233,7 @@ function recordCaptionLayoutBox(cap, words, st, W, H, capDx = 0, capDy = 0, capS
 /**
  * Select a caption for editing
  */
-function selectCaption(capId, wordIndex = -1) {
+function selectCaption(capId, wordIndex = -1, options = {}) {
   // Always pause video when selecting a caption for editing, and suppress trailing click play
   window._suppressVideoClickUntil = performance.now() + 600;
   if (vid && !vid.paused) {
@@ -26219,15 +26266,21 @@ function selectCaption(capId, wordIndex = -1) {
     }
   });
 
-  // Switch downwards bottom toolbar into contextual caption controls (Back, Edit, Impact, Text, Colour, Style)
+  // Keep caption-specific controls in the Transcript drawer.
   const standardNav = $('bottomNavBar');
   const capContextNav = $('captionContextNavBar');
   if (standardNav) standardNav.classList.add('hidden');
-  if (capContextNav) capContextNav.classList.remove('hidden');
+  if (capContextNav) capContextNav.classList.add('hidden');
+
+  // Selecting a caption always opens the transcript drawer so its text and
+  // the compact line controls are available together.
+  const transcriptTab = document.querySelector('#moonshotStudioDock [data-ms-tab="transcript"]');
+  if (transcriptTab) transcriptTab.click();
+  else if (typeof openDrawerTab === 'function') openDrawerTab('tabCaptions', { instant: true });
 
   // Show timeline action bar
   const actionBar = $('timelineClipActionBar');
-  if (actionBar) actionBar.classList.remove('hidden');
+  if (actionBar) actionBar.classList.toggle('hidden', options.source === 'stage');
 
   // Sync playhead to start of clip only if currentTime is strictly outside clip time range
   const curT = vid ? (vid.currentTime || 0) : 0;
@@ -26239,10 +26292,17 @@ function selectCaption(capId, wordIndex = -1) {
   updateVideoEditOverlay();
   if (typeof updateFontScaleUI === 'function') updateFontScaleUI();
 
+  requestAnimationFrame(() => {
+    const selectedRow = Array.from(document.querySelectorAll('.caption-row')).find(row => row.dataset.id === String(capId));
+    selectedRow?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    renderCanvas(true);
+    updateVideoEditOverlay();
+  });
+
   // Show first-time hint
   if (!window._hasShownTapEditHint) {
     window._hasShownTapEditHint = true;
-    showToast('💡 Tap a caption to move it. Switch to One word to move a single word.');
+    showToast('💡 Caption selected. Drag it on the preview, or adjust size and style in the drawer.');
   }
 
   renderCanvas();
@@ -26269,6 +26329,8 @@ function deselectCaption() {
   if (actionBar) actionBar.classList.add('hidden');
 
   const overlay = $('videoEditOverlayContainer');
+  const miniToolbar = $('videoEditMiniToolbar');
+  if (miniToolbar) miniToolbar.classList.add('hidden');
   if (overlay) {
     overlay.classList.add('hidden');
     overlay.classList.remove('is-active');
@@ -26406,11 +26468,6 @@ function updateVideoEditOverlay() {
     handleSe.style.display = 'flex';
   }
 
-  // Dock control pill cleanly at the bottom edge of the player (Moonshot Style: Never covers faces or captions)
-  miniToolbar.style.left = '50%';
-  miniToolbar.style.bottom = '12px';
-  miniToolbar.style.top = 'auto';
-  miniToolbar.style.transform = 'translateX(-50%)';
 }
 
 /**
@@ -26490,7 +26547,7 @@ function handleStageTapToEdit(e) {
       }
       if (matchedWord) matchedWordIdx = matchedWord.wordIndex;
     }
-    selectCaption(activeCap.id, matchedWordIdx);
+    selectCaption(activeCap.id, matchedWordIdx, { source: 'stage' });
   } else {
     deselectCaption();
   }
@@ -26989,9 +27046,9 @@ function setupVideoOverlayInteractions() {
   if (btnMiniStyle) {
     btnMiniStyle.addEventListener('click', (e) => {
       e.stopPropagation();
-      const templatesTab = document.querySelector('#moonshotStudioDock [data-ms-tab="style"]');
-      if (templatesTab) templatesTab.click();
-      else openDrawerTab('tabTemplates', { instant: true });
+      const customizeTab = document.querySelector('#moonshotStudioDock [data-ms-tab="customize"]');
+      if (customizeTab) customizeTab.click();
+      else openDrawerTab('tabStyle', { instant: true });
       const dc = document.querySelector('#drawerPanel .drawer-content');
       if (dc) dc.scrollTop = 0;
     });

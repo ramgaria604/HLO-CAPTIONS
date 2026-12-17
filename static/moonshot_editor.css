@@ -220,6 +220,72 @@ body:has(#viewEditor:not(.hidden)) #app {
   background: var(--ms-bg-canvas) !important;
 }
 
+/* Caption selection controls live in the transcript drawer, never over the video. */
+#viewEditor #panelTranscript .caption-edit-controls {
+  position: sticky !important;
+  top: 0;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  z-index: 5;
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 10px;
+  padding: 10px;
+  white-space: normal;
+  overflow: visible;
+  border: 1px solid var(--ms-border);
+  border-radius: 12px;
+  background: var(--ms-bg-surface);
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.06);
+  touch-action: pan-y !important;
+}
+
+#viewEditor #panelTranscript .caption-edit-controls.hidden {
+  display: none !important;
+}
+
+#viewEditor .caption-edit-label {
+  flex: 0 0 100%;
+  color: var(--ms-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+#viewEditor #panelTranscript .caption-edit-controls .btn-edit-mode {
+  color: var(--ms-text-muted);
+}
+
+#viewEditor #panelTranscript .caption-edit-controls .btn-edit-mode.active {
+  background: var(--ms-accent);
+  color: #fff;
+}
+
+#viewEditor #panelTranscript .caption-edit-controls .mini-scale-controls {
+  border-color: var(--ms-border);
+}
+
+#viewEditor #panelTranscript .caption-edit-controls .btn-mini-tool {
+  color: var(--ms-text-main);
+  border-color: var(--ms-border);
+  background: var(--ms-bg-subtle);
+}
+
+#viewEditor #panelTranscript .caption-edit-controls .btn-mini-done {
+  color: #b42318;
+  background: #fff1f0;
+  border-color: #fecaca;
+}
+
+/* Keep size changes in the drawer; the on-video box remains a move target. */
+#viewEditor #captionBoundingBox .box-handle {
+  display: none !important;
+}
+
 #viewEditor .drawer-header *,
 #viewEditor .btn-drawer-tool,
 #viewEditor .ms-dock-tab,
