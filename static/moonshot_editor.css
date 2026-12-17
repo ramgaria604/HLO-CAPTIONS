@@ -421,3 +421,66 @@ body:has(#viewEditor:not(.hidden)) #app {
 #viewEditor .bottom-nav-bar button[data-nav="auto-edit"] {
   display: none !important;
 }
+
+/* =========================================================
+   FINAL CLEAN OVERRIDES (Mobile 48dvh + Desktop Full-Column)
+   ========================================================= */
+#viewEditor #drawerContent,
+#viewEditor .drawer-content {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  background: var(--ms-bg-canvas) !important;
+}
+
+#viewEditor .transcript-subtabs {
+  display: flex !important;
+  gap: 6px !important;
+  padding: 6px 0 10px !important;
+  overflow-x: auto !important;
+}
+
+#viewEditor .transcript-subtab {
+  background: var(--ms-bg-subtle) !important;
+  color: var(--ms-text-main) !important;
+  border: 1px solid var(--ms-border) !important;
+  border-radius: 999px !important;
+  padding: 5px 12px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+
+#viewEditor .transcript-subtab.active {
+  background: var(--ms-accent) !important;
+  color: #ffffff !important;
+  border-color: var(--ms-accent) !important;
+}
+
+@media (max-width: 899px) {
+  #viewEditor .editor-body.drawer-open #drawerPanel:not(.collapsed) {
+    height: 48dvh !important;
+    min-height: 48dvh !important;
+    max-height: 48dvh !important;
+    flex: 0 0 48dvh !important;
+  }
+}
+
+@media (min-width: 900px) {
+  #viewEditor .editor-body {
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    height: calc(100dvh - 52px) !important;
+  }
+  #viewEditor #timelineSection {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+  }
+  #viewEditor #drawerPanel {
+    grid-column: 2 !important;
+    grid-row: 1 / 3 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+  }
+}
