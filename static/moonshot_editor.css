@@ -209,7 +209,7 @@ body:has(#viewEditor:not(.hidden)) #app {
 #viewEditor .drawer-content {
   flex: 1 1 0% !important;
   min-height: 0 !important;
-  max-height: none !important;
+  max-height: calc(var(--sheet-h, var(--sheet-half)) - 60px) !important;
   overflow-y: auto !important;
   background: var(--ms-bg-canvas) !important;
 }
@@ -228,6 +228,28 @@ body:has(#viewEditor:not(.hidden)) #app {
 #viewEditor #drawerPanel .control-card span,
 #viewEditor #tabCaptions button {
   color: var(--ms-text-main) !important;
+}
+
+/* Mobile drawer text: clean wrapping (override base styles) */
+@media (max-width: 600px) {
+  #viewEditor #drawerPanel .control-card span,
+  #viewEditor #drawerPanel .control-card p,
+  #viewEditor #drawerPanel .control-card div {
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: anywhere !important;
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+  }
+  /* Short labels: one line, ellipsis if too long */
+  #viewEditor #drawerPanel .control-card label,
+  #viewEditor #drawerPanel .drawer-title-row {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+  }
 }
 
 #viewEditor .ms-dock-tab.active {
