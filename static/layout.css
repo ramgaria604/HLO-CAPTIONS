@@ -270,12 +270,12 @@ html, body {
 /* Mobile drawer panel: more compact height and card spacing */
 @media (max-width: 600px) {
   .drawer-panel {
-    height: var(--sheet-h, var(--sheet-half)) !important;
-    max-height: var(--sheet-h, var(--sheet-half)) !important;
+    height: 46dvh !important;
+    max-height: 46dvh !important;
   }
   .drawer-content {
     overflow-y: auto !important;
-    max-height: calc(var(--sheet-h, var(--sheet-half)) - 60px) !important;
+    max-height: none !important;
   }
   .control-card {
     padding: 12px 14px !important;

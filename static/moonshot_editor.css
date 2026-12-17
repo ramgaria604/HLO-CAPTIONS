@@ -336,7 +336,7 @@ body:has(#viewEditor:not(.hidden)) #app {
 }
 
 /* 6. Desktop (>= 960px): Side-by-Side Workspace (Stage Left + 400px Drawer Right) */
-@media (min-width: 960px) {
+@media (min-width: 900px) {
   #viewEditor .editor-body {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) 400px !important;
@@ -346,7 +346,11 @@ body:has(#viewEditor:not(.hidden)) #app {
     height: 100% !important;
   }
 
-  #viewEditor .stage-section {
+  #viewEditor .stage-section,
+  #viewEditor .editor-body.drawer-open .stage-section,
+  #viewEditor .editor-body:not(.drawer-open) .stage-section {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
     align-self: stretch !important;
     height: 100% !important;
     min-height: 0 !important;
@@ -354,6 +358,8 @@ body:has(#viewEditor:not(.hidden)) #app {
   }
 
   #viewEditor #drawerPanel {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
     display: flex !important;
     flex-direction: column !important;
     align-self: stretch !important;
