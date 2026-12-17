@@ -20114,7 +20114,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       } catch (err) {
         if (bgmFilename) bgmFilename.textContent = 'Upload failed: ' + err.message;
       }
-    });
+      });
+    }
 
     const inputBgmVol = $('inputBgmVol');
     const valBgmVol = $('valBgmVol');
