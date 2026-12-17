@@ -17093,23 +17093,28 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       });
     }
 
-    $$('.bottom-nav-btn[data-tab]').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const targetId = btn.getAttribute('data-tab');
-        const isDesktop = window.innerWidth >= 900;
-        const isVisiblyOpen = S.drawerOpen && !drawerPanel.classList.contains('collapsed') && !drawerPanel.hasAttribute('hidden');
-        if (!isDesktop && isVisiblyOpen && S.activeTab === targetId) {
-          closeDrawer();
-        } else {
-          openDrawerTab(targetId);
-        }
+    const bottomNavBtns = $$('.bottom-nav-btn[data-tab]');
+    if (bottomNavBtns && bottomNavBtns.length) {
+      bottomNavBtns.forEach(btn => {
+        if (!btn) return;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const targetId = btn.getAttribute('data-tab');
+          if (!targetId) return;
+          const isDesktop = window.innerWidth >= 900;
+          const isVisiblyOpen = S.drawerOpen && drawerPanel && !drawerPanel.classList.contains('collapsed') && !drawerPanel.hasAttribute('hidden');
+          if (!isDesktop && isVisiblyOpen && S.activeTab === targetId) {
+            closeDrawer();
+          } else {
+            openDrawerTab(targetId);
+          }
+        });
       });
-    });
+    }
 
     const btnToggleTimeline = $('btnToggleTimeline');
     if (btnToggleTimeline) {
-      const btnToggleTimeline = $('btnToggleTimeline'); if (btnToggleTimeline) { btnToggleTimeline.addEventListener('click', () => {
+      btnToggleTimeline.addEventListener('click', () => {
         toggleTimelineView();
       });
     }
@@ -17128,7 +17133,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     const btnDrawerExpand = $('btnDrawerExpand');
     if (btnDrawerExpand) {
-      const btnDrawerExpand = $('btnDrawerExpand'); if (btnDrawerExpand) { btnDrawerExpand.addEventListener('click', () => {
+      btnDrawerExpand.addEventListener('click', () => {
         toggleDrawerFullscreen();
       });
     }
@@ -17140,17 +17145,21 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       });
     }
 
-    $$('#categoryPills .cat-pill').forEach(pill => {
-      pill.addEventListener('click', (e) => {
-        e.preventDefault();
-        const cat = pill.getAttribute('data-cat');
-        if (!cat) return;
-        _activePresetCat = cat;
-        $$('#categoryPills .cat-pill').forEach(p => p.classList.toggle('active', p === pill));
-        try { pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
-        scrollToPresetCategory(cat);
+    const categoryPills = $$('#categoryPills .cat-pill');
+    if (categoryPills && categoryPills.length) {
+      categoryPills.forEach(pill => {
+        if (!pill) return;
+        pill.addEventListener('click', (e) => {
+          e.preventDefault();
+          const cat = pill.getAttribute('data-cat');
+          if (!cat) return;
+          _activePresetCat = cat;
+          categoryPills.forEach(p => p.classList.toggle('active', p === pill));
+          try { pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
+          scrollToPresetCategory(cat);
+        });
       });
-    });
+    }
 
     setupDrawerDragHandler();
   }
@@ -18308,18 +18317,30 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     }
     const frontSelectedName = $('frontSelectedName') || $('duoSelectedName');
     if (frontSelectedName) frontSelectedName.textContent = preset.name.replace(/^Duo\s*[·-]\s*/i, '');
-    $$('.preset-card').forEach(c => {
-      const isMatch = c.getAttribute('data-id') === preset.id;
-      c.classList.toggle('active', isMatch);
-    });
-    $$('.front-preset-card').forEach(card => {
-      const isMatch = card.getAttribute('data-id') === preset.id || card.getAttribute('aria-label') === `Choose ${preset.name}`;
-      card.classList.toggle('active', isMatch);
-      card.setAttribute('aria-pressed', String(isMatch));
-    });
-    $$('.duo-front-card').forEach(card => {
-      card.setAttribute('aria-pressed', String(card.getAttribute('aria-label') === `Choose ${preset.name}`));
-    });
+    const presetCards = $$('.preset-card');
+    if (presetCards && presetCards.length) {
+      presetCards.forEach(c => {
+        if (!c) return;
+        const isMatch = c.getAttribute('data-id') === preset.id;
+        c.classList.toggle('active', isMatch);
+      });
+    }
+    const frontPresetCards = $$('.front-preset-card');
+    if (frontPresetCards && frontPresetCards.length) {
+      frontPresetCards.forEach(card => {
+        if (!card) return;
+        const isMatch = card.getAttribute('data-id') === preset.id || card.getAttribute('aria-label') === `Choose ${preset.name}`;
+        card.classList.toggle('active', isMatch);
+        card.setAttribute('aria-pressed', String(isMatch));
+      });
+    }
+    const duoFrontCards = $$('.duo-front-card');
+    if (duoFrontCards && duoFrontCards.length) {
+      duoFrontCards.forEach(card => {
+        if (!card) return;
+        card.setAttribute('aria-pressed', String(card.getAttribute('aria-label') === `Choose ${preset.name}`));
+      });
+    }
 
     if (selectFont && preset.key?.font) {
       selectFont.value = preset.key.font;
@@ -18358,14 +18379,22 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       inputCustomHighlight.value = S.style.highlightColor.startsWith('#') && S.style.highlightColor.length === 7 ? S.style.highlightColor : '#FFC72C';
     }
     if (typeof $$ === 'function') {
-      $$('#colorSwatches .swatch').forEach(sw => {
-        const c = sw.getAttribute('data-color');
-        sw.classList.toggle('active', c && c.toLowerCase() === (S.style.highlightColor || '').toLowerCase());
-      });
-      $$('#baseColorSwatches .swatch').forEach(sw => {
-        const c = sw.getAttribute('data-color');
-        sw.classList.toggle('active', c && c.toLowerCase() === (S.style.baseColor || '#FFFFFF').toLowerCase());
-      });
+      const colorSwatches = $$('#colorSwatches .swatch');
+      if (colorSwatches && colorSwatches.length) {
+        colorSwatches.forEach(sw => {
+          if (!sw) return;
+          const c = sw.getAttribute('data-color');
+          sw.classList.toggle('active', c && c.toLowerCase() === (S.style.highlightColor || '').toLowerCase());
+        });
+      }
+      const baseColorSwatches = $$('#baseColorSwatches .swatch');
+      if (baseColorSwatches && baseColorSwatches.length) {
+        baseColorSwatches.forEach(sw => {
+          if (!sw) return;
+          const c = sw.getAttribute('data-color');
+          sw.classList.toggle('active', c && c.toLowerCase() === (S.style.baseColor || '#FFFFFF').toLowerCase());
+        });
+      }
     }
     const vBase = $('valBaseColor');
     if (vBase && S.style.baseColor) {
@@ -18693,18 +18722,22 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   function setupStyleHandlers() {
     // Quick section filter chips at top of Customize Style tab
     const styleGroupPills = $$('#styleSectionPills .cat-pill');
-    if (styleGroupPills.length) {
+    if (styleGroupPills && styleGroupPills.length) {
       styleGroupPills.forEach(pill => {
-        if (pill._groupBound) return;
+        if (!pill || pill._groupBound) return;
         pill._groupBound = true;
         pill.addEventListener('click', () => {
           const group = pill.getAttribute('data-style-group') || 'all';
           styleGroupPills.forEach(p => p.classList.toggle('active', p === pill));
-          $$('#tabStyle .style-options-grid > [data-style-group]').forEach(card => {
-            const cardGroups = (card.getAttribute('data-style-group') || '').split(/\s+/);
-            const matches = (group === 'all') || cardGroups.includes(group);
-            card.classList.toggle('style-filter-hidden', !matches);
-          });
+          const styleCards = $$('#tabStyle .style-options-grid > [data-style-group]');
+          if (styleCards && styleCards.length) {
+            styleCards.forEach(card => {
+              if (!card) return;
+              const cardGroups = (card.getAttribute('data-style-group') || '').split(/\s+/);
+              const matches = (group === 'all') || cardGroups.includes(group);
+              card.classList.toggle('style-filter-hidden', !matches);
+            });
+          }
           const sc = document.querySelector('#drawerPanel .drawer-content');
           if (sc) sc.scrollTop = 0;
         });
@@ -18956,13 +18989,15 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       });
     }
 
-    inputFontSize.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
-      valFontSize.textContent = val + '%';
-      if (!S.style) S.style = {};
-      S.style.fontScale = val / 100;
-      renderCanvas();
-    });
+    if (inputFontSize) {
+      inputFontSize.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (valFontSize) valFontSize.textContent = val + '%';
+        if (!S.style) S.style = {};
+        S.style.fontScale = val / 100;
+        renderCanvas();
+      });
+    }
 
     const inputCustomPos = $('inputCustomPos');
     const valPosition = $('valPosition');
@@ -18988,10 +19023,14 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       if (valPosition) valPosition.textContent = desc;
       if (inputCustomPos) inputCustomPos.value = String(pct);
 
-      $$('#posButtonGroup .btn-toggle').forEach(b => {
-        const bPos = parseFloat(b.getAttribute('data-pos'));
-        b.classList.toggle('active', Math.abs(bPos - posVal) < 0.06);
-      });
+      const posBtns = $$('#posButtonGroup .btn-toggle');
+      if (posBtns && posBtns.length) {
+        posBtns.forEach(b => {
+          if (!b) return;
+          const bPos = parseFloat(b.getAttribute('data-pos'));
+          b.classList.toggle('active', Math.abs(bPos - posVal) < 0.06);
+        });
+      }
       renderCanvas();
     }
     window.updatePositionUI = updatePositionUI;
@@ -19229,30 +19268,22 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     }
 
     // Editorial Depth Stack Controls Event Listeners
-    $$('#groupEditorialPosition .btn-toggle').forEach(btn => {
-      btn.addEventListener('click', () => {
-        $$('#groupEditorialPosition .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
-        const pos = btn.getAttribute('data-pos') || 'alternate';
-        if (!S.style) S.style = {};
-        S.style.editorialSlotMode = pos;
-        S.style.editorialPosition = pos;
-        showToast('📍 Editorial Position: ' + (pos === 'top' ? 'Above Head' : (pos === 'below' ? 'Behind Torso' : 'Alternate')));
-        renderCanvas();
+    const editorialPosBtns = $$('#groupEditorialPosition .btn-toggle');
+    if (editorialPosBtns && editorialPosBtns.length) {
+      editorialPosBtns.forEach(btn => {
+        if (!btn) return;
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          editorialPosBtns.forEach(b => b.classList.toggle('active', b === btn));
+          const pos = btn.getAttribute('data-pos') || 'alternate';
+          if (!S.style) S.style = {};
+          S.style.editorialSlotMode = pos;
+          S.style.editorialPosition = pos;
+          showToast('📍 Editorial Position: ' + (pos === 'top' ? 'Above Head' : (pos === 'below' ? 'Behind Torso' : 'Alternate')));
+          renderCanvas(true);
+        });
       });
-    });
-
-    $$('#groupEditorialPosition .btn-toggle').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        $$('#groupEditorialPosition .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
-        const pos = btn.getAttribute('data-pos') || 'alternate';
-        if (!S.style) S.style = {};
-        S.style.editorialSlotMode = pos;
-        S.style.editorialPosition = pos;
-        showToast('📍 Editorial Position: ' + pos);
-        renderCanvas(true);
-      });
-    });
+    }
 
     const selectEditorialBlend = $('selectEditorialBlend');
     const valEditorialBlend = $('valEditorialBlend');
@@ -19296,21 +19327,25 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     // 1. Text Motion & Animation Chooser
     const valAnimName = $('valAnimName');
-    $$('#animGrid .btn-anim-choice').forEach(btn => {
-      btn.addEventListener('click', () => {
-        $$('#animGrid .btn-anim-choice').forEach(b => b.classList.toggle('active', b === btn));
-        const anim = btn.getAttribute('data-anim') || 'pop';
-        if (!S.style) S.style = {};
-        S.style.animation = anim;
-        S.style.anim = anim;
-        if (S.style.roles?.accent) S.style.roles.accent.enter = anim;
-        if (S.style.roles?.base) S.style.roles.base.enter = anim;
-        const label = btn.querySelector('.anim-label')?.textContent || anim;
-        if (valAnimName) valAnimName.textContent = label;
-        showToast('🎬 Animation: ' + label + ' applied');
-        renderCanvas();
+    const animBtns = $$('#animGrid .btn-anim-choice');
+    if (animBtns && animBtns.length) {
+      animBtns.forEach(btn => {
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+          animBtns.forEach(b => b.classList.toggle('active', b === btn));
+          const anim = btn.getAttribute('data-anim') || 'pop';
+          if (!S.style) S.style = {};
+          S.style.animation = anim;
+          S.style.anim = anim;
+          if (S.style.roles?.accent) S.style.roles.accent.enter = anim;
+          if (S.style.roles?.base) S.style.roles.base.enter = anim;
+          const label = btn.querySelector('.anim-label')?.textContent || anim;
+          if (valAnimName) valAnimName.textContent = label;
+          showToast('🎬 Animation: ' + label + ' applied');
+          renderCanvas();
+        });
       });
-    });
+    }
 
     // 2. Highlight Word Color (Swatches + Custom Picker)
     const valHighlightColor = $('valHighlightColor');
@@ -19351,16 +19386,22 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       renderCanvas();
     }
 
-    $$('#colorSwatches .swatch').forEach(swatch => {
-      swatch.addEventListener('click', () => {
-        $$('#colorSwatches .swatch').forEach(s => s.classList.toggle('active', s === swatch));
-        setHighlightColor(swatch.getAttribute('data-color'));
+    const colorSwatches = $$('#colorSwatches .swatch');
+    if (colorSwatches && colorSwatches.length) {
+      colorSwatches.forEach(swatch => {
+        if (!swatch) return;
+        swatch.addEventListener('click', () => {
+          colorSwatches.forEach(s => s.classList.toggle('active', s === swatch));
+          setHighlightColor(swatch.getAttribute('data-color'));
+        });
       });
-    });
+    }
 
     if (inputCustomHighlight) {
       inputCustomHighlight.addEventListener('input', (e) => {
-        $$('#colorSwatches .swatch').forEach(s => s.classList.remove('active'));
+        if (colorSwatches && colorSwatches.length) {
+          colorSwatches.forEach(s => s.classList.remove('active'));
+        }
         setHighlightColor(e.target.value);
       });
     }
@@ -19387,34 +19428,44 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       renderCanvas();
     }
 
-    $$('#baseColorSwatches .swatch').forEach(swatch => {
-      swatch.addEventListener('click', () => {
-        $$('#baseColorSwatches .swatch').forEach(s => s.classList.toggle('active', s === swatch));
-        setBaseColor(swatch.getAttribute('data-color'));
+    const baseColorSwatches = $$('#baseColorSwatches .swatch');
+    if (baseColorSwatches && baseColorSwatches.length) {
+      baseColorSwatches.forEach(swatch => {
+        if (!swatch) return;
+        swatch.addEventListener('click', () => {
+          baseColorSwatches.forEach(s => s.classList.toggle('active', s === swatch));
+          setBaseColor(swatch.getAttribute('data-color'));
+        });
       });
-    });
+    }
 
     if (inputCustomBaseColor) {
       inputCustomBaseColor.addEventListener('input', (e) => {
-        $$('#baseColorSwatches .swatch').forEach(s => s.classList.remove('active'));
+        if (baseColorSwatches && baseColorSwatches.length) {
+          baseColorSwatches.forEach(s => s.classList.remove('active'));
+        }
         setBaseColor(e.target.value);
       });
     }
 
     // 4. Text Outline / Stroke
     const valOutlineBadge = $('valOutlineBadge');
-    $$('#outlineButtonGroup .btn-toggle').forEach(btn => {
-      btn.addEventListener('click', () => {
-        $$('#outlineButtonGroup .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
-        const mode = btn.getAttribute('data-outline') || 'black';
-        if (!S.style) S.style = {};
-        S.style.outlineMode = mode;
-        if (valOutlineBadge) {
-          valOutlineBadge.textContent = mode === 'glow' ? 'Colored Glow' : (mode === 'none' ? 'No Outline' : 'Solid Black');
-        }
-        renderCanvas();
+    const outlineBtns = $$('#outlineButtonGroup .btn-toggle');
+    if (outlineBtns && outlineBtns.length) {
+      outlineBtns.forEach(btn => {
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+          outlineBtns.forEach(b => b.classList.toggle('active', b === btn));
+          const mode = btn.getAttribute('data-outline') || 'black';
+          if (!S.style) S.style = {};
+          S.style.outlineMode = mode;
+          if (valOutlineBadge) {
+            valOutlineBadge.textContent = mode === 'glow' ? 'Colored Glow' : (mode === 'none' ? 'No Outline' : 'Solid Black');
+          }
+          renderCanvas();
+        });
       });
-    });
+    }
 
     // -------------------------------------------------------------------------
     // CAPTION TYPOGRAPHY & CASING SUITE
@@ -19424,10 +19475,14 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       const curCase = S.style?.textCase || S.textCase || 'upper';
 
       // 1. Sync Font Chips
-      $$('.font-chip[data-font]').forEach(chip => {
-        const f = chip.getAttribute('data-font') || '';
-        chip.classList.toggle('active', f.toLowerCase() === curFont.toLowerCase());
-      });
+      const fontChips = $$('.font-chip[data-font]');
+      if (fontChips && fontChips.length) {
+        fontChips.forEach(chip => {
+          if (!chip) return;
+          const f = chip.getAttribute('data-font') || '';
+          chip.classList.toggle('active', f.toLowerCase() === curFont.toLowerCase());
+        });
+      }
 
       // 2. Sync Font Dropdowns
       const selFont = $('selectFont');
@@ -19440,12 +19495,20 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       if (valFontBadge) valFontBadge.textContent = curFont.toUpperCase();
 
       // 4. Sync Casing Button Groups
-      $$('#caseButtonGroup .btn-toggle').forEach(b => {
-        b.classList.toggle('active', b.getAttribute('data-case') === curCase);
-      });
-      $$('#quickCaseGroup .btn-mini').forEach(b => {
-        b.classList.toggle('active', b.getAttribute('data-case') === curCase);
-      });
+      const caseBtns = $$('#caseButtonGroup .btn-toggle');
+      if (caseBtns && caseBtns.length) {
+        caseBtns.forEach(b => {
+          if (!b) return;
+          b.classList.toggle('active', b.getAttribute('data-case') === curCase);
+        });
+      }
+      const quickCaseBtns = $$('#quickCaseGroup .btn-mini');
+      if (quickCaseBtns && quickCaseBtns.length) {
+        quickCaseBtns.forEach(b => {
+          if (!b) return;
+          b.classList.toggle('active', b.getAttribute('data-case') === curCase);
+        });
+      }
 
       // 5. Sync Casing Badge
       const valCasingBadge = $('valCasingBadge');
@@ -19461,10 +19524,14 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
       // 6. Sync Caption Size Presets
       const curScale = S.style?.fontScale || 1.0;
-      $$('.btn-size-preset').forEach(b => {
-        const s = parseFloat(b.getAttribute('data-scale')) || 1.0;
-        b.classList.toggle('active', Math.abs(s - curScale) < 0.05);
-      });
+      const sizePresets = $$('.btn-size-preset');
+      if (sizePresets && sizePresets.length) {
+        sizePresets.forEach(b => {
+          if (!b) return;
+          const s = parseFloat(b.getAttribute('data-scale')) || 1.0;
+          b.classList.toggle('active', Math.abs(s - curScale) < 0.05);
+        });
+      }
     }
     window.syncTypographyUI = syncTypographyUI;
 
@@ -19846,27 +19913,31 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           fitDropdownMenu.classList.add('hidden');
         }
       });
-      $$('.fit-option').forEach(opt => {
-        opt.addEventListener('click', () => {
-          $$('.fit-option').forEach(o => o.classList.toggle('active', o === opt));
-          const aspect = opt.getAttribute('data-aspect') || 'original';
-          if (fitLabelText) {
-            fitLabelText.textContent = aspect === '9:16' ? '9:16' : (aspect === '1:1' ? '1:1' : 'Fit');
-          }
-          fitDropdownMenu.classList.add('hidden');
-          const stage = $('stage');
-          if (stage) {
-            stage.classList.remove('aspect-9-16', 'aspect-1-1', 'aspect-16-9');
-            if (aspect === '9:16') stage.classList.add('aspect-9-16');
-            else if (aspect === '1:1') stage.classList.add('aspect-1-1');
-            else if (aspect === '16:9') stage.classList.add('aspect-16-9');
-          }
-          S.aspect = aspect;
-          setupCanvasSizing();
-          renderCanvas();
-          showToast(`📐 Ratio: ${fitLabelText ? fitLabelText.textContent : aspect}`);
+      const fitOptions = $$('.fit-option');
+      if (fitOptions && fitOptions.length) {
+        fitOptions.forEach(opt => {
+          if (!opt) return;
+          opt.addEventListener('click', () => {
+            fitOptions.forEach(o => o.classList.toggle('active', o === opt));
+            const aspect = opt.getAttribute('data-aspect') || 'original';
+            if (fitLabelText) {
+              fitLabelText.textContent = aspect === '9:16' ? '9:16' : (aspect === '1:1' ? '1:1' : 'Fit');
+            }
+            fitDropdownMenu.classList.add('hidden');
+            const stage = $('stage');
+            if (stage) {
+              stage.classList.remove('aspect-9-16', 'aspect-1-1', 'aspect-16-9');
+              if (aspect === '9:16') stage.classList.add('aspect-9-16');
+              else if (aspect === '1:1') stage.classList.add('aspect-1-1');
+              else if (aspect === '16:9') stage.classList.add('aspect-16-9');
+            }
+            S.aspect = aspect;
+            setupCanvasSizing();
+            renderCanvas();
+            showToast(`📐 Ratio: ${fitLabelText ? fitLabelText.textContent : aspect}`);
+          });
         });
-      });
+      }
     }
 
     const btnStageSettings = $('btnStageSettings');
@@ -19898,28 +19969,36 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     }
 
     // Reel Progress Bar Handlers
-    $$('#progressBarToggleGroup .btn-toggle').forEach(btn => {
-      btn.addEventListener('click', () => {
-        $$('#progressBarToggleGroup .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
-        if (!S.progressBar) S.progressBar = { enabled: true, position: 'bottom' };
-        S.progressBar.enabled = (btn.getAttribute('data-progress') === 'on');
-        const badge = $('valProgressBarBadge');
-        if (badge) {
-          badge.textContent = S.progressBar.enabled ? 'Active' : 'Hidden';
-          badge.className = S.progressBar.enabled ? 'val-badge badge-green' : 'val-badge';
-        }
-        syncReelProgressBar();
+    const progressToggleBtns = $$('#progressBarToggleGroup .btn-toggle');
+    if (progressToggleBtns && progressToggleBtns.length) {
+      progressToggleBtns.forEach(btn => {
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+          progressToggleBtns.forEach(b => b.classList.toggle('active', b === btn));
+          if (!S.progressBar) S.progressBar = { enabled: true, position: 'bottom' };
+          S.progressBar.enabled = (btn.getAttribute('data-progress') === 'on');
+          const badge = $('valProgressBarBadge');
+          if (badge) {
+            badge.textContent = S.progressBar.enabled ? 'Active' : 'Hidden';
+            badge.className = S.progressBar.enabled ? 'val-badge badge-green' : 'val-badge';
+          }
+          syncReelProgressBar();
+        });
       });
-    });
+    }
 
-    $$('#progressBarPosGroup .btn-toggle').forEach(btn => {
-      btn.addEventListener('click', () => {
-        $$('#progressBarPosGroup .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
-        if (!S.progressBar) S.progressBar = { enabled: false, position: 'bottom' };
-        S.progressBar.position = btn.getAttribute('data-pos') || 'bottom';
-        syncReelProgressBar();
+    const progressPosBtns = $$('#progressBarPosGroup .btn-toggle');
+    if (progressPosBtns && progressPosBtns.length) {
+      progressPosBtns.forEach(btn => {
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+          progressPosBtns.forEach(b => b.classList.toggle('active', b === btn));
+          if (!S.progressBar) S.progressBar = { enabled: false, position: 'bottom' };
+          S.progressBar.position = btn.getAttribute('data-pos') || 'bottom';
+          syncReelProgressBar();
+        });
       });
-    });
+    }
 
     // Quick Bottom Progress Line switch
     const chkProgressLine = $('chkBottomProgressLine');
@@ -19934,9 +20013,12 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           badge.textContent = S.progressBar.enabled ? 'Active' : 'Hidden';
           badge.className = S.progressBar.enabled ? 'val-badge badge-green' : 'val-badge';
         }
-        $$('#progressBarToggleGroup .btn-toggle').forEach(b => {
-          b.classList.toggle('active', (b.getAttribute('data-progress') === 'on') === S.progressBar.enabled);
-        });
+        if (progressToggleBtns && progressToggleBtns.length) {
+          progressToggleBtns.forEach(b => {
+            if (!b) return;
+            b.classList.toggle('active', (b.getAttribute('data-progress') === 'on') === S.progressBar.enabled);
+          });
+        }
         showToast('Bottom Progress Line: ' + (S.progressBar.enabled ? 'ON' : 'OFF'));
       });
     }
@@ -19948,32 +20030,40 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   // TAB 4: AUDIO CONTROLS
   // ==========================================================================
   function setupAudioHandlers() {
-  const voiceoverVoice = $('voiceoverVoice');
-  const voiceoverText = $('voiceoverText');
-  const btnVoiceGenerate = $('btnVoiceGenerate');
-  const voicePacksList = $('voicePacksList');
-  if (!voiceoverVoice && !voiceoverText && !btnVoiceGenerate && !voicePacksList) {
-    console.warn('[setupAudioHandlers] Audio elements not found, skipping');
-    return;
-  }
+    const voiceoverVoice = $('voiceoverVoice');
+    const voiceoverText = $('voiceoverText');
+    const btnVoiceGenerate = $('btnVoiceGenerate');
+    const voicePacksList = $('voicePacksList');
+    if (!voiceoverVoice && !voiceoverText && !btnVoiceGenerate && !voicePacksList) {
+      console.warn('[setupAudioHandlers] Audio elements not found, skipping');
+      return;
+    }
     // SFX toggle
-    $$('#sfxToggleGroup .btn-toggle').forEach(btn => {
-      btn.addEventListener('click', () => {
-        $$('#sfxToggleGroup .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
-        S.autoSfx = (btn.getAttribute('data-sfx') === 'on');
-        const badge = $('valSfxBadge');
-        if (badge) badge.textContent = S.autoSfx ? 'Auto Synced' : 'Muted';
-        showToast(S.autoSfx ? '🔊 Auto SFX enabled' : '🔇 Auto SFX muted');
+    const sfxToggleBtns = $$('#sfxToggleGroup .btn-toggle');
+    if (sfxToggleBtns && sfxToggleBtns.length) {
+      sfxToggleBtns.forEach(btn => {
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+          sfxToggleBtns.forEach(b => b.classList.toggle('active', b === btn));
+          S.autoSfx = (btn.getAttribute('data-sfx') === 'on');
+          const badge = $('valSfxBadge');
+          if (badge) badge.textContent = S.autoSfx ? 'Auto Synced' : 'Muted';
+          showToast(S.autoSfx ? '🔊 Auto SFX enabled' : '🔇 Auto SFX muted');
+        });
       });
-    });
+    }
 
     // SFX sound buttons
-    $$('.btn-sfx-sound').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const snd = btn.getAttribute('data-sound');
-        playSfx(snd);
+    const sfxSoundBtns = $$('.btn-sfx-sound');
+    if (sfxSoundBtns && sfxSoundBtns.length) {
+      sfxSoundBtns.forEach(btn => {
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+          const snd = btn.getAttribute('data-sound');
+          playSfx(snd);
+        });
       });
-    });
+    }
 
     // SFX volume slider
     const inputSfxVol = $('inputSfxVol');
@@ -19986,20 +20076,30 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       });
     }
 
-    inputVidVol.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
-      valVidVol.textContent = val + '%';
-      S.vidVolume = val / 100;
-      vid.volume = Math.min(1.0, S.vidVolume);
-    });
+    const inputVidVol = $('inputVidVol');
+    const valVidVol = $('valVidVol');
+    if (inputVidVol && valVidVol) {
+      inputVidVol.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        valVidVol.textContent = val + '%';
+        S.vidVolume = val / 100;
+        if (vid) vid.volume = Math.min(1.0, S.vidVolume);
+      });
+    }
 
-    btnAddBgm.addEventListener('click', () => bgmFileInput.click());
+    const btnAddBgm = $('btnAddBgm');
+    const bgmFileInput = $('bgmFileInput');
+    if (btnAddBgm && bgmFileInput) {
+      btnAddBgm.addEventListener('click', () => bgmFileInput.click());
+    }
 
-    bgmFileInput.addEventListener('change', async (e) => {
+    if (bgmFileInput) {
+      bgmFileInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
 
-      bgmFilename.textContent = 'Uploading ' + file.name + '...';
+      const bgmFilename = $('bgmFilename');
+      if (bgmFilename) bgmFilename.textContent = 'Uploading ' + file.name + '...';
       const fd = new FormData();
       fd.append('file', file);
 
@@ -20009,20 +20109,27 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Audio upload failed');
         S.bgmFilename = data.filename || file.name;
-        bgmFilename.textContent = file.name;
+        if (bgmFilename) bgmFilename.textContent = file.name;
         showToast('🎵 Audio added!');
       } catch (err) {
-        bgmFilename.textContent = 'Upload failed: ' + err.message;
+        if (bgmFilename) bgmFilename.textContent = 'Upload failed: ' + err.message;
       }
     });
 
-    inputBgmVol.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
-      valBgmVol.textContent = val + '%';
-      S.bgmVolume = val / 100;
-    });
+    const inputBgmVol = $('inputBgmVol');
+    const valBgmVol = $('valBgmVol');
+    if (inputBgmVol && valBgmVol) {
+      inputBgmVol.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        valBgmVol.textContent = val + '%';
+        S.bgmVolume = val / 100;
+      });
+    }
 
-    voiceoverVoice.addEventListener('change', () => { S.voiceoverVoice = voiceoverVoice.value; });
+    const voiceoverVoiceEl = $('voiceoverVoice');
+    if (voiceoverVoiceEl) {
+      voiceoverVoiceEl.addEventListener('change', () => { S.voiceoverVoice = voiceoverVoiceEl.value; });
+    }
     let lastVoiceoverData = null;
 
     async function generateVoiceoverAction() {
@@ -20065,27 +20172,36 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         }
 
         // Reload video player with the new voiceover!
-        if (S.filename) {
+        if (S.filename && vid) {
           vid.src = '/video/' + encodeURIComponent(S.filename) + '?t=' + Date.now();
           vid.load();
         }
 
-        voiceoverAudio.src = '/video/' + encodeURIComponent(data.filename);
-        voiceoverAudio.classList.remove('hidden');
+        const voiceoverAudio = $('voiceoverAudio');
+        if (voiceoverAudio) {
+          voiceoverAudio.src = '/video/' + encodeURIComponent(data.filename);
+          voiceoverAudio.classList.remove('hidden');
+        }
 
-        btnReplaceVoiceover.classList.add('active');
-        btnReplaceVoiceover.textContent = '✓ Voiceover Active';
-        btnReplaceVoiceover.disabled = false;
+        const btnReplaceVoiceover = $('btnReplaceVoiceover');
+        if (btnReplaceVoiceover) {
+          btnReplaceVoiceover.classList.add('active');
+          btnReplaceVoiceover.textContent = '✓ Voiceover Active';
+          btnReplaceVoiceover.disabled = false;
+        }
 
-        voiceoverStatus.textContent = '🎉 Voiceover generated & applied to your video!';
+        const voiceoverStatus = $('voiceoverStatus');
+        if (voiceoverStatus) {
+          voiceoverStatus.textContent = '🎉 Voiceover generated & applied to your video!';
+        }
         showToast('🎉 Voiceover generated & applied to your video!');
 
         // Start playback so user immediately hears the new voice!
         setTimeout(() => {
-          if (S.filename) {
+          if (S.filename && vid) {
             vid.currentTime = 0;
             vid.play().catch(() => {});
-          } else {
+          } else if (voiceoverAudio) {
             voiceoverAudio.currentTime = 0;
             voiceoverAudio.play().catch(() => {});
           }
@@ -20093,12 +20209,16 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
         return data;
       } catch (err) {
-        voiceoverStatus.textContent = 'Error: ' + err.message;
+        const voiceoverStatus = $('voiceoverStatus');
+        if (voiceoverStatus) voiceoverStatus.textContent = 'Error: ' + err.message;
         showToast('Voiceover error: ' + err.message);
         throw err;
       } finally {
-        btnGenerateVoiceover.disabled = false;
-        btnGenerateVoiceover.textContent = '🔊 Generate Voiceover';
+        const btnGenerateVoiceover = $('btnGenerateVoiceover');
+        if (btnGenerateVoiceover) {
+          btnGenerateVoiceover.disabled = false;
+          btnGenerateVoiceover.textContent = '🔊 Generate Voiceover';
+        }
       }
     }
 
@@ -23723,13 +23843,13 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
   }
 
   function setupModalHandlers() {
-  const modalTemplates = $('modalTemplates');
-  const modalScript = $('modalScript');
-  const modalExport = $('modalExport');
-  if (!modalTemplates && !modalScript && !modalExport) {
-    console.warn('[setupModalHandlers] Modal elements not found, skipping');
-    return;
-  }
+    const modalTemplates = $('modalTemplates');
+    const modalScript = $('modalScript');
+    const modalExport = $('modalExport');
+    if (!modalTemplates && !modalScript && !modalExport) {
+      console.warn('[setupModalHandlers] Modal elements not found, skipping');
+      return;
+    }
     const btnViralHooks = $('btnViralHooks');
     const modalHooks = $('modalHooks');
     const btnCloseHooksModal = $('btnCloseHooksModal');
@@ -23744,20 +23864,28 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
       });
     }
 
-    btnOpenFullTemplates.addEventListener('click', () => {
-      modalTemplates.classList.remove('hidden');
-      renderFullTemplatesGrid('');
-    });
+    const btnOpenFullTemplates = $('btnOpenFullTemplates');
+    if (btnOpenFullTemplates && modalTemplates) {
+      btnOpenFullTemplates.addEventListener('click', () => {
+        modalTemplates.classList.remove('hidden');
+        renderFullTemplatesGrid('');
+      });
+    }
 
-    btnCloseTemplatesModal.addEventListener('click', () => {
-      modalTemplates.classList.add('hidden');
-    });
-
-    modalTemplates.addEventListener('click', (e) => {
-      if (e.target === modalTemplates) {
+    const btnCloseTemplatesModal = $('btnCloseTemplatesModal');
+    if (btnCloseTemplatesModal && modalTemplates) {
+      btnCloseTemplatesModal.addEventListener('click', () => {
         modalTemplates.classList.add('hidden');
-      }
-    });
+      });
+    }
+
+    if (modalTemplates) {
+      modalTemplates.addEventListener('click', (e) => {
+        if (e.target === modalTemplates) {
+          modalTemplates.classList.add('hidden');
+        }
+      });
+    }
 
     const modalSearch = $('modalTemplateSearchInput');
     if (modalSearch) {
@@ -23766,51 +23894,68 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
       });
     }
 
-    btnSyncScriptModal.addEventListener('click', () => {
-      modalScript.classList.remove('hidden');
-    });
+    const btnSyncScriptModal = $('btnSyncScriptModal');
+    if (btnSyncScriptModal && modalScript) {
+      btnSyncScriptModal.addEventListener('click', () => {
+        modalScript.classList.remove('hidden');
+      });
+    }
 
-    btnCloseScriptModal.addEventListener('click', () => {
-      modalScript.classList.add('hidden');
-    });
-
-    btnCancelScript.addEventListener('click', () => {
-      modalScript.classList.add('hidden');
-    });
-
-    btnApplyScript.addEventListener('click', async () => {
-      const text = modalScriptText.value.trim();
-      if (!text) return;
-
-      btnApplyScript.disabled = true;
-      btnApplyScript.textContent = 'Syncing...';
-
-      try {
-        const res = await fetch('/api/sync_script', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ filename: S.filename, script: text, lang: langSelect.value })
-        });
-        const data = await res.json();
-        if (data.captions) {
-          S.captions = normalizeCaptions(data.captions);
-          validateAndFixCaptions(S.captions);
-          pushHistoryState('Sync script');
-          renderCaptionsList();
-          renderTimeline();
-          renderCanvas();
-        }
+    const btnCloseScriptModal = $('btnCloseScriptModal');
+    if (btnCloseScriptModal && modalScript) {
+      btnCloseScriptModal.addEventListener('click', () => {
         modalScript.classList.add('hidden');
-        showToast('✍️ Script synced with audio!');
-      } catch (e) {
-        alert('Script sync error: ' + e.message);
-      } finally {
-        btnApplyScript.disabled = false;
-        btnApplyScript.textContent = 'Apply & Sync Script';
-      }
-    });
+      });
+    }
 
-    btnExport.addEventListener('click', () => { updateQualityPillsUI(); startExport(); });
+    const btnCancelScript = $('btnCancelScript');
+    if (btnCancelScript && modalScript) {
+      btnCancelScript.addEventListener('click', () => {
+        modalScript.classList.add('hidden');
+      });
+    }
+
+    const btnApplyScript = $('btnApplyScript');
+    const modalScriptText = $('modalScriptText');
+    const langSelect = $('langSelect');
+    if (btnApplyScript && modalScriptText && modalScript && langSelect) {
+      btnApplyScript.addEventListener('click', async () => {
+        const text = modalScriptText.value.trim();
+        if (!text) return;
+
+        btnApplyScript.disabled = true;
+        btnApplyScript.textContent = 'Syncing...';
+
+        try {
+          const res = await fetch('/api/sync_script', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: S.filename, script: text, lang: langSelect.value })
+          });
+          const data = await res.json();
+          if (data.captions) {
+            S.captions = normalizeCaptions(data.captions);
+            validateAndFixCaptions(S.captions);
+            pushHistoryState('Sync script');
+            renderCaptionsList();
+            renderTimeline();
+            renderCanvas();
+          }
+          modalScript.classList.add('hidden');
+          showToast('✍️ Script synced with audio!');
+        } catch (e) {
+          alert('Script sync error: ' + e.message);
+        } finally {
+          btnApplyScript.disabled = false;
+          btnApplyScript.textContent = 'Apply & Sync Script';
+        }
+      });
+    }
+
+    const btnExport = $('btnExport');
+    if (btnExport) {
+      btnExport.addEventListener('click', () => { updateQualityPillsUI(); startExport(); });
+    }
 
   function restoreEditorAfterExport() {
     try {
@@ -30190,7 +30335,7 @@ function initHeroLookUI() {
     init();
   }
 
-;})();
+})();
 
 // Global delegated click listener so quality buttons are 100% clickable anywhere
 document.addEventListener('click', function(e) {
