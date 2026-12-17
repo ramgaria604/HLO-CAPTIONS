@@ -191,6 +191,10 @@
         p.classList.toggle('active', isTarget);
         p.style.setProperty('display', isTarget ? (targetId === 'tabTemplates' ? 'flex' : 'block') : 'none', 'important');
       });
+      const edBody = document.getElementById('editorBody');
+      const drawer = document.getElementById('drawerPanel');
+      if (edBody) edBody.classList.add('drawer-open');
+      if (drawer) drawer.classList.remove('collapsed');
     });
   });
 

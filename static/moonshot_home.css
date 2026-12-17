@@ -454,12 +454,49 @@
   border-bottom: 2px solid var(--ms-accent) !important;
 }
 
-/* Fix Pricing & Lead Plus contrast on light cream background */
+/* Fix Pricing, Donation, Lead Plus & Terminal Card contrast */
 #viewUpload .pricing-section h2,
 #viewUpload .pricing-section .section-title,
+#viewUpload .pricing-section p,
+#viewUpload .donation-banner,
+#viewUpload .donation-banner *,
 #viewUpload .leadplus-section h2,
-#viewUpload .leadplus-section p {
+#viewUpload .leadplus-section p,
+#viewUpload .leadplus-section li,
+#viewUpload .leadplus-section span {
   color: #111827 !important;
+}
+
+#viewUpload .pricing-card .btn-pricing,
+#viewUpload .pricing-card button {
+  color: #ffffff !important;
+}
+
+#viewUpload .template-card[data-preset="terminal"] .preview-text,
+#viewUpload .template-card[data-id="terminal"] .preview-text {
+  color: #4fe07c !important;
+}
+
+@media (max-width: 860px) {
+  #viewUpload .ms-center-pill-nav {
+    display: flex;
+    overflow-x: auto;
+    max-width: 100%;
+    padding: 4px 6px;
+    gap: 2px;
+    scrollbar-width: none;
+  }
+  #viewUpload .ms-center-pill-nav::-webkit-scrollbar {
+    display: none;
+  }
+  #viewUpload .ms-nav-link {
+    padding: 5px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #viewUpload .ms-footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 #viewUpload .ms-ai-tag {
