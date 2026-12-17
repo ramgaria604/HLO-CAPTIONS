@@ -18367,15 +18367,18 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     if (chkWhiteBloom) {
       chkWhiteBloom.checked = (preset.whiteBloom !== false);
     }
+    const cardDubaiEffects = $('cardDubaiEffects');
     if (cardDubaiEffects) {
       const isDubai = (preset.id === 'dubai_luxury_stack' || preset.dubaiLuxuryStack);
       cardDubaiEffects.style.display = isDubai ? 'block' : 'none';
     }
+    const valHighlightColor = $('valHighlightColor');
     if (valHighlightColor && S.style.highlightColor) {
       valHighlightColor.textContent = S.style.highlightColor;
       valHighlightColor.style.background = S.style.highlightColor;
       valHighlightColor.style.color = '#000';
     }
+    const inputCustomHighlight = $('inputCustomHighlight');
     if (inputCustomHighlight && S.style.highlightColor) {
       inputCustomHighlight.value = S.style.highlightColor.startsWith('#') && S.style.highlightColor.length === 7 ? S.style.highlightColor : '#FFC72C';
     }
