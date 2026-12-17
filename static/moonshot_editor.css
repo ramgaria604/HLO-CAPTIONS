@@ -373,7 +373,7 @@ body:has(#viewEditor:not(.hidden)) #app {
 }
 
 /* 6. Desktop (>= 960px): Side-by-Side Workspace (Stage Left + 400px Drawer Right) */
-@media (min-width: 900px) {
+@media (min-width: 960px) {
   #viewEditor .editor-body {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) 400px !important;
@@ -468,10 +468,10 @@ body:has(#viewEditor:not(.hidden)) #app {
   }
 }
 
-@media (min-width: 900px) {
+@media (min-width: 960px) {
   #viewEditor .editor-body {
     grid-template-rows: minmax(0, 1fr) auto !important;
-    height: calc(100dvh - 52px) !important;
+    height: auto !important;
   }
   #viewEditor #timelineSection {
     grid-column: 1 !important;
