@@ -30450,36 +30450,6 @@ document.addEventListener('touchend', function(e) {
   });
   refreshHistoryButtons();
 
-  // Per-Word / Per-Line Emphasis Roles (Normal / Pop / Hero) & Behind Subject
-  const roleBtns = document.querySelectorAll('#wordRolePillGroup [data-role]');
-  roleBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const role = btn.getAttribute('data-role');
-      roleBtns.forEach((b) => b.classList.toggle('active', b === btn));
-      window.pushStudioHistory();
-      try {
-        if (typeof captions !== 'undefined' && typeof activeIdx === 'number' && captions[activeIdx]) {
-          captions[activeIdx].wordRole = role;
-          if (role === 'hero') captions[activeIdx].behindSubject = true;
-          if (typeof drawFrame === 'function') drawFrame();
-        }
-      } catch (_) {}
-    });
-  });
-
-  const btnBehind = document.getElementById('btnMiniBehindSubject');
-  if (btnBehind) {
-    btnBehind.addEventListener('click', () => {
-      const active = btnBehind.classList.toggle('active');
-      window.pushStudioHistory();
-      try {
-        if (typeof captions !== 'undefined' && typeof activeIdx === 'number' && captions[activeIdx]) {
-          captions[activeIdx].behindSubject = active;
-          if (typeof drawFrame === 'function') drawFrame();
-        }
-      } catch (_) {}
-    });
-  }
 })();
 
 

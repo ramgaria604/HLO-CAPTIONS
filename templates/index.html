@@ -541,12 +541,6 @@
               <button type="button" class="btn-mini-tool mini-quick-tool" id="btnMiniResetPos" title="Reset caption size and position" aria-label="Reset caption size and position">Reset</button>
               <button type="button" class="btn-mini-tool mini-quick-tool" id="btnMiniEditText" title="Edit caption words" aria-label="Edit caption words">Edit text</button>
               <button type="button" class="btn-mini-tool mini-quick-tool" id="btnMiniStyle" title="Change caption style" aria-label="Change caption style">Style</button>
-              <div class="word-role-pill-group" id="wordRolePillGroup" title="Word emphasis: normal, pop, or hero">
-                <button type="button" class="btn-edit-mode active" data-role="normal" id="btnRoleNormal">Normal</button>
-                <button type="button" class="btn-edit-mode" data-role="pop" id="btnRolePop">Pop</button>
-                <button type="button" class="btn-edit-mode" data-role="hero" id="btnRoleHero">Hero</button>
-              </div>
-              <button type="button" class="btn-mini-tool" id="btnMiniBehindSubject" title="Place behind subject" aria-label="Behind subject">Behind</button>
               <button type="button" class="btn-mini-tool" id="btnMiniToggleEmoji" title="Toggle Emojis On/Off" aria-label="Toggle Emojis">😃</button>
               <button type="button" class="btn-mini-tool btn-mini-done" id="btnMiniDone" title="Done" aria-label="Done editing">✕</button>
             </div>
@@ -1018,124 +1012,9 @@
           <div id="panelCustomize" class="ms-panel" data-ms-panel="customize" style="display:none;">
             <div class="control-card" id="msCustomizeCard" data-style-group="all text color">
               <div class="control-head" style="justify-content: space-between; align-items: center;">
-                <span class="control-title">Customize the template</span>
-                <div class="word-role-pill-group" id="msCustomizeTabs" role="tablist">
-                  <button type="button" class="btn-edit-mode active" data-ms-ctab="settings">Settings</button>
-                  <button type="button" class="btn-edit-mode" data-ms-ctab="words">Words</button>
-                  <button type="button" class="btn-edit-mode" data-ms-ctab="lines">Lines</button>
-                </div>
+                <span class="control-title">Caption controls</span>
               </div>
-              <div id="msCtabSettings" class="ms-ctab-pane" style="margin-top: 12px; display: grid; gap: 10px;">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12.5px; color:#d4d4d8;">Words per line</span>
-                  <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" class="btn-edit-mode" id="msWordsPerLineDec">-</button>
-                    <span id="msWordsPerLineVal" style="font-size:13px; font-weight:700; min-width:18px; text-align:center;">5</span>
-                    <button type="button" class="btn-edit-mode" id="msWordsPerLineInc">+</button>
-                  </div>
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12.5px; color:#d4d4d8;">Lines per caption</span>
-                  <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" class="btn-edit-mode" id="msLinesPerCapDec">-</button>
-                    <span id="msLinesPerCapVal" style="font-size:13px; font-weight:700; min-width:18px; text-align:center;">1</span>
-                    <button type="button" class="btn-edit-mode" id="msLinesPerCapInc">+</button>
-                  </div>
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12.5px; color:#d4d4d8;">Punctuation</span>
-                  <button type="button" class="btn-edit-mode active" id="msTogglePunctuation" data-on="true">On</button>
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12.5px; color:#d4d4d8;">Emojis</span>
-                  <button type="button" class="btn-edit-mode active" id="msToggleEmojis" data-on="true">On</button>
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12.5px; color:#d4d4d8;">Shadow</span>
-                  <div style="display:flex; align-items:center; gap:6px;">
-                    <input type="color" id="msShadowColor" value="#0F080A" title="Shadow color" style="width:26px;height:24px;border:none;background:transparent;cursor:pointer;">
-                    <button type="button" class="btn-edit-mode active" id="msToggleShadow" data-on="true">On</button>
-                  </div>
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12px; color:#a1a1aa;">Shadow opacity (<span id="msShadowOpacityVal">58</span>%)</span>
-                  <input type="range" id="msShadowOpacity" min="0" max="100" value="58" style="width:120px;">
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12px; color:#a1a1aa;">Shadow softness (<span id="msShadowSoftnessVal">8</span>px)</span>
-                  <input type="range" id="msShadowSoftness" min="0" max="30" value="8" style="width:120px;">
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12px; color:#a1a1aa;">Shadow distance (<span id="msShadowDistanceVal">2</span>px)</span>
-                  <input type="range" id="msShadowDistance" min="0" max="20" value="2" style="width:120px;">
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12px; color:#a1a1aa;">Transition duration (<span id="msTransitionDurVal">0.12</span>s)</span>
-                  <input type="range" id="msTransitionDur" min="0" max="0.5" step="0.02" value="0.12" style="width:120px;">
-                </div>
-              </div>
-              <div id="msCtabWords" class="ms-ctab-pane" style="margin-top: 12px; display:none;">
-                <div class="word-role-pill-group" id="msWordRoleTabs" style="margin-bottom: 10px;">
-                  <button type="button" class="btn-edit-mode active" data-ms-role="normal">Normal</button>
-                  <button type="button" class="btn-edit-mode" data-ms-role="pop">Pop</button>
-                  <button type="button" class="btn-edit-mode" data-ms-role="hero">Hero</button>
-                </div>
-                <div style="display:grid; gap:8px;">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12.5px; color:#d4d4d8;">Role color</span>
-                    <input type="color" id="msRoleColor" value="#E8FC06" style="width:32px;height:26px;border:none;background:transparent;cursor:pointer;">
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12.5px; color:#d4d4d8;">Font size (<span id="msRoleSizeVal">55</span>px)</span>
-                    <input type="range" id="msRoleSize" min="24" max="110" value="55" style="width:120px;">
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:12.5px; color:#d4d4d8;">Letter case</span>
-                    <select id="msRoleCase" class="lang-select" style="padding:4px 8px; font-size:12px;">
-                      <option value="sentence">Sentence case</option>
-                      <option value="title">Title Case</option>
-                      <option value="upper">UPPERCASE</option>
-                      <option value="lower">lowercase</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-              <div id="msCtabLines" class="ms-ctab-pane" style="margin-top: 12px; display:none;">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12.5px; color:#d4d4d8;">Line spacing (<span id="msLineSpacingVal">102</span>%)</span>
-                  <input type="range" id="msLineSpacing" min="80" max="160" value="102" style="width:120px;">
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12.5px; color:#d4d4d8;">Word spacing (<span id="msWordSpacingVal">15</span>px)</span>
-                  <input type="range" id="msWordSpacing" min="0" max="40" value="15" style="width:120px;">
-                </div>
-              </div>
-            </div>
-
-            <div class="control-card" id="msLineControlsCard" data-style-group="all text">
-              <div class="control-head" style="justify-content: space-between; align-items: center;">
-                <span class="control-title">Line controls</span>
-                <span style="font-size:11px; color:#a1a1aa;">Selected line</span>
-              </div>
-              <div style="display:grid; gap:10px; margin-top:10px;">
-                <input type="text" id="msLineEditInput" class="template-search-input" style="width:100%;" placeholder="Edit selected line text...">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12px; color:#d4d4d8;">Apply changes to</span>
-                  <select id="msApplyScope" class="lang-select" style="padding:4px 8px; font-size:12px;">
-                    <option value="this">This line</option>
-                    <option value="normal">All Normal words</option>
-                    <option value="all">All captions</option>
-                  </select>
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12px; color:#d4d4d8;">Line role</span>
-                  <div class="word-role-pill-group" id="msLineRolePills">
-                    <button type="button" class="btn-edit-mode active" data-line-role="normal">Normal</button>
-                    <button type="button" class="btn-edit-mode" data-line-role="pop">Pop</button>
-                    <button type="button" class="btn-edit-mode" data-line-role="hero">Hero</button>
-                  </div>
-                </div>
-              </div>
+              <p style="margin:10px 0 0; color:#a1a1aa; font-size:12px; line-height:1.5;">Select a generated caption on the video to edit its words, size, and position. Choose Line or All before adjusting. Use Style to change the caption design.</p>
             </div>
 
           </div>
@@ -1980,7 +1859,7 @@
     import { FilesetResolver, ImageSegmenter } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
     window.MediaPipeVision = { FilesetResolver, ImageSegmenter };
   </script>
-  <script src="/static/app.js?v=7.36.4"></script>
+  <script src="/static/app.js?v=7.36.5"></script>
   <script src="/static/moonshot_studio.js?v=1.0.6"></script>
 </body>
 </html>
