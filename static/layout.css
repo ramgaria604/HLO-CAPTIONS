@@ -20,7 +20,7 @@
 
   /* SHEET SNAP HEIGHTS (STEP 2) */
   --sheet-closed: 0dvh;
-  --sheet-half: clamp(260px, 50dvh, 520px);
+  --sheet-half: clamp(260px, 45dvh, 480px);
   --sheet-full: 100%;
   --sheet-h: var(--sheet-closed);
 }
@@ -264,6 +264,36 @@ html, body {
   }
   .editor-header .btn-export-label {
     font-size: 11px !important;
+  }
+}
+
+/* Mobile drawer panel: more compact height and card spacing */
+@media (max-width: 600px) {
+  .drawer-panel {
+    height: var(--sheet-h, var(--sheet-half)) !important;
+  }
+  .control-card {
+    padding: 12px 14px !important;
+    margin: 8px 0 !important;
+    border-radius: 12px !important;
+  }
+  .control-card label,
+  .control-card span,
+  .control-card p,
+  .control-card div {
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+  }
+  .tab-pane {
+    padding: 8px 12px 12px !important;
+  }
+  .drawer-header {
+    height: clamp(44px, 5dvh, 50px) !important;
+    min-height: 44px !important;
+    padding: 0 10px !important;
+  }
+  .drawer-title-row {
+    font-size: 14px !important;
   }
 }
 
