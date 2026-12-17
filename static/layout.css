@@ -20,7 +20,7 @@
 
   /* SHEET SNAP HEIGHTS (STEP 2) */
   --sheet-closed: 0dvh;
-  --sheet-half: clamp(220px, 35dvh, 400px);
+  --sheet-half: clamp(150px, 25dvh, 280px);
   --sheet-full: 100%;
   --sheet-h: var(--sheet-closed);
 }
@@ -275,17 +275,29 @@ html, body {
   }
   .drawer-content {
     overflow-y: auto !important;
-    max-height: none !important;
+    max-height: calc(var(--sheet-h, var(--sheet-half)) - 60px) !important;
   }
   .control-card {
     padding: 12px 14px !important;
     margin: 8px 0 !important;
     border-radius: 12px !important;
   }
-  .control-card label,
+  /* Mobile drawer text: clean wrapping */
   .control-card span,
   .control-card p,
   .control-card div {
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+  }
+  /* Short labels: one line, ellipsis if too long */
+  .control-card label,
+  .drawer-title-row {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
     font-size: 13px !important;
     line-height: 1.4 !important;
   }
