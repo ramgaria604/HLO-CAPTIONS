@@ -192,10 +192,16 @@
     });
     document.querySelectorAll('#drawerPanel .ms-panel').forEach((p) => {
       const isTarget = p.id === targetId;
+      p.hidden = !isTarget;
+      if (isTarget) p.removeAttribute('hidden');
       p.classList.toggle('hidden', !isTarget);
       p.classList.toggle('active', isTarget);
       p.style.setProperty('display', isTarget ? 'block' : 'none', 'important');
     });
+    const genSet = document.getElementById('settingsGeneral');
+    if (genSet) {
+      genSet.style.setProperty('display', key === 'settings' ? 'block' : 'none', 'important');
+    }
     const titleEl = document.getElementById('drawerTitle');
     if (titleEl) {
       const labels = {
