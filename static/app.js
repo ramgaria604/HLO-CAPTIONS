@@ -17672,14 +17672,11 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     // offsetTop is relative to #presetsGrid, while scrollBody is the outer
     // drawer scroller. Convert the target into scrollBody coordinates or the
     // category jump can land a section or two away (especially on mobile).
-    const bodyRect = scrollBody.getBoundingClientRect();
-    const targetRect = targetSec.getBoundingClientRect();
-    const targetTop = scrollBody.scrollTop + targetRect.top - bodyRect.top - toolbarH - 6;
-
-    scrollBody.scrollTo({
-      top: Math.max(0, targetTop),
-      behavior: 'auto'
-    });
+    // Let the browser find the actual scrollable ancestor. This drawer uses
+    // nested flex panels, so manually scrolling the wrapper can update the
+    // active pill without moving the preset list on mobile layouts.
+    targetSec.style.scrollMarginTop = `${toolbarH + 6}px`;
+    targetSec.scrollIntoView({ behavior: 'auto', block: 'start' });
 
     _programmaticScrollTimer = setTimeout(() => {
       _isProgrammaticPresetScroll = false;
