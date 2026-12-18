@@ -1704,6 +1704,13 @@ def get_model(size):
     return _MODELS[size]
 
 
+HINGLISH_WHISPER_PROMPT = (
+    "हिंदी मुख्य भाषा है और बीच-बीच में English शब्द हो सकते हैं। "
+    "हिंदी शब्द देवनागरी में लिखें और साफ़ English शब्द English में रखें। "
+    "हर सुनाई देने वाला शब्द ज्यों का त्यों लिखें; अनुवाद, सारांश या अनुमान न जोड़ें।"
+)
+
+
 def _has_vocal_energy(video_path, start, end, threshold_db=-33.0):
     """Checks 250Hz-3400Hz vocal band RMS so pure beats/silence are skipped."""
     try:
@@ -1768,7 +1775,8 @@ def transcribe_audio_gap(audio_path, gap_start, gap_end, lang_code="hi-IN", is_h
                         ("timestamp_granularities[]", "word"),
                         ("timestamp_granularities[]", "segment"),
                     ] + ([
-                        ("prompt", "Hinglish audio; Hindi-English words may be sung or rapped over music. Keep English in English and Hindi in Roman letters. Transcribe only audible words; do not invent unclear lyrics.")
+                        ("language", "hi"),
+                        ("prompt", HINGLISH_WHISPER_PROMPT),
                     ] if is_hinglish else [("language", (lang_code or "hi-IN").split("-")[0])]),
                     timeout=30,
                 )
@@ -1815,19 +1823,12 @@ def transcribe():
     is_hinglish = False
     if raw_lang in ("hinglish", "en-in", "hi-latn", "hi_en"):
         is_hinglish = True
-        recognition_lang = "en-IN"
+        recognition_lang = "hi-IN"
         target_label = "Hinglish"
-        # Code-switched speech is not reliably handled when Whisper is forced
-        # to Hindi. Leave language detection open and guide it with a Hinglish
-        # prompt; Hindi output is romanized below when needed.
-        whisper_lang = None
-        whisper_prompt = (
-            "Hinglish audio with Hindi and English code-switching. It may be spoken, "
-            "sung, or rapped over music. Transcribe only words that are audible; "
-            "preserve the original wording, keep English words in English, and write "
-            "Hindi words in Roman letters (for example, 'aaj hum restaurant ja rahe hain'). "
-            "Do not translate, summarize, complete lyrics from memory, or invent unclear words."
-        )
+        # The Hinglish script option uses Hindi ASR for Hindi word recognition,
+        # then romanizes Hindi below while retaining clearly spoken English.
+        whisper_lang = "hi"
+        whisper_prompt = HINGLISH_WHISPER_PROMPT
     elif raw_lang in ("hi", "hi-in", "hindi"):
         is_hinglish = False
         recognition_lang = "hi-IN"
@@ -1938,9 +1939,7 @@ def transcribe():
                         ("timestamp_granularities[]", "segment"),
                     ]
                     if is_hinglish:
-                        # Omitting the language parameter lets Whisper handle
-                        # Hindi-English code-switching instead of treating all
-                        # speech as Hindi.
+                        post_data.append(("language", "hi"))
                         post_data.append(("prompt", whisper_prompt))
                     elif whisper_lang:
                         post_data.append(("language", whisper_lang))
@@ -2190,9 +2189,7 @@ def transcribe():
                 audio_chunk = sr.AudioData(raw_bytes, framerate, 2)
 
                 txt = None
-                langs_to_try = [google_lang]
-                if is_hinglish and "hi-IN" not in langs_to_try:
-                    langs_to_try.append("hi-IN")
+                langs_to_try = ["hi-IN", "en-IN"] if is_hinglish else [google_lang]
 
                 for lang_candidate in langs_to_try:
                     try:

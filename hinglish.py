@@ -184,7 +184,10 @@ COMMON_WORDS = {
     'अमेजिंग': 'amazing', 'ऑसम': 'awesome', 'परफेक्ट': 'perfect', 'सिंपल': 'simple',
     'स्टेप': 'step', 'स्टेप्स': 'steps', 'प्रोसेस': 'process',
     'फ्री': 'free', 'पेड': 'paid', 'प्राइस': 'price', 'ऑफर': 'offer',
-    'पैसा': 'paisa', 'पैसे': 'paise', 'रुपये': 'rupaye', 'रुपया': 'rupaya', 'मनी': 'money'
+    'पैसा': 'paisa', 'पैसे': 'paise', 'रुपये': 'rupaye', 'रुपया': 'rupaya', 'मनी': 'money',
+    # Common proper nouns and words that lose a final schwa in mechanical transliteration
+    'अष्टावक्र': 'Ashtavakra', 'आश्चर्य': 'aashcharya', 'अहो': 'aho', 'जनक': 'Janak',
+    'नजरों': 'nazron', 'नज़रों': 'nazron', 'इज्जत': 'izzat', 'इज़्ज़त': 'izzat'
 }
 
 # Phonetic character tables
@@ -366,6 +369,9 @@ SPELLING_CORRECTIONS = {
     "fotage": "footage", "broll": "B-roll",
 
     # Common Hindi/Hinglish colloquial words
+    "ashtavakr": "Ashtavakra", "ashtawakr": "Ashtavakra",
+    "aashchary": "aashcharya", "ashchary": "aashcharya",
+    "najron": "nazron", "ijjat": "izzat",
     "dostoon": "dosto", "dostoo": "dosto", "dsto": "dosto",
     "bataao": "batao", "btao": "batao", "btana": "batana", "batana": "batana",
     "dekhana": "dekhna", "dkhna": "dekhna", "dekhe": "dekhein", "dekho": "dekho",
@@ -402,14 +408,20 @@ def standardize_spelling(word):
     """Clean and standardize phonetic and colloquial spelling variations."""
     if not word or not isinstance(word, str):
         return word
-    clean_key = re.sub(r"[^\w]", "", word.lower())
+    leading = re.match(r"^[^\w\u0900-\u097F]*", word).group(0)
+    trailing = re.search(r"[^\w\u0900-\u097F]*$", word).group(0)
+    end = len(word) - len(trailing) if trailing else len(word)
+    core = word[len(leading):end]
+    if not core:
+        return word
+    clean_key = re.sub(r"[^\w]", "", core.lower())
     if clean_key in SPELLING_CORRECTIONS:
         corrected = SPELLING_CORRECTIONS[clean_key]
         if word.isupper():
-            return corrected.upper()
-        if word[0].isupper():
-            return corrected.capitalize()
-        return corrected
+            corrected = corrected.upper()
+        elif core[0].isupper():
+            corrected = corrected.capitalize()
+        return leading + corrected + trailing
     return word
 
 
