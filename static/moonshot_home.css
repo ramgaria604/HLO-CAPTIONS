@@ -353,6 +353,10 @@
   outline: none;
 }
 
+#viewUpload #transcriptionProvider {
+  max-width: 220px;
+}
+
 #viewUpload .ms-composer-right {
   display: flex;
   align-items: center;

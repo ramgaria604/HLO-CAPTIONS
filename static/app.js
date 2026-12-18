@@ -293,6 +293,20 @@
   const btnGenerateCaptions = $('btnGenerateCaptions');
   const selectedMediaName = $('selectedMediaName');
   const langSelect = $('langSelect');
+  const transcriptionProviderSelect = $('transcriptionProvider');
+  if (transcriptionProviderSelect) {
+    fetch('/api/transcription/providers')
+      .then(response => response.ok ? response.json() : null)
+      .then(status => {
+        if (!status) return;
+        const elevenOption = transcriptionProviderSelect.querySelector('option[value="elevenlabs"]');
+        if (elevenOption && !status.elevenlabs_available) {
+          elevenOption.disabled = true;
+          elevenOption.textContent = 'ElevenLabs Scribe v3 (server key missing)';
+        }
+      })
+      .catch(() => {});
+  }
   const scriptInput = $('scriptInput');
 
   const uploadProgressBox = $('uploadProgressBox');
@@ -16215,6 +16229,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         filename: S.filename,
         language: lang,
         lang: lang,
+        transcription_provider: transcriptionProviderSelect?.value || 'groq',
         wordsPerCaption: Number(S.style?.wordsPerCaption) || 3,
         maxKeys: Number(S.style?.maxKeys) || 1,
       };
@@ -16277,7 +16292,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         vid.load();
       }
 
-      showToast('✨ Captions ready!');
+      showToast('✨ Captions ready · ' + (data.engine || 'Speech AI'));
       setTimeout(() => {
         showView('viewEditor');
         showPreviewQualityNoticeBanner();

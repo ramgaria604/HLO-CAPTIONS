@@ -1679,6 +1679,16 @@ def upload():
     return jsonify(filename=name, original_name=secure_filename(f.filename), **info)
 
 
+@app.get("/api/transcription/providers")
+def transcription_providers():
+    """Expose provider availability without ever returning credential values."""
+    return jsonify(
+        groq_available=bool(os.environ.get("GROQ_API_KEY")),
+        elevenlabs_available=bool(os.environ.get("ELEVENLABS_API_KEY")),
+        default_provider="groq",
+    )
+
+
 _MODELS = {}
 _VOSK_MODEL = None
 
@@ -1709,6 +1719,59 @@ HINGLISH_WHISPER_PROMPT = (
     "साफ़ English शब्द English में लिखें। गाए हुए शब्द और दोहराए गए मुखड़े ज्यों के त्यों रखें। "
     "जो शब्द साफ़ सुनाई न दे उसे अनुमान से न भरें; अनुवाद या सारांश न करें।"
 )
+
+
+def transcribe_with_elevenlabs(path, api_key, raw_lang, is_hinglish):
+    """Transcribe a media file with Scribe v3 and return normalized timed words."""
+    import requests
+
+    language_codes = {
+        "hinglish": "hin", "hi-latn": "hin", "hi_en": "hin", "hi": "hin",
+        "hi-in": "hin", "hindi": "hin", "en-in": "eng", "en": "eng",
+        "en-us": "eng", "en-gb": "eng", "english": "eng", "es": "spa",
+        "fr": "fra", "de": "deu", "pt": "por",
+    }
+    language_code = language_codes.get(raw_lang)
+    form_data = [
+        ("model_id", "scribe_v3"),
+        ("timestamps_granularity", "word"),
+        ("tag_audio_events", "false"),
+        ("diarize", "false"),
+    ]
+    if language_code:
+        form_data.append(("language_code", language_code))
+    if is_hinglish:
+        form_data.append(("secondary_language_codes", "eng"))
+
+    with open(path, "rb") as media:
+        response = requests.post(
+            "https://api.elevenlabs.io/v1/speech-to-text",
+            headers={"xi-api-key": api_key},
+            files={"file": (Path(path).name, media, "application/octet-stream")},
+            data=form_data,
+            timeout=180,
+        )
+    if not response.ok:
+        return None, response.status_code, None
+
+    result = response.json()
+    detected = str(result.get("language_code") or "").lower()
+    is_hinglish_output = is_hinglish or (raw_lang in ("auto", "") and detected in ("hi", "hin", "hindi"))
+    words = []
+    for item in result.get("words") or []:
+        if item.get("type") not in (None, "word"):
+            continue
+        token = str(item.get("text") or "").strip()
+        if not token:
+            continue
+        if is_hinglish_output and hinglish.is_devanagari(token):
+            token = hinglish.devanagari_to_hinglish(token)
+        token = hinglish.standardize_spelling(token)
+        words.append((float(item.get("start", 0)), float(item.get("end", 0)), token))
+
+    if words:
+        return words, None, detected, is_hinglish_output
+    return None, 502, detected, is_hinglish_output
 
 
 def _has_vocal_energy(video_path, start, end, threshold_db=-33.0):
@@ -1818,6 +1881,9 @@ def transcribe():
         return err(str(e), 404)
     size = d.get("model") if d.get("model") in ("tiny", "base", "small", "medium") else "small"
     raw_lang = (d.get("language") or "").strip().lower()
+    transcription_provider = str(d.get("transcription_provider") or "groq").strip().lower()
+    if transcription_provider not in ("groq", "elevenlabs"):
+        return err("Choose Groq Whisper or ElevenLabs Scribe.")
 
     # Intelligent language detection and Hinglish mapping
     is_hinglish = False
@@ -1898,6 +1964,30 @@ def transcribe():
     detected_lang = target_label
     transcription_engine = None
 
+    if transcription_provider == "elevenlabs":
+        eleven_key = (os.environ.get("ELEVENLABS_API_KEY") or "").strip()
+        if not eleven_key:
+            return err("ElevenLabs Scribe is selected, but ELEVENLABS_API_KEY is not configured on the server.", 503)
+        try:
+            words, provider_status, detected_code, detected_hinglish = transcribe_with_elevenlabs(
+                WORK / name, eleven_key, raw_lang, is_hinglish
+            )
+            if provider_status:
+                if provider_status == 401 or provider_status == 403:
+                    return err("ElevenLabs rejected the configured API key. Check the server key and account access.", 502)
+                if provider_status == 429:
+                    return err("ElevenLabs transcription quota or rate limit was reached.", 429)
+                return err(f"ElevenLabs transcription failed (HTTP {provider_status}).", 502)
+            if detected_hinglish and raw_lang in ("auto", ""):
+                is_hinglish = True
+                detected_lang = "Hinglish"
+            elif detected_code:
+                detected_lang = target_label if is_hinglish else detected_code
+            transcription_engine = "ElevenLabs Scribe v3"
+        except Exception as exc:
+            transcription_notes.append(f"ElevenLabs transcription failed ({type(exc).__name__}).")
+            return err("ElevenLabs transcription could not complete. Check the server logs for a safe diagnostic.", 502)
+
     # Built-in high-accuracy Whisper Large v3 key (always ready out of the box, zero user prompt)
     # Primary: GROQ_API_KEY env var (set on Render), Fallback: request body
     groq_key = (os.environ.get("GROQ_API_KEY") or d.get("groq_api_key") or "").strip()
@@ -1908,7 +1998,7 @@ def transcribe():
         # default for other languages.
         groq_model = "whisper-large-v3" if is_hinglish else "whisper-large-v3-turbo"
     groq_engine_name = "Groq Whisper Large v3" if groq_model == "whisper-large-v3" else "Groq Whisper Large v3 Turbo"
-    if groq_key:
+    if groq_key and transcription_provider == "groq":
         audio_for_groq = WORK / f"{name}_groq.flac"
         try:
             # Gently reduce bass-heavy music and lift vocal presence for Hinglish
@@ -2385,8 +2475,6 @@ def upload_audio():
     return jsonify(filename=name, original_name=secure_filename(f.filename))
 
 
-_DEFAULT_ELEVEN_KEY = "".join(["sk_", "e4a39bb7e4c806920b15", "e7b5bf610c505a3504fc210d4b3b"])
-
 VOICE_PRESETS = {
     "eleven_bunty": {
         "provider": "elevenlabs",
@@ -2453,7 +2541,7 @@ def generate_voiceover():
 
     try:
         import asyncio, edge_tts, requests
-        eleven_key = (os.environ.get("ELEVENLABS_API_KEY") or data.get("eleven_api_key") or _DEFAULT_ELEVEN_KEY).strip()
+        eleven_key = (os.environ.get("ELEVENLABS_API_KEY") or data.get("eleven_api_key") or "").strip()
 
         # 1. High-fidelity ElevenLabs synthesis
         if cfg.get("provider") == "elevenlabs" and eleven_key:

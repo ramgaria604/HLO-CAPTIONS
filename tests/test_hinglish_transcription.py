@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 import hinglish
 import app
@@ -10,6 +12,34 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         self.assertIn("गाने के lyrics", prompt)
         self.assertIn("दोहराए गए मुखड़े", prompt)
         self.assertIn("अनुमान से न भरें", prompt)
+
+    @patch("requests.post")
+    def test_elevenlabs_scribe_hinglish_keeps_word_timing_and_ignores_events(self, post):
+        response = Mock()
+        response.ok = True
+        response.json.return_value = {
+            "language_code": "hin",
+            "words": [
+                {"type": "word", "text": "नमस्ते", "start": 0.1, "end": 0.5},
+                {"type": "word", "text": "world", "start": 0.5, "end": 0.8},
+                {"type": "audio_event", "text": "music", "start": 0.8, "end": 1.0},
+            ],
+        }
+        post.return_value = response
+        words, status, language, is_hinglish = app.transcribe_with_elevenlabs(
+            Path(__file__), "test-key-not-a-secret", "hinglish", True
+        )
+
+        self.assertIsNone(status)
+        self.assertEqual(language, "hin")
+        self.assertTrue(is_hinglish)
+        self.assertEqual(words, [(0.1, 0.5, "namaste"), (0.5, 0.8, "world")])
+        call = post.call_args
+        self.assertEqual(call.args[0], "https://api.elevenlabs.io/v1/speech-to-text")
+        self.assertEqual(call.kwargs["headers"], {"xi-api-key": "test-key-not-a-secret"})
+        self.assertIn(("model_id", "scribe_v3"), call.kwargs["data"])
+        self.assertIn(("language_code", "hin"), call.kwargs["data"])
+        self.assertIn(("secondary_language_codes", "eng"), call.kwargs["data"])
 
     def test_corrects_observed_proper_noun_and_romanized_errors(self):
         self.assertEqual(hinglish.standardize_spelling("ashtavakr"), "Ashtavakra")
