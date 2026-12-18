@@ -15061,7 +15061,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     card.setAttribute('data-id', preset.id);
 
     const kRole = preset.key || preset.roles?.accent || preset.accent || {};
-    const color = preset.highlightColor || kRole.color || '#38BDF8';
+    const rawColor = preset.highlightColor || kRole.color || '#38BDF8';
+    const color = ['#000000', '#0A0D14'].includes(rawColor.toUpperCase()) ? (kRole.glow || '#38BDF8') : rawColor;
     const font = kRole.font || 'Poppins';
     const isItalic = kRole.italic ? 'italic' : 'normal';
     const weight = kRole.bold !== false ? '900' : '700';
@@ -17894,7 +17895,9 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     ctx.strokeRect(0.5, 0.5, 159, 119);
 
     const kRole = preset.key || preset.roles?.accent || preset.accent || {};
-    const color = preset.highlightColor || kRole.color || '#38BDF8';
+    const rawColor = preset.highlightColor || kRole.color || '#38BDF8';
+    const color = ['#000000', '#0A0D14'].includes(rawColor.toUpperCase()) ? (kRole.glow || '#38BDF8') : rawColor;
+    card.style.setProperty('--preset-accent', color);
     const font = kRole.font || 'Poppins';
     const isItalic = Boolean(kRole.italic);
     const weight = kRole.bold !== false ? '900' : '700';
@@ -18024,7 +18027,9 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     card.style.boxSizing = 'border-box';
 
     const kRole = preset.key || preset.roles?.accent || preset.accent || {};
-    const color = preset.highlightColor || kRole.color || '#38BDF8';
+    const rawColor = preset.highlightColor || kRole.color || '#38BDF8';
+    const color = ['#000000', '#0A0D14'].includes(rawColor.toUpperCase()) ? (kRole.glow || '#38BDF8') : rawColor;
+    card.style.setProperty('--preset-accent', color);
     const font = kRole.font || 'Poppins';
     const isItalic = kRole.italic ? 'italic' : 'normal';
     const weight = kRole.bold !== false ? '900' : '700';

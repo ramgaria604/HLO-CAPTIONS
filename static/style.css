@@ -11610,3 +11610,57 @@ button {
   .front-preset-card:hover .front-card-big,
   .front-preset-card:focus-visible .front-card-big { animation: none !important; }
 }
+
+/* Premium template picker: carry each preset's own accent through selection and labels. */
+.front-preset-card:hover {
+  border-color: var(--preset-accent, #38BDF8) !important;
+  box-shadow: 0 8px 24px rgba(56, 189, 248, .18), 0 0 14px rgba(168, 85, 247, .14) !important;
+}
+.front-preset-card.active,
+.front-preset-card[aria-pressed="true"] {
+  border-color: var(--preset-accent, #38BDF8) !important;
+  box-shadow: 0 0 0 1px var(--preset-accent, #38BDF8), 0 0 22px rgba(56, 189, 248, .22) !important;
+}
+.front-card-name-row {
+  min-height: 42px;
+  box-sizing: border-box;
+}
+.front-card-name {
+  display: -webkit-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.front-card-check {
+  flex: 0 0 auto;
+  color: var(--preset-accent, #38BDF8);
+}
+#viewEditor .preset-card.active {
+  border-color: var(--preset-accent, #38BDF8) !important;
+  background: linear-gradient(145deg, rgba(35, 38, 61, .95), rgba(56, 189, 248, .07)) !important;
+  box-shadow: 0 0 20px rgba(56, 189, 248, .20), 0 0 36px rgba(168, 85, 247, .16) !important;
+}
+#viewEditor .preset-card.active::before {
+  background: linear-gradient(90deg, var(--preset-accent, #38BDF8), #a855f7, var(--preset-accent, #38BDF8)) !important;
+}
+#viewEditor .preset-card-name-row {
+  height: auto !important;
+  min-height: 42px !important;
+  padding: 5px 8px !important;
+}
+#viewEditor .preset-name {
+  display: -webkit-box !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal !important;
+  overflow: hidden !important;
+  overflow-wrap: anywhere;
+  line-height: 1.15 !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

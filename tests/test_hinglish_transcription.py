@@ -29,7 +29,11 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
 
         app_js = (Path(app.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
         self.assertGreaterEqual(app_js.count("preset.roles?.accent || preset.accent || {}"), 3)
+        self.assertGreaterEqual(app_js.count("card.style.setProperty('--preset-accent', color);"), 2)
         self.assertNotIn("Yellow Box Pop", app_js)
+        css = (Path(app.__file__).parent / "static" / "style.css").read_text(encoding="utf-8")
+        self.assertIn("var(--preset-accent, #38BDF8)", css)
+        self.assertIn("-webkit-line-clamp: 2", css)
 
     def test_elevenlabs_key_accepts_lowercase_render_variable_without_exposing_it(self):
         with patch.dict("os.environ", {"elevenlabs_api_key": "test-key-not-a-secret"}, clear=True):
