@@ -404,9 +404,9 @@ body:has(#viewEditor:not(.hidden)) #app {
   #viewEditor .editor-body.drawer-open #drawerPanel:not(.collapsed) {
     display: flex !important;
     flex-direction: column !important;
-    flex: 0 0 var(--sheet-half) !important;
-    height: var(--sheet-half) !important;
-    max-height: var(--sheet-half) !important;
+    flex: 0 0 var(--sheet-h, var(--sheet-half)) !important;
+    height: var(--sheet-h, var(--sheet-half)) !important;
+    max-height: var(--sheet-h, var(--sheet-half)) !important;
     position: static !important;
     border-top: 1px solid var(--ms-border) !important;
     z-index: var(--z-sheet) !important;
