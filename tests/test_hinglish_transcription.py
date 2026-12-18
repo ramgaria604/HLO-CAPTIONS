@@ -7,6 +7,14 @@ import app
 
 
 class HinglishTranscriptionNormalizationTests(unittest.TestCase):
+    def test_elevenlabs_key_accepts_lowercase_render_variable_without_exposing_it(self):
+        with patch.dict("os.environ", {"elevenlabs_api_key": "test-key-not-a-secret"}, clear=True):
+            self.assertEqual(app.elevenlabs_api_key(), "test-key-not-a-secret")
+            with app.app.test_client() as client:
+                response = client.get("/api/transcription/providers")
+            self.assertTrue(response.get_json()["elevenlabs_available"])
+            self.assertNotIn(b"test-key-not-a-secret", response.data)
+
     def test_whisper_prompt_covers_sung_hinglish_lyrics_without_guessing(self):
         prompt = app.HINGLISH_WHISPER_PROMPT
         self.assertIn("गाने के lyrics", prompt)

@@ -1684,13 +1684,18 @@ def transcription_providers():
     """Expose provider availability without ever returning credential values."""
     return jsonify(
         groq_available=bool(os.environ.get("GROQ_API_KEY")),
-        elevenlabs_available=bool(os.environ.get("ELEVENLABS_API_KEY")),
+        elevenlabs_available=bool(elevenlabs_api_key()),
         default_provider="groq",
     )
 
 
 _MODELS = {}
 _VOSK_MODEL = None
+
+
+def elevenlabs_api_key():
+    """Read the ElevenLabs key from either common Render variable spelling."""
+    return (os.environ.get("ELEVENLABS_API_KEY") or os.environ.get("elevenlabs_api_key") or "").strip()
 
 
 def get_vosk_model(lang="en-us"):
@@ -1965,7 +1970,7 @@ def transcribe():
     transcription_engine = None
 
     if transcription_provider == "elevenlabs":
-        eleven_key = (os.environ.get("ELEVENLABS_API_KEY") or "").strip()
+        eleven_key = elevenlabs_api_key()
         if not eleven_key:
             return err("ElevenLabs Scribe is selected, but ELEVENLABS_API_KEY is not configured on the server.", 503)
         try:
@@ -2541,7 +2546,7 @@ def generate_voiceover():
 
     try:
         import asyncio, edge_tts, requests
-        eleven_key = (os.environ.get("ELEVENLABS_API_KEY") or data.get("eleven_api_key") or "").strip()
+        eleven_key = elevenlabs_api_key() or (data.get("eleven_api_key") or "").strip()
 
         # 1. High-fidelity ElevenLabs synthesis
         if cfg.get("provider") == "elevenlabs" and eleven_key:
