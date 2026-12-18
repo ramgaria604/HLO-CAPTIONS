@@ -1754,6 +1754,20 @@ def load_presets():
         "movie_trailer", "ms_lime_drop", "ms_comic_burst", "ms_serif_super",
         "ms_heatwave", "ms_ultraviolet", "ms_paper_cut", "ms_social_3d",
         "old_money", "tabahi_hinglish", "ca_acid_slide", "black_ink",
+        # Prune styles that are hard to read, overly niche, or only palette
+        # variations of stronger templates. Existing saved projects still
+        # carry their original style data and remain renderable.
+        "orange_pop", "side_by_side_depth", "sufi_divine_depth",
+        "ca_tall_bevel", "ca_sunburst", "spatial_sandwich_syne",
+        "ms_eight_bit", "neon_tube", "graffiti", "vapor_wave",
+        "fire_gradient", "terminal_type", "difference_invert",
+        "glass_frost", "comic_pow", "tpl_broll_wealth",
+        "ms_magenta_rise", "ms_sketch_track",
+        # Second pass: remove close variants to keep a smaller, intentional
+        # catalog with one clear look per design family.
+        "ca_lime_depth", "estate_stack", "editorial_zine_dynamic",
+        "holo_aura_pill", "molten_brush_italic", "gold_luxury",
+        "ms_ruby_rise", "ms_candy_pop", "acid_lesson",
     }
     return [preset for preset in out if preset.get("id") not in redundant_preset_ids]
 

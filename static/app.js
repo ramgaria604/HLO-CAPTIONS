@@ -15281,7 +15281,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Invalidate stale caches so old deleted duplicates never persist
-    const CURRENT_PRESET_VER = 'v7.35.0';
+    const CURRENT_PRESET_VER = 'v7.36.0';
     try {
       if (localStorage.getItem('cs_preset_version') !== CURRENT_PRESET_VER) {
         localStorage.removeItem('cs_presets_cache');
@@ -17669,16 +17669,21 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     const toolbar = document.querySelector('.templates-toolbar');
     const toolbarH = toolbar ? toolbar.offsetHeight : 44;
-    const targetTop = targetSec.offsetTop - toolbarH - 6;
+    // offsetTop is relative to #presetsGrid, while scrollBody is the outer
+    // drawer scroller. Convert the target into scrollBody coordinates or the
+    // category jump can land a section or two away (especially on mobile).
+    const bodyRect = scrollBody.getBoundingClientRect();
+    const targetRect = targetSec.getBoundingClientRect();
+    const targetTop = scrollBody.scrollTop + targetRect.top - bodyRect.top - toolbarH - 6;
 
     scrollBody.scrollTo({
       top: Math.max(0, targetTop),
-      behavior: 'smooth'
+      behavior: 'instant'
     });
 
     _programmaticScrollTimer = setTimeout(() => {
       _isProgrammaticPresetScroll = false;
-    }, 700);
+    }, 300);
   }
 
   function renderPresetsTab(targetCat, searchQuery) {
