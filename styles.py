@@ -1732,9 +1732,9 @@ def load_presets():
     for _item in more_moonshot_presets:
         out.insert(6, _item)
 
-    # Keep the picker focused: these presets share the same basic stack/pop
-    # treatment and differ mainly by palette. Retain one representative per family.
-    duplicate_color_variant_ids = {
+    # Keep the picker focused on distinct caption treatments. Older saved
+    # projects can still render these IDs; they are omitted from new selections.
+    redundant_preset_ids = {
         "spatial_yellow",  # same Montserrat yellow stack as hormozi_bold
         "red_editorial",   # same Poppins stack as sunset_wave
         "liquid_glass",    # same Poppins stack as sunset_wave
@@ -1743,8 +1743,19 @@ def load_presets():
         "ms_amber_cross",  # same Moonshot line/pop treatment as ms_footage_blend
         "ms_footage_blend",# palette variant of the Moonshot line/pop family
         "ca_sprayline",    # same behind-person stack/pop treatment as ca_lime_depth
+        "ca_purple_stack", "ca_red_gatekeep", "ca_monument", "ca_crimson",
+        "electric_blue_blend", "retro_sunset", "emerald_gold", "rose_gold",
+        "pastel_dream", "box_pop",
+        "crazy_sunset_stack", "electric_kinetic_stack", "prism_glass_depth",
+        "aurora_spatial_depth", "celestial_monolith", "editorial_depth_stack",
+        "adaptive_estate_flex", "real_estate_depth_split",
+        "eclipse_behind", "ms_red_editorial",
+        "aura_glow", "neon_circuit", "newsroom_lower", "retro_vhs",
+        "movie_trailer", "ms_lime_drop", "ms_comic_burst", "ms_serif_super",
+        "ms_heatwave", "ms_ultraviolet", "ms_paper_cut", "ms_social_3d",
+        "old_money", "tabahi_hinglish", "ca_acid_slide", "black_ink",
     }
-    return [preset for preset in out if preset.get("id") not in duplicate_color_variant_ids]
+    return [preset for preset in out if preset.get("id") not in redundant_preset_ids]
 
 
 PRESETS = load_presets()
