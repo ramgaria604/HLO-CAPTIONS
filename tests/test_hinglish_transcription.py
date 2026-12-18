@@ -1,9 +1,16 @@
 import unittest
 
 import hinglish
+import app
 
 
 class HinglishTranscriptionNormalizationTests(unittest.TestCase):
+    def test_whisper_prompt_covers_sung_hinglish_lyrics_without_guessing(self):
+        prompt = app.HINGLISH_WHISPER_PROMPT
+        self.assertIn("गाने के lyrics", prompt)
+        self.assertIn("दोहराए गए मुखड़े", prompt)
+        self.assertIn("अनुमान से न भरें", prompt)
+
     def test_corrects_observed_proper_noun_and_romanized_errors(self):
         self.assertEqual(hinglish.standardize_spelling("ashtavakr"), "Ashtavakra")
         self.assertEqual(hinglish.standardize_spelling("aashchary"), "aashcharya")
