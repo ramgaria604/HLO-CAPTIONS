@@ -192,7 +192,7 @@
     });
     // Only switch top-level drawer panels. Some older markup used .ms-panel
     // on the control card inside a panel, which hid its controls on every tab.
-    document.querySelectorAll('#drawerPanel > .ms-panel').forEach((p) => {
+    document.querySelectorAll('#drawerContent > .ms-panel').forEach((p) => {
       const isTarget = p.id === targetId;
       p.hidden = !isTarget;
       if (isTarget) p.removeAttribute('hidden');

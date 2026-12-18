@@ -30692,7 +30692,7 @@ document.addEventListener('touchend', function(e) {
   // All panel selectors that can be shown/hidden
   const ALL_PANEL_SELECTORS = [
     '.tab-pane',
-    '#drawerPanel > .ms-panel',
+    '#drawerContent > .ms-panel',
   ];
 
   function hideAllPanels() {
