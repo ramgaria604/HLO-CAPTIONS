@@ -957,7 +957,7 @@
     "wordsPerCaption": 3,
     "keyWords": 1,
     "gap": 0.045,
-    "category": "editorial",
+    "category": "minimal",
     "badge": "WARM EDITORIAL",
     "previewWord": "SLOW MADE",
     "highlightColor": "#D6A35D",
@@ -1007,7 +1007,6 @@
     "category": "duo",
     "badge": "WORD SYNC",
     "previewWord": "FEEL THE BEAT",
-    "pill": "rgba(16, 12, 25, 0.92)",
     "highlightColor": "#FF4D8D",
     "highlight": {
       "mode": "box",
@@ -1059,7 +1058,6 @@
     "category": "minimal",
     "badge": "CLEAN & CLEAR",
     "previewWord": "SAY IT CLEAR",
-    "pill": "rgba(8, 12, 20, 0.78)",
     "highlightColor": "#2DD4BF",
     "highlight": {
       "mode": "box",
