@@ -439,7 +439,7 @@ def load_presets():
                 raw_colors = fill.get("colors")
                 if not raw_colors:
                     if fill.get("type") == "holo":
-                        colors = ["#FF5EDF", "#FFE45E", "#5EFFB1", "#5EC8FF", "#B65EFF"]
+                        colors = ["#FF5EDF", "#5EFFD2", "#5EFFB1", "#5EC8FF", "#B65EFF"]
                     else:
                         colors = [accent.get("color") or "#FFFFFF"]
                 else:
@@ -819,7 +819,7 @@ def load_presets():
         "behindPerson": True,
         "depthAccent": True,
         "sideBySideDepth": True,
-        "highlightColor": "#FFE600",
+        "highlightColor": "#35D6FF",
         "textColor": "#FFFFFF",
         "baseColor": "#FFFFFF",
         "fontFamily": "Montserrat",
@@ -829,11 +829,11 @@ def load_presets():
         "hollowRight": True,
         "previewWord": "BACHELORS DEGREE",
         "badge": "⚡ SIDE-BY-SIDE",
-        "badgeTextColor": "#FFE600",
+        "badgeTextColor": "#35D6FF",
         "roles": {
             "accent": {
                 "font": "Montserrat",
-                "color": "#FFE600",
+                "color": "#35D6FF",
                 "layer": "behind",
                 "bold": True,
                 "weight": 900,
@@ -853,7 +853,7 @@ def load_presets():
         "key": {
             "font": "Montserrat",
             "size": 0.13,
-            "color": "#FFE600",
+            "color": "#35D6FF",
             "bold": True,
             "weight": 900,
             "italic": False,
@@ -1732,16 +1732,16 @@ def load_presets():
     for _item in more_moonshot_presets:
         out.insert(6, _item)
 
-    # Curated picker: keep one strong example of each useful design family.
-    # Older saved projects still carry their full style data and remain renderable.
+    # Curated picker: expose only distinct, signature designs with a clear visual
+    # identity. Warm yellow/gold variants and near-duplicate basic styles stay out
+    # of the picker; existing projects still carry their saved style data.
     curated_order = [
-        "kinetic_collage", "obsidian_gold_couture",
-        "acid_volt_ticker", "prism_tile_kinetic", "white_pill_karaoke",
-        "sky_kinetic_duo", "word_rise_cascade", "dubai_luxury_stack",
-        "sunset_wave", "rainbow_3d", "ms_deep_glow",
-        "kold_cinematic", "mono_echo", "slow_mornings",
-        "hormozi_bold", "espresso_analog_film",
-        "saffron_editorial", "lyrical_pulse", "studio_clean",
+        "chrome_liquid_mercury", "editorial_zine_dynamic", "torn_zine_cutout",
+        "holo_aura_pill", "word_rise_cascade", "prism_tile_kinetic",
+        "prism_glass_depth", "celestial_monolith", "adaptive_estate_flex",
+        "aurora_spatial_depth", "editorial_depth_stack", "spatial_sandwich_syne",
+        "real_estate_depth_split", "sky_kinetic_duo", "kold_cinematic",
+        "sufi_divine_depth", "side_by_side_depth",
     ]
     by_id = {preset.get("id"): preset for preset in out}
     curated = [by_id[preset_id] for preset_id in curated_order if preset_id in by_id]

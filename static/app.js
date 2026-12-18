@@ -15052,6 +15052,28 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   // ==========================================================================
   // LOAD PRESETS FROM SERVER + MERGE LOCAL CS_PRESETS (DUO PACK)
   // ==========================================================================
+  function getPresetCardAccent(preset, role) {
+    const signatureAccents = {
+      editorial_zine_dynamic: '#F0785B',
+      holo_aura_pill: '#A5F3FC',
+      sufi_divine_depth: '#D8CCFF'
+    };
+    if (signatureAccents[preset && preset.id]) return signatureAccents[preset.id];
+    const candidates = [preset && preset.highlightColor, role && role.color,
+      preset && preset.roles && preset.roles.accent && preset.roles.accent.color,
+      preset && preset.accent && preset.accent.color];
+    for (const candidate of candidates) {
+      if (typeof candidate !== 'string' || !candidate.startsWith('#')) continue;
+      const hex = candidate.slice(1);
+      if (!/^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) continue;
+      const full = hex.length === 3 ? hex.split('').map(ch => ch + ch).join('') : hex;
+      const channels = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
+      const linear = channels.map(v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+      if (linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722 >= 0.18) return candidate;
+    }
+    return '#67D8F2';
+  }
+
     function createFrontShowcaseCard(preset) {
     const card = document.createElement('button');
     card.type = 'button';
@@ -15061,8 +15083,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     card.setAttribute('data-id', preset.id);
 
     const kRole = preset.key || preset.roles?.accent || preset.accent || {};
-    const rawColor = preset.highlightColor || kRole.color || '#38BDF8';
-    const color = ['#000000', '#0A0D14'].includes(rawColor.toUpperCase()) ? (kRole.glow || '#38BDF8') : rawColor;
+    const color = getPresetCardAccent(preset, kRole);
     const font = kRole.font || 'Poppins';
     const isItalic = kRole.italic ? 'italic' : 'normal';
     const weight = kRole.bold !== false ? '900' : '700';
@@ -15116,7 +15137,22 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     tagSpan.textContent = tag;
     art.appendChild(tagSpan);
 
-    if (_renderLuxurySpecialCardArt(art, preset)) {
+    if (preset.id === 'side_by_side_depth' || preset.layout === 'side_by_side') {
+      const split = document.createElement('div');
+      split.style.cssText = `display:flex;align-items:center;justify-content:center;gap:5px;z-index:1;font-family:'${font}',sans-serif;font-size:15px;font-weight:900;letter-spacing:-0.5px;`;
+      const solid = document.createElement('span');
+      solid.textContent = 'BACH';
+      solid.style.cssText = `padding:3px 5px;border-radius:3px;background:${color};color:#07131A;box-shadow:0 0 14px ${color}55;`;
+      const outline = document.createElement('span');
+      outline.textContent = 'DEGREE';
+      outline.style.cssText = `color:#F7FBFF;-webkit-text-stroke:1px ${color};text-shadow:0 2px 10px rgba(0,0,0,.8);`;
+      split.append(solid, outline);
+      const sub = document.createElement('span');
+      sub.className = 'front-card-small';
+      sub.textContent = 'DEPTH SPLIT / SUBJECT CUTOUT';
+      sub.style.cssText = 'font:600 7px "Space Mono",monospace;letter-spacing:.12em;margin-top:5px;color:#C8D7E4;';
+      art.append(split, sub);
+    } else if (_renderLuxurySpecialCardArt(art, preset)) {
       // Rendered bespoke Luxury Special-Font card art
     } else if (preset.id === 'white_pill_karaoke' || preset.layout === 'white_pill') {
       const pillBox = document.createElement('div');
@@ -15333,7 +15369,50 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Refresh the curated catalog while preserving user-created presets.
-    const CURRENT_PRESET_VER = 'v7.38.0';
+    const CURRENT_PRESET_VER = 'v7.39.0';
+    const excludedBuiltInPresetIds = new Set([
+      'yellow_box', 'box_pop', 'golden_hour', 'gold_luxury', 'monument',
+      'spatial_yellow', 'magenta_estate', 'electric_kinetic_stack',
+      'dubai_luxury_stack', 'sunset_wave', 'hormozi_bold',
+      'espresso_analog_film', 'saffron_editorial', 'velvet_spotlight_line',
+      'obsidian_gold_couture', 'couture_signature', 'molten_brush_italic',
+      'directors_cut_oval', 'tpl_broll_wealth', 'ca_sunburst', 'ca_lime_depth',
+      'ms_lime_drop', 'ca_acid_slide', 'acid_volt_ticker', 'kinetic_collage',
+      'old_money'
+    ]);
+    const hasYellowGoldColor = (preset) => {
+      const colors = [];
+      const scan = (value) => {
+        if (typeof value === 'string') {
+          const hexes = value.match(/#[0-9a-f]{3}(?:[0-9a-f]{3})?\b/gi) || [];
+          hexes.forEach(raw => {
+            const hex = raw.slice(1);
+            const full = hex.length === 3 ? hex.split('').map(ch => ch + ch).join('') : hex;
+            colors.push([0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16)));
+          });
+          const rgb = /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/gi;
+          let match;
+          while ((match = rgb.exec(value))) colors.push([Number(match[1]), Number(match[2]), Number(match[3])]);
+        } else if (Array.isArray(value)) {
+          value.forEach(scan);
+        } else if (value && typeof value === 'object') {
+          Object.values(value).forEach(scan);
+        }
+      };
+      scan(preset);
+      return colors.some(([r, g, b]) => {
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), delta = max - min;
+        if (max < 90 || max === 0 || delta / max < 0.42) return false;
+        let hue = 0;
+        if (max === r) hue = 60 * (((g - b) / delta) % 6);
+        else if (max === g) hue = 60 * ((b - r) / delta + 2);
+        else hue = 60 * ((r - g) / delta + 4);
+        if (hue < 0) hue += 360;
+        return hue >= 30 && hue <= 72;
+      });
+    };
+    const filterRemovedBuiltIns = (items) => (Array.isArray(items) ? items : [])
+      .filter(preset => !excludedBuiltInPresetIds.has(preset && preset.id) && !hasYellowGoldColor(preset));
     try {
       if (localStorage.getItem('cs_preset_version') !== CURRENT_PRESET_VER) {
         localStorage.removeItem('cs_presets_cache');
@@ -15581,6 +15660,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         { id: 'neon_cyan', name: 'Electric Cyan Glow', category: 'neon', highlightColor: '#00F0FF', key: { font: 'Poppins', color: '#00F0FF', bold: true, glow: '#00F0FF' }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
         { id: 'special_03', name: 'Real Estate Clr', category: 'real-estate', highlightColor: '#2EE6A6', key: { font: 'Poppins', color: '#2EE6A6', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 }
       ];
+      S.presets = filterRemovedBuiltIns(S.presets);
       renderFrontShowcasePresets('all');
       setupFrontCategoryPills();
       const initial = S.presets[0];
@@ -15592,7 +15672,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     try {
       const cached = JSON.parse(localStorage.getItem('cs_presets_cache') || 'null');
       if (Array.isArray(cached) && cached.length > 0) {
-        S.presets = cached;
+        S.presets = filterRemovedBuiltIns(cached);
         renderFrontShowcasePresets('all');
         setupFrontCategoryPills();
         const initial = S.presets.find(p => p.isDuo) || S.presets[0];
@@ -15606,7 +15686,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       const res = await fetch('/api/presets');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
-      const serverPresets = data.presets || [];
+      const serverPresets = filterRemovedBuiltIns(data.presets || []);
       if (serverPresets.length > 0) {
         S.presets = serverPresets;
         try { localStorage.setItem('cs_presets_cache', JSON.stringify(serverPresets)); } catch (_) {}
@@ -15625,6 +15705,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           });
         }
       } catch(e) {}
+
+      S.presets = filterRemovedBuiltIns(S.presets);
 
       // Register Special Real Estate Video Template preset
       const hasRealEstatePreset = S.presets.some(p => p.videoTemplate === 'specialRealEstate' || p.id === 'special_real_estate');
@@ -17895,8 +17977,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     ctx.strokeRect(0.5, 0.5, 159, 119);
 
     const kRole = preset.key || preset.roles?.accent || preset.accent || {};
-    const rawColor = preset.highlightColor || kRole.color || '#38BDF8';
-    const color = ['#000000', '#0A0D14'].includes(rawColor.toUpperCase()) ? (kRole.glow || '#38BDF8') : rawColor;
+    const color = getPresetCardAccent(preset, kRole);
     card.style.setProperty('--preset-accent', color);
     const font = kRole.font || 'Poppins';
     const isItalic = Boolean(kRole.italic);
@@ -18027,8 +18108,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     card.style.boxSizing = 'border-box';
 
     const kRole = preset.key || preset.roles?.accent || preset.accent || {};
-    const rawColor = preset.highlightColor || kRole.color || '#38BDF8';
-    const color = ['#000000', '#0A0D14'].includes(rawColor.toUpperCase()) ? (kRole.glow || '#38BDF8') : rawColor;
+    const color = getPresetCardAccent(preset, kRole);
     card.style.setProperty('--preset-accent', color);
     const font = kRole.font || 'Poppins';
     const isItalic = kRole.italic ? 'italic' : 'normal';

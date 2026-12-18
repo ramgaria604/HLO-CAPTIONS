@@ -11569,6 +11569,96 @@ button {
   background: radial-gradient(ellipse at 50% 100%, rgba(0, 110, 255, .32), transparent 58%), linear-gradient(145deg, #101d30, #080b12) !important;
 }
 
+/* Premium picker identities: each signature renderer gets its own art direction. */
+#viewEditor .preset-card-art[data-preset-id="chrome_liquid_mercury"],
+.front-card-art[data-preset-id="chrome_liquid_mercury"] {
+  background: radial-gradient(ellipse at 50% 80%, rgba(148, 208, 255, .34), transparent 48%), linear-gradient(145deg, #1b2b3d, #080c12) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="editorial_zine_dynamic"],
+.front-card-art[data-preset-id="editorial_zine_dynamic"] {
+  background: linear-gradient(135deg, #40221f 0 18%, transparent 18% 82%, #ad4635 82%), linear-gradient(145deg, #26221e, #121211) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="torn_zine_cutout"],
+.front-card-art[data-preset-id="torn_zine_cutout"] {
+  background: linear-gradient(135deg, #41342c, #171714 72%) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="holo_aura_pill"],
+.front-card-art[data-preset-id="holo_aura_pill"] {
+  background: radial-gradient(ellipse at 25% 75%, rgba(255, 69, 180, .28), transparent 42%), radial-gradient(ellipse at 75% 28%, rgba(62, 205, 255, .28), transparent 46%), linear-gradient(145deg, #21182d, #0a0b13) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="prism_tile_kinetic"],
+.front-card-art[data-preset-id="prism_tile_kinetic"] {
+  background: linear-gradient(45deg, transparent 47%, rgba(168, 85, 247, .20) 48% 50%, transparent 51%), linear-gradient(-45deg, transparent 47%, rgba(56, 189, 248, .18) 48% 50%, transparent 51%), linear-gradient(145deg, #1b1530, #090a12) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="prism_glass_depth"],
+.front-card-art[data-preset-id="prism_glass_depth"] {
+  background: radial-gradient(ellipse at 50% 22%, rgba(153, 205, 255, .32), transparent 48%), linear-gradient(145deg, #142437, #090d15) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="celestial_monolith"],
+.front-card-art[data-preset-id="celestial_monolith"] {
+  background: radial-gradient(ellipse at 50% 100%, rgba(205, 224, 255, .25), transparent 50%), linear-gradient(145deg, #182333, #080b12) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="adaptive_estate_flex"],
+.front-card-art[data-preset-id="adaptive_estate_flex"] {
+  background: radial-gradient(ellipse at 20% 75%, rgba(224, 0, 255, .28), transparent 42%), radial-gradient(ellipse at 85% 20%, rgba(36, 204, 255, .22), transparent 40%), linear-gradient(145deg, #261529, #0d0b13) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="aurora_spatial_depth"],
+.front-card-art[data-preset-id="aurora_spatial_depth"] {
+  background: radial-gradient(ellipse at 18% 100%, rgba(61, 229, 210, .26), transparent 48%), radial-gradient(ellipse at 85% 20%, rgba(164, 127, 255, .28), transparent 46%), linear-gradient(145deg, #14202b, #080b12) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="editorial_depth_stack"],
+.front-card-art[data-preset-id="editorial_depth_stack"] {
+  background: linear-gradient(90deg, transparent 8%, rgba(68, 208, 139, .18) 8.5%, transparent 9%), radial-gradient(ellipse at 55% 100%, rgba(40, 180, 117, .24), transparent 55%), linear-gradient(145deg, #13231f, #080c0b) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="spatial_sandwich_syne"],
+.front-card-art[data-preset-id="spatial_sandwich_syne"] {
+  background: radial-gradient(ellipse at 50% 88%, rgba(41, 121, 255, .35), transparent 52%), linear-gradient(145deg, #101d34, #080b12) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="real_estate_depth_split"],
+.front-card-art[data-preset-id="real_estate_depth_split"] {
+  background: linear-gradient(110deg, rgba(220, 43, 39, .24), transparent 48%), linear-gradient(250deg, rgba(44, 105, 214, .22), transparent 45%), linear-gradient(145deg, #201a1b, #090a0e) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="sky_kinetic_duo"],
+.front-card-art[data-preset-id="sky_kinetic_duo"] {
+  background: radial-gradient(ellipse at 50% 78%, rgba(56, 189, 248, .32), transparent 48%), linear-gradient(145deg, #102638, #080d15) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="rainbow_3d"],
+.front-card-art[data-preset-id="rainbow_3d"] {
+  background: radial-gradient(ellipse at 22% 80%, rgba(255, 61, 145, .24), transparent 40%), radial-gradient(ellipse at 78% 18%, rgba(55, 202, 255, .26), transparent 42%), linear-gradient(145deg, #21142a, #0a0b13) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="ms_deep_glow"],
+.front-card-art[data-preset-id="ms_deep_glow"] {
+  background: radial-gradient(ellipse at 50% 55%, rgba(147, 74, 255, .34), transparent 48%), linear-gradient(145deg, #1c1732, #090a12) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="kold_cinematic"],
+.front-card-art[data-preset-id="kold_cinematic"] {
+  background: linear-gradient(0deg, rgba(0,0,0,.7) 0 17%, transparent 17% 83%, rgba(0,0,0,.7) 83%), linear-gradient(145deg, #34363a, #101114) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="lyrical_pulse"],
+.front-card-art[data-preset-id="lyrical_pulse"] {
+  background: radial-gradient(ellipse at 50% 75%, rgba(255, 77, 141, .30), transparent 48%), linear-gradient(145deg, #2a1727, #0d0a12) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="special_real_estate"],
+.front-card-art[data-preset-id="special_real_estate"] {
+  background: radial-gradient(ellipse at 50% 90%, rgba(34, 201, 151, .25), transparent 50%), linear-gradient(145deg, #142722, #080d0c) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="chrono_vault_hud"],
+.front-card-art[data-preset-id="chrono_vault_hud"] {
+  background: repeating-linear-gradient(0deg, transparent 0 15px, rgba(56, 189, 248, .08) 15px 16px), repeating-linear-gradient(90deg, transparent 0 18px, rgba(56, 189, 248, .08) 18px 19px), linear-gradient(145deg, #102234, #080c14) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="atelier_zine_studio"],
+.front-card-art[data-preset-id="atelier_zine_studio"] {
+  background: linear-gradient(135deg, rgba(232, 93, 63, .26) 0 20%, transparent 20% 80%, rgba(232, 93, 63, .18) 80%), linear-gradient(145deg, #332420, #11100f) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="sufi_divine_depth"],
+.front-card-art[data-preset-id="sufi_divine_depth"] {
+  background: radial-gradient(ellipse at 76% 22%, rgba(154, 122, 255, .28), transparent 34%), radial-gradient(ellipse at 22% 100%, rgba(52, 211, 202, .20), transparent 48%), linear-gradient(145deg, #211a32, #0b0b14) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="side_by_side_depth"],
+.front-card-art[data-preset-id="side_by_side_depth"] {
+  background: linear-gradient(90deg, rgba(27, 111, 164, .20), transparent 48%, rgba(47, 213, 255, .15)), linear-gradient(145deg, #102332, #080d14) !important;
+}
+
 @keyframes preset-caption-pop { from { transform: scale(.84); opacity: .45; } to { transform: scale(1); opacity: 1; } }
 @keyframes preset-caption-bounce { 0% { transform: scale(.78); } 62% { transform: scale(1.12); } 82% { transform: scale(.97); } 100% { transform: scale(1); } }
 @keyframes preset-caption-flip { 0% { transform: scaleX(.06); opacity: .45; } 100% { transform: scaleX(1); opacity: 1; } }
