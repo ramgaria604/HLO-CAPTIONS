@@ -149,6 +149,13 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
             "Ashtavakra, aashcharya, izzat",
         )
 
+    def test_all_hinglish_fallbacks_get_the_same_romanization_and_spelling_cleanup(self):
+        words = [(0.0, 0.4, "नमस्ते"), (0.4, 0.8, "ashtavakr"), (0.8, 1.0, " ")]
+        self.assertEqual(
+            app.normalize_hinglish_words(words),
+            [(0.0, 0.4, "namaste"), (0.4, 0.8, "Ashtavakra")],
+        )
+
     def test_spelling_correction_preserves_punctuation_and_case(self):
         self.assertEqual(hinglish.standardize_spelling("Ashtavakr,"), "Ashtavakra,")
         self.assertEqual(hinglish.standardize_spelling("NAJRON!"), "NAZRON!")

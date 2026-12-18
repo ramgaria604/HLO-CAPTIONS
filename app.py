@@ -1782,6 +1782,19 @@ def transcribe_with_elevenlabs(path, api_key, raw_lang, is_hinglish):
     return [], None, detected, is_hinglish_output
 
 
+def normalize_hinglish_words(words):
+    """Apply the same romanization and spelling cleanup to every ASR fallback."""
+    normalized = []
+    for start, end, text in words:
+        token = str(text or "").strip()
+        if not token:
+            continue
+        if hinglish.is_devanagari(token):
+            token = hinglish.devanagari_to_hinglish(token)
+        normalized.append((start, end, hinglish.standardize_spelling(token)))
+    return normalized
+
+
 def _has_vocal_energy(video_path, start, end, threshold_db=-33.0):
     """Checks 250Hz-3400Hz vocal band RMS so pure beats/silence are skipped."""
     try:
@@ -1968,7 +1981,6 @@ def transcribe():
     keys = int(d.get("maxKeys") if d.get("maxKeys") is not None else 1)
 
     words = []
-    transcription_notes = []
     detected_lang = target_label
     transcription_engine = None
 
@@ -1999,7 +2011,7 @@ def transcribe():
                 detected_lang = target_label if is_hinglish else detected_code
             transcription_engine = "ElevenLabs Scribe v3"
         except Exception as exc:
-            transcription_notes.append(f"ElevenLabs transcription failed ({type(exc).__name__}).")
+            app.logger.warning("ElevenLabs transcription failed (%s)", type(exc).__name__)
             return err("ElevenLabs transcription could not complete. Check the server logs for a safe diagnostic.", 502)
 
     # Built-in high-accuracy Whisper Large v3 key (always ready out of the box, zero user prompt)
@@ -2171,7 +2183,7 @@ def transcribe():
                     if words:
                         transcription_engine = groq_engine_name
         except Exception as groq_err:
-            transcription_notes.append(f"{groq_engine_name} note: {groq_err}")
+            app.logger.warning("%s failed (%s)", groq_engine_name, type(groq_err).__name__)
         finally:
             if audio_for_groq.exists():
                 try:
@@ -2233,7 +2245,7 @@ def transcribe():
             if words:
                 transcription_engine = "Whisper"
         except Exception as exc:
-            transcription_notes.append(f"Local Whisper failed ({type(exc).__name__}).")
+            app.logger.warning("Local Whisper failed (%s)", type(exc).__name__)
 
     # 2. High-Accuracy Hinglish & Multi-Language Voiceover Speech Engine
     if not words and module_ok("speech_recognition"):
@@ -2348,7 +2360,7 @@ def transcribe():
         except Exception as exc:
             if 'wav_path' in locals() and wav_path.exists():
                 wav_path.unlink(missing_ok=True)
-            transcription_notes.append(f"Speech engine note: {type(exc).__name__}.")
+            app.logger.warning("Google Speech Recognition failed (%s)", type(exc).__name__)
 
     # 3. Fallback: Offline Vosk Local Speech Engine
     if not words and module_ok("vosk"):
@@ -2385,7 +2397,7 @@ def transcribe():
                 if words:
                     transcription_engine = "Vosk Offline AI"
         except Exception as exc:
-            transcription_notes.append(f"Offline AI note: {type(exc).__name__}.")
+            app.logger.warning("Vosk transcription failed (%s)", type(exc).__name__)
 
     if not words:
         return err(
@@ -2393,6 +2405,9 @@ def transcribe():
             "try another transcription provider, or enter a script to sync captions.",
             422,
         )
+
+    if is_hinglish:
+        words = normalize_hinglish_words(words)
 
     caps = stylelib.build_captions(words, per=max(1, min(8, per)), max_keys=max(0, min(3, keys)))
     timing_quality = "estimated" if transcription_engine == "Google Voice AI" else "word"
