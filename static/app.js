@@ -17678,7 +17678,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     scrollBody.scrollTo({
       top: Math.max(0, targetTop),
-      behavior: 'instant'
+      behavior: 'auto'
     });
 
     _programmaticScrollTimer = setTimeout(() => {
