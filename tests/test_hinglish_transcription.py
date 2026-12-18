@@ -1,4 +1,6 @@
 import unittest
+import os
+import tempfile
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -7,13 +9,15 @@ import app
 
 
 class HinglishTranscriptionNormalizationTests(unittest.TestCase):
-    def test_preset_picker_is_curated_and_includes_three_distinct_new_styles(self):
+    def test_preset_picker_matches_the_current_curated_catalog(self):
         presets = app.stylelib.load_presets()
         ids = [preset["id"] for preset in presets]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), 19)
-        self.assertTrue({"saffron_editorial", "lyrical_pulse", "studio_clean"}.issubset(ids))
+        self.assertEqual(len(ids), 17)
+        self.assertIn("chrome_liquid_mercury", ids)
+        self.assertIn("side_by_side_depth", ids)
         self.assertNotIn("cobalt_archive", ids)
+        self.assertNotIn("saffron_editorial", ids)
 
     def test_preset_cards_use_each_templates_accent_instead_of_shared_yellow_fallback(self):
         presets = app.stylelib.load_presets()
@@ -42,6 +46,46 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
                 response = client.get("/api/transcription/providers")
             self.assertTrue(response.get_json()["elevenlabs_available"])
             self.assertNotIn(b"test-key-not-a-secret", response.data)
+
+    @patch("app.transcribe_with_elevenlabs")
+    def test_transcribe_route_uses_server_key_and_reports_elevenlabs_engine(self, transcribe):
+        transcribe.return_value = (
+            [(0.1, 0.4, "namaste"), (0.4, 0.8, "world")], None, "hin", True
+        )
+        fd, media_name = tempfile.mkstemp(suffix=".mp4", dir=app.WORK)
+        os.close(fd)
+        media_path = Path(media_name)
+        try:
+            with patch.dict(os.environ, {"elevenlabs_api_key": "server-test-key"}, clear=True):
+                with app.app.test_client() as client:
+                    response = client.post("/api/transcribe", json={
+                        "filename": media_path.name,
+                        "language": "hinglish",
+                        "transcription_provider": "elevenlabs",
+                    })
+        finally:
+            media_path.unlink(missing_ok=True)
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(response.get_json()["engine"], "ElevenLabs Scribe v3")
+        self.assertEqual(response.get_json()["language"], "Hinglish")
+        self.assertEqual(transcribe.call_args.args[1], "server-test-key")
+
+    def test_transcribe_route_rejects_elevenlabs_when_server_key_is_missing(self):
+        fd, media_name = tempfile.mkstemp(suffix=".mp4", dir=app.WORK)
+        os.close(fd)
+        media_path = Path(media_name)
+        try:
+            with patch.dict(os.environ, {}, clear=True):
+                with app.app.test_client() as client:
+                    response = client.post("/api/transcribe", json={
+                        "filename": media_path.name,
+                        "language": "hinglish",
+                        "transcription_provider": "elevenlabs",
+                    })
+        finally:
+            media_path.unlink(missing_ok=True)
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("not configured", response.get_json()["error"])
 
     def test_whisper_prompt_covers_sung_hinglish_lyrics_without_guessing(self):
         prompt = app.HINGLISH_WHISPER_PROMPT

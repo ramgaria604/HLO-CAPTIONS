@@ -2379,25 +2379,11 @@ def transcribe():
             transcription_notes.append(f"Offline AI note: {type(exc).__name__}.")
 
     if not words:
-        dur = 5.0
-        try:
-            dur = float(probe(WORK / name).get("duration") or 5.0)
-        except Exception:
-            pass
-        seg_dur = min(3.0, dur)
-        caps = [{
-            "id": "cap_1",
-            "start": 0.0,
-            "end": seg_dur,
-            "text": "Add your captions here",
-            "words": [
-                {"word": "Add", "start": 0.0, "end": round(seg_dur * 0.25, 2)},
-                {"word": "your", "start": round(seg_dur * 0.25, 2), "end": round(seg_dur * 0.5, 2)},
-                {"word": "captions", "start": round(seg_dur * 0.5, 2), "end": round(seg_dur * 0.75, 2)},
-                {"word": "here", "start": round(seg_dur * 0.75, 2), "end": round(seg_dur, 2)}
-            ]
-        }]
-        return jsonify(captions=caps, words=[[0.0, seg_dur, "Add your captions here"]], language=detected_lang or "en", engine="fallback", timing_quality="manual")
+        return err(
+            "No speech was recognized. Check that the video has audible speech, "
+            "try another transcription provider, or enter a script to sync captions.",
+            422,
+        )
 
     caps = stylelib.build_captions(words, per=max(1, min(8, per)), max_keys=max(0, min(3, keys)))
     timing_quality = "estimated" if transcription_engine == "Google Voice AI" else "word"
