@@ -1739,6 +1739,10 @@ def load_presets():
         "red_editorial",   # same Poppins stack as sunset_wave
         "liquid_glass",    # same Poppins stack as sunset_wave
         "desi_bold",       # same Poppins stack as sunset_wave
+        "mint_bounce",     # same compact Poppins stack/pop treatment as sunset_wave
+        "ms_amber_cross",  # same Moonshot line/pop treatment as ms_footage_blend
+        "ms_footage_blend",# palette variant of the Moonshot line/pop family
+        "ca_sprayline",    # same behind-person stack/pop treatment as ca_lime_depth
     }
     return [preset for preset in out if preset.get("id") not in duplicate_color_variant_ids]
 
