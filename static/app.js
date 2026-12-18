@@ -706,7 +706,7 @@ function getFaceSafeVerticalRatio(st, H, defaultRatio = 0.65, numLines = 1) {
 }
 
 function drawDualNeonPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBehind, showAll) {
-  const kRole = st.key || {}, fRole = st.filler || {};
+  const kRole = st.key || st.roles?.accent || st.accent || {}, fRole = st.filler || {};
   const kSize = Math.max(24, Math.round(base * (kRole.size || 0.165)));
   const fSize = Math.max(18, Math.round(base * (fRole.size || 0.115)));
   const leading = st.leading || 0.88;
@@ -1102,7 +1102,7 @@ function canvasRolePaint(ctx, role, fallback, extent, box) {
 function drawStandardCanvasPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBehind, showAll) {
   const ctx = isBehind && ctxBehind ? ctxBehind : ctxFore;
   if (!words || !words.length) return;
-  const kRole = st.key || {}, fRole = st.filler || {};
+  const kRole = st.key || st.roles?.accent || st.accent || {}, fRole = st.filler || {};
   const cY = H * (st.position || 0.72);
 
   // 1. Line splitting: 1-3 words stay on 1 single punchy line; 4+ words split cleanly in half
@@ -1125,7 +1125,7 @@ function drawStandardCanvasPass(ctxFore, ctxBehind, words, t, st, W, H, base, is
 
   // 3. Preserve each preset's authentic colors, highlights & gradients
   let smallColor = ov.customBase || st.baseColor || fRole.color || st.color || '#FFFFFF';
-  let bigColor = ov.customHighlight || st.highlightColor || (st.highlight && st.highlight.color) || kRole.color || '#FFE600';
+  let bigColor = ov.customHighlight || st.highlightColor || (st.highlight && st.highlight.color) || kRole.color || st.accent?.color || '#FFE600';
   let glowColor = st.glowColor || kRole.glow || st.glow || bigColor;
 
   // 4. Measure words per line & calculate safe auto-fit scale
@@ -1268,7 +1268,7 @@ function drawStandardCanvasPass(ctxFore, ctxBehind, words, t, st, W, H, base, is
           const boxW = (wo.unscaledWidth || (wo.width / (wo.wScale || 1.0))) + padX * 2;
           const boxH = fs * 1.20;
           ctx.save();
-          ctx.fillStyle = ov.customHighlight || st.highlightColor || (st.highlight && st.highlight.color) || (st.key && st.key.color) || st.pill || '#FFE600';
+          ctx.fillStyle = ov.customHighlight || st.highlightColor || (st.highlight && st.highlight.color) || (st.key && st.key.color) || st.accent?.color || st.pill || '#FFE600';
           ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
           ctx.shadowBlur = 8;
           ctx.beginPath();
@@ -4024,7 +4024,7 @@ function renderUnifiedHeroWord(drawCtx, heroWord, capIndex, heroBox, st, W, H, t
     colors = clrData.palette;
     colorIndex = clrData.colorIndex;
   } else {
-    const kRole = st.roles?.accent || st.key || {};
+    const kRole = st.roles?.accent || st.accent || st.key || {};
     let gradA = '#FFE600';
     let gradB = '#FF8A00';
     if (kRole.fill && kRole.fill.colors && kRole.fill.colors.length >= 2) {
@@ -4040,7 +4040,7 @@ function renderUnifiedHeroWord(drawCtx, heroWord, capIndex, heroBox, st, W, H, t
         gradB = match[0];
       }
     } else {
-      const baseCol = st.highlightColor || kRole.color || '#FFE600';
+      const baseCol = st.highlightColor || kRole.color || st.accent?.color || '#FFE600';
       gradA = baseCol;
       gradB = baseCol;
     }
@@ -11824,7 +11824,7 @@ function drawSideBySideDepthPass(ctxFore, ctxBehind, cap, words, t, st, W, H, is
     posDeltaY, customHighlight, pickFontFam
   } = rt;
 
-  const highlightCol = customHighlight || st.highlightColor || '#FFE600';
+  const highlightCol = customHighlight || st.highlightColor || st.accent?.color || '#FFE600';
   const baseCol = st.baseColor || '#FFFFFF';
   const fontFam = pickFontFam(st.key?.font ? `"${st.key.font}", "Montserrat", "Poppins", sans-serif` : '"Montserrat", "Poppins", sans-serif');
 
@@ -15060,8 +15060,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     card.setAttribute('aria-label', `Choose ${preset.name}`);
     card.setAttribute('data-id', preset.id);
 
-    const kRole = preset.key || preset.roles?.accent || {};
-    const color = preset.highlightColor || kRole.color || '#FFE600';
+    const kRole = preset.key || preset.roles?.accent || preset.accent || {};
+    const color = preset.highlightColor || kRole.color || '#38BDF8';
     const font = kRole.font || 'Poppins';
     const isItalic = kRole.italic ? 'italic' : 'normal';
     const weight = kRole.bold !== false ? '900' : '700';
@@ -15279,7 +15279,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     const selectedName = $('frontSelectedName') || $('duoSelectedName');
     if (selectedName) {
-      const activeName = (S.style && S.style.name) || (filtered[0] && filtered[0].name) || 'Yellow Box Pop';
+      const activeName = (S.style && S.style.name) || (filtered[0] && filtered[0].name) || 'Studio Clean';
       selectedName.textContent = activeName.replace(/^Duo\s*[·-]\s*/i, '');
     }
 
@@ -15332,7 +15332,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Refresh the curated catalog while preserving user-created presets.
-    const CURRENT_PRESET_VER = 'v7.37.0';
+    const CURRENT_PRESET_VER = 'v7.38.0';
     try {
       if (localStorage.getItem('cs_preset_version') !== CURRENT_PRESET_VER) {
         localStorage.removeItem('cs_presets_cache');
@@ -15576,8 +15576,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
             }
           }
         },
-        { id: 'yellow_box', name: 'Yellow Box Pop', category: 'box', highlightColor: '#FFE600', key: { font: 'Poppins', color: '#FFE600', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0, pill: '#FFE600' },
-        { id: 'box_pop', name: 'Box Pop Classic', category: 'box', highlightColor: '#FFE600', key: { font: 'Poppins', color: '#FFE600', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
         { id: 'duo_sunset', name: 'Duo Sunset Pop', isDuo: true, category: 'duo', highlightColor: '#FF6B00', key: { font: 'Poppins', color: '#FF6B00', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
         { id: 'neon_cyan', name: 'Electric Cyan Glow', category: 'neon', highlightColor: '#00F0FF', key: { font: 'Poppins', color: '#00F0FF', bold: true, glow: '#00F0FF' }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
         { id: 'special_03', name: 'Real Estate Clr', category: 'real-estate', highlightColor: '#2EE6A6', key: { font: 'Poppins', color: '#2EE6A6', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 }
@@ -15636,7 +15634,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           category: 'real-estate',
           videoTemplate: 'specialRealEstate',
           behindPerson: false,
-          highlightColor: '#fde047',
+          highlightColor: '#22C997',
           fontFamily: 'Montserrat',
           fontScale: 1.0,
           position: 0.50
@@ -15703,8 +15701,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       if (!S.presets || S.presets.length === 0) {
         // Fallback core presets if network failed on first load
         S.presets = [
-          { id: 'yellow_box', name: 'Yellow Box Pop', category: 'box', highlightColor: '#FFE600', key: { font: 'Poppins', color: '#FFE600', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0, pill: '#FFE600' },
-          { id: 'box_pop', name: 'Box Pop Classic', category: 'box', highlightColor: '#FFE600', key: { font: 'Poppins', color: '#FFE600', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
           { id: 'duo_sunset', name: 'Duo Sunset Pop', isDuo: true, category: 'duo', highlightColor: '#FF6B00', key: { font: 'Poppins', color: '#FF6B00', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
           { id: 'neon_cyan', name: 'Electric Cyan Glow', category: 'neon', highlightColor: '#00F0FF', key: { font: 'Poppins', color: '#00F0FF', bold: true, glow: '#00F0FF' }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
           { id: 'special_03', name: 'Real Estate Clr', category: 'real-estate', highlightColor: '#2EE6A6', key: { font: 'Poppins', color: '#2EE6A6', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 }
@@ -17897,8 +17893,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     ctx.lineWidth = 1;
     ctx.strokeRect(0.5, 0.5, 159, 119);
 
-    const kRole = preset.key || preset.roles?.accent || {};
-    const color = preset.highlightColor || kRole.color || '#FFE600';
+    const kRole = preset.key || preset.roles?.accent || preset.accent || {};
+    const color = preset.highlightColor || kRole.color || '#38BDF8';
     const font = kRole.font || 'Poppins';
     const isItalic = Boolean(kRole.italic);
     const weight = kRole.bold !== false ? '900' : '700';
@@ -18027,8 +18023,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     card.style.overflow = 'hidden';
     card.style.boxSizing = 'border-box';
 
-    const kRole = preset.key || preset.roles?.accent || {};
-    const color = preset.highlightColor || kRole.color || '#FFE600';
+    const kRole = preset.key || preset.roles?.accent || preset.accent || {};
+    const color = preset.highlightColor || kRole.color || '#38BDF8';
     const font = kRole.font || 'Poppins';
     const isItalic = kRole.italic ? 'italic' : 'normal';
     const weight = kRole.bold !== false ? '900' : '700';
@@ -18385,7 +18381,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     const clonedRoles = preset.roles ? JSON.parse(JSON.stringify(preset.roles)) : undefined;
     const defaultPos = Number.isFinite(Number(preset.position)) ? Number(preset.position) : 0.75;
     const defaultFont = preset.roles?.accent?.font || preset.key?.font || preset.fontFamily || 'Poppins';
-    const defaultHi = preset.highlightColor || preset.roles?.accent?.color || preset.key?.color || '#FFE600';
+    const defaultHi = preset.highlightColor || preset.roles?.accent?.color || preset.accent?.color || preset.key?.color || '#38BDF8';
     const defaultBase = preset.baseColor || preset.roles?.base?.color || '#FFFFFF';
     S.style = Object.assign({}, preset, {
       roles: clonedRoles || preset.roles,

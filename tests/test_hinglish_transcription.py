@@ -15,6 +15,22 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         self.assertTrue({"saffron_editorial", "lyrical_pulse", "studio_clean"}.issubset(ids))
         self.assertNotIn("cobalt_archive", ids)
 
+    def test_preset_cards_use_each_templates_accent_instead_of_shared_yellow_fallback(self):
+        presets = app.stylelib.load_presets()
+        for preset in presets:
+            accent = preset.get("accent") or {}
+            roles = preset.get("roles") or {}
+            accent_role = roles.get("accent") or {}
+            key = preset.get("key") or {}
+            self.assertTrue(
+                preset.get("highlightColor") or accent.get("color") or accent_role.get("color") or key.get("color"),
+                f"{preset['id']} has no template accent for its preview",
+            )
+
+        app_js = (Path(app.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertGreaterEqual(app_js.count("preset.roles?.accent || preset.accent || {}"), 3)
+        self.assertNotIn("Yellow Box Pop", app_js)
+
     def test_elevenlabs_key_accepts_lowercase_render_variable_without_exposing_it(self):
         with patch.dict("os.environ", {"elevenlabs_api_key": "test-key-not-a-secret"}, clear=True):
             self.assertEqual(app.elevenlabs_api_key(), "test-key-not-a-secret")
