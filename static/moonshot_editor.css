@@ -544,10 +544,17 @@ body:has(#viewEditor:not(.hidden)) #app {
 
 @media (max-width: 959px) {
   #viewEditor .editor-body.drawer-open #drawerPanel:not(.collapsed) {
-    height: 48dvh !important;
-    min-height: 48dvh !important;
-    max-height: 48dvh !important;
-    flex: 0 0 48dvh !important;
+    height: var(--sheet-h, 48dvh) !important;
+    min-height: var(--sheet-h, 48dvh) !important;
+    max-height: var(--sheet-h, 48dvh) !important;
+    flex: 0 0 var(--sheet-h, 48dvh) !important;
+  }
+
+  #viewEditor .editor-body.drawer-open #drawerPanel.fullscreen:not(.collapsed) {
+    height: calc(100dvh - 48px) !important;
+    min-height: calc(100dvh - 48px) !important;
+    max-height: calc(100dvh - 48px) !important;
+    flex: 0 0 calc(100dvh - 48px) !important;
   }
 }
 
