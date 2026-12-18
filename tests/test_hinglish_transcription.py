@@ -121,6 +121,22 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         self.assertIn(("language_code", "hin"), call.kwargs["data"])
         self.assertIn(("secondary_language_codes", "eng"), call.kwargs["data"])
 
+    @patch("requests.post")
+    def test_elevenlabs_empty_transcript_is_not_misreported_as_http_failure(self, post):
+        response = Mock()
+        response.ok = True
+        response.json.return_value = {"language_code": "hin", "words": []}
+        post.return_value = response
+
+        words, status, language, is_hinglish = app.transcribe_with_elevenlabs(
+            Path(__file__), "test-key-not-a-secret", "hinglish", True
+        )
+
+        self.assertEqual(words, [])
+        self.assertIsNone(status)
+        self.assertEqual(language, "hin")
+        self.assertTrue(is_hinglish)
+
     def test_corrects_observed_proper_noun_and_romanized_errors(self):
         self.assertEqual(hinglish.standardize_spelling("ashtavakr"), "Ashtavakra")
         self.assertEqual(hinglish.standardize_spelling("aashchary"), "aashcharya")

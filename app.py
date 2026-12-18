@@ -1776,7 +1776,10 @@ def transcribe_with_elevenlabs(path, api_key, raw_lang, is_hinglish):
 
     if words:
         return words, None, detected, is_hinglish_output
-    return None, 502, detected, is_hinglish_output
+    # The provider accepted the request but recognized no words (for example,
+    # silence). Keep this distinct from a failed HTTP request so callers can
+    # report an empty transcript instead of a misleading provider 502.
+    return [], None, detected, is_hinglish_output
 
 
 def _has_vocal_energy(video_path, start, end, threshold_db=-33.0):
@@ -1983,6 +1986,12 @@ def transcribe():
                 if provider_status == 429:
                     return err("ElevenLabs transcription quota or rate limit was reached.", 429)
                 return err(f"ElevenLabs transcription failed (HTTP {provider_status}).", 502)
+            if not words:
+                return err(
+                    "ElevenLabs accepted the request but found no speech. Check that the video has audible speech, "
+                    "or enter a script to sync captions.",
+                    422,
+                )
             if detected_hinglish and raw_lang in ("auto", ""):
                 is_hinglish = True
                 detected_lang = "Hinglish"
