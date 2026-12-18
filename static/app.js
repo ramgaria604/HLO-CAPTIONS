@@ -30692,17 +30692,7 @@ document.addEventListener('touchend', function(e) {
   // All panel selectors that can be shown/hidden
   const ALL_PANEL_SELECTORS = [
     '.tab-pane',
-    '.ms-panel',
-    '#cardPhase4AutoEdit',
-    '#cardPhase3BrollFx',
-    '#cardSettingsBrolls',
-    '#cardHeroLook',
-    '#cardLineByLine',
-    '#cardFontFamily',
-    '#cardTextCasing',
-    '#cardRealEstateColors',
-    '#cardBigType',
-    '#cardDualPlaneSettings',
+    '#drawerPanel > .ms-panel',
   ];
 
   function hideAllPanels() {
@@ -30726,15 +30716,6 @@ document.addEventListener('touchend', function(e) {
         };
         show(el);
 
-        // Some panels wrap their actual control card in a second .ms-panel with
-        // the same data key. hideAllPanels hides both, so restore those children
-        // along with the selected panel.
-        const panelKey = el.getAttribute('data-ms-panel');
-        if (panelKey) {
-          el.querySelectorAll('.ms-panel[data-ms-panel]').forEach(child => {
-            if (child.getAttribute('data-ms-panel') === panelKey) show(child);
-          });
-        }
       }
     });
   }
