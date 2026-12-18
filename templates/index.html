@@ -841,14 +841,9 @@
             </div>
             <div id="subpanelTranscript" class="transcript-subpanel" style="display:block;">
               <div class="transcript-toolbar">
-                <div class="transcript-lang">
-                  <label for="transcriptLang">Language:</label>
-                  <select id="transcriptLang" class="styled-select">
-                    <option value="auto">Auto</option>
-                    <option value="en">English</option>
-                    <option value="hinglish">Hinglish</option>
-                    <option value="hi">Hindi</option>
-                  </select>
+                <div class="transcript-run-summary" aria-live="polite">
+                  <span>Language <strong id="transcriptLanguageLabel">Waiting for transcript</strong></span>
+                  <span>Engine <strong id="transcriptionEngineLabel">Not run</strong></span>
                 </div>
                 <div class="transcript-actions">
                   <button type="button" id="btnAddCaption" class="btn-subaction" title="Add caption line">

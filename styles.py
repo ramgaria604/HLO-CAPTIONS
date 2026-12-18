@@ -1732,44 +1732,25 @@ def load_presets():
     for _item in more_moonshot_presets:
         out.insert(6, _item)
 
-    # Keep the picker focused on distinct caption treatments. Older saved
-    # projects can still render these IDs; they are omitted from new selections.
-    redundant_preset_ids = {
-        "spatial_yellow",  # same Montserrat yellow stack as hormozi_bold
-        "red_editorial",   # same Poppins stack as sunset_wave
-        "liquid_glass",    # same Poppins stack as sunset_wave
-        "desi_bold",       # same Poppins stack as sunset_wave
-        "mint_bounce",     # same compact Poppins stack/pop treatment as sunset_wave
-        "ms_amber_cross",  # same Moonshot line/pop treatment as ms_footage_blend
-        "ms_footage_blend",# palette variant of the Moonshot line/pop family
-        "ca_sprayline",    # same behind-person stack/pop treatment as ca_lime_depth
-        "ca_purple_stack", "ca_red_gatekeep", "ca_monument", "ca_crimson",
-        "electric_blue_blend", "retro_sunset", "emerald_gold", "rose_gold",
-        "pastel_dream", "box_pop",
-        "crazy_sunset_stack", "electric_kinetic_stack", "prism_glass_depth",
-        "aurora_spatial_depth", "celestial_monolith", "editorial_depth_stack",
-        "adaptive_estate_flex", "real_estate_depth_split",
-        "eclipse_behind", "ms_red_editorial",
-        "aura_glow", "neon_circuit", "newsroom_lower", "retro_vhs",
-        "movie_trailer", "ms_lime_drop", "ms_comic_burst", "ms_serif_super",
-        "ms_heatwave", "ms_ultraviolet", "ms_paper_cut", "ms_social_3d",
-        "old_money", "tabahi_hinglish", "ca_acid_slide", "black_ink",
-        # Prune styles that are hard to read, overly niche, or only palette
-        # variations of stronger templates. Existing saved projects still
-        # carry their original style data and remain renderable.
-        "orange_pop", "side_by_side_depth", "sufi_divine_depth",
-        "ca_tall_bevel", "ca_sunburst", "spatial_sandwich_syne",
-        "ms_eight_bit", "neon_tube", "graffiti", "vapor_wave",
-        "fire_gradient", "terminal_type", "difference_invert",
-        "glass_frost", "comic_pow", "tpl_broll_wealth",
-        "ms_magenta_rise", "ms_sketch_track",
-        # Second pass: remove close variants to keep a smaller, intentional
-        # catalog with one clear look per design family.
-        "ca_lime_depth", "estate_stack", "editorial_zine_dynamic",
-        "holo_aura_pill", "molten_brush_italic", "gold_luxury",
-        "ms_ruby_rise", "ms_candy_pop", "acid_lesson",
-    }
-    return [preset for preset in out if preset.get("id") not in redundant_preset_ids]
+    # Curated picker: keep one strong example of each useful design family.
+    # Older saved projects still carry their full style data and remain renderable.
+    curated_order = [
+        "kinetic_collage", "obsidian_gold_couture",
+        "acid_volt_ticker", "prism_tile_kinetic", "white_pill_karaoke",
+        "sky_kinetic_duo", "word_rise_cascade", "dubai_luxury_stack",
+        "sunset_wave", "rainbow_3d", "ms_deep_glow",
+        "kold_cinematic", "mono_echo", "slow_mornings",
+        "hormozi_bold", "espresso_analog_film",
+        "saffron_editorial", "lyrical_pulse", "studio_clean",
+    ]
+    by_id = {preset.get("id"): preset for preset in out}
+    curated = [by_id[preset_id] for preset_id in curated_order if preset_id in by_id]
+    curated_ids = {preset.get("id") for preset in curated}
+    curated.extend(
+        preset for preset in out
+        if preset.get("isUserCustom") and preset.get("id") not in curated_ids
+    )
+    return curated
 
 
 PRESETS = load_presets()

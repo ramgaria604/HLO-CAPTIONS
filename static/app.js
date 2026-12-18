@@ -369,6 +369,8 @@
 
   // Captions list
   const captionsList = $('captionsList');
+  const transcriptLanguageLabel = $('transcriptLanguageLabel');
+  const transcriptionEngineLabel = $('transcriptionEngineLabel');
   const captionCountBadge = $('captionCountBadge');
   const btnAddCaption = $('btnAddCaption');
   const btnSyncScriptModal = $('btnSyncScriptModal');
@@ -15329,12 +15331,11 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   }
 
   async function loadPresets() {
-    // Invalidate stale caches so old deleted duplicates never persist
-    const CURRENT_PRESET_VER = 'v7.36.0';
+    // Refresh the curated catalog while preserving user-created presets.
+    const CURRENT_PRESET_VER = 'v7.37.0';
     try {
       if (localStorage.getItem('cs_preset_version') !== CURRENT_PRESET_VER) {
         localStorage.removeItem('cs_presets_cache');
-        localStorage.removeItem('cs_presets');
         localStorage.setItem('cs_preset_version', CURRENT_PRESET_VER);
       }
     } catch (_) {}
@@ -16210,7 +16211,11 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     if (S.isTranscribing) return;
     S.isTranscribing = true;
     const lang = langSelect.value;
+    const provider = transcriptionProviderSelect?.value || 'groq';
+    const requestedEngine = provider === 'elevenlabs' ? 'ElevenLabs Scribe v3' : 'Groq Whisper';
     const pastedScript = scriptInput.value.trim();
+    if (transcriptLanguageLabel) transcriptLanguageLabel.textContent = 'Detecting…';
+    if (transcriptionEngineLabel) transcriptionEngineLabel.textContent = pastedScript ? 'Script sync' : requestedEngine;
 
     let transcribePct = 50;
     const progressInterval = setInterval(() => {
@@ -16223,13 +16228,15 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     try {
       let endpoint = '/api/transcribe';
-      uploadStatusText.textContent = 'Transcribing with Whisper speech recognition...';
+      uploadStatusText.textContent = pastedScript
+        ? 'Syncing your written script to the audio…'
+        : `Transcribing with ${requestedEngine}…`;
 
       let payload = {
         filename: S.filename,
         language: lang,
         lang: lang,
-        transcription_provider: transcriptionProviderSelect?.value || 'groq',
+        transcription_provider: provider,
         wordsPerCaption: Number(S.style?.wordsPerCaption) || 3,
         maxKeys: Number(S.style?.maxKeys) || 1,
       };
@@ -16283,6 +16290,12 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       uploadProgressBar.style.width = '100%';
       uploadPercent.textContent = '100%';
       uploadStatusText.textContent = 'Captions generated successfully!';
+      if (transcriptLanguageLabel) {
+        transcriptLanguageLabel.textContent = data.language || (lang === 'auto' ? 'Auto-detected' : langSelect.selectedOptions?.[0]?.textContent || lang);
+      }
+      if (transcriptionEngineLabel) {
+        transcriptionEngineLabel.textContent = data.engine || (pastedScript ? 'Script sync' : requestedEngine);
+      }
 
       S.captions = normalizeCaptions(data.captions || []);
       resetHistoryToCurrentState('Generated captions');

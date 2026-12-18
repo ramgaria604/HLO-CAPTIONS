@@ -7,6 +7,14 @@ import app
 
 
 class HinglishTranscriptionNormalizationTests(unittest.TestCase):
+    def test_preset_picker_is_curated_and_includes_three_distinct_new_styles(self):
+        presets = app.stylelib.load_presets()
+        ids = [preset["id"] for preset in presets]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(len(ids), 19)
+        self.assertTrue({"saffron_editorial", "lyrical_pulse", "studio_clean"}.issubset(ids))
+        self.assertNotIn("cobalt_archive", ids)
+
     def test_elevenlabs_key_accepts_lowercase_render_variable_without_exposing_it(self):
         with patch.dict("os.environ", {"elevenlabs_api_key": "test-key-not-a-secret"}, clear=True):
             self.assertEqual(app.elevenlabs_api_key(), "test-key-not-a-secret")

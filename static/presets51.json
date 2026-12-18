@@ -946,5 +946,154 @@
     "category": "blend",
     "highlightColor": "#FFFFFF",
     "opacity": 0.9
+  },
+  "saffron_editorial": {
+    "id": "saffron_editorial",
+    "name": "Saffron Editorial",
+    "layout": "stack",
+    "anim": "fade",
+    "reveal": "cumulative",
+    "pos": 0.76,
+    "wordsPerCaption": 3,
+    "keyWords": 1,
+    "gap": 0.045,
+    "category": "editorial",
+    "badge": "WARM EDITORIAL",
+    "previewWord": "SLOW MADE",
+    "highlightColor": "#D6A35D",
+    "big": {
+      "font": "Cormorant Garamond",
+      "weight": 700,
+      "italic": true,
+      "size": 0.084,
+      "fill": {
+        "colors": [
+          "#FFF2DA",
+          "#D6A35D"
+        ],
+        "angle": 90
+      },
+      "shadow": {
+        "dy": 0.024,
+        "color": "#21140E"
+      }
+    },
+    "small": {
+      "font": "Inter",
+      "weight": 500,
+      "size": 0.043,
+      "fill": {
+        "colors": [
+          "#FFF9F1"
+        ]
+      },
+      "shadow": {
+        "dy": 0.02,
+        "color": "#21140E"
+      }
+    },
+    "opacity": 0.96
+  },
+  "lyrical_pulse": {
+    "id": "lyrical_pulse",
+    "name": "Lyrical Pulse",
+    "layout": "line",
+    "anim": "pop",
+    "reveal": "cumulative",
+    "pos": 0.75,
+    "wordsPerCaption": 2,
+    "keyWords": 1,
+    "gap": 0.04,
+    "category": "duo",
+    "badge": "WORD SYNC",
+    "previewWord": "FEEL THE BEAT",
+    "pill": "rgba(16, 12, 25, 0.92)",
+    "highlightColor": "#FF4D8D",
+    "highlight": {
+      "mode": "box",
+      "color": "#FF4D8D",
+      "textColor": "#FFFFFF"
+    },
+    "big": {
+      "font": "Montserrat",
+      "weight": 800,
+      "size": 0.082,
+      "fill": {
+        "colors": [
+          "#FF4D8D",
+          "#FFB86B"
+        ],
+        "angle": 90
+      },
+      "shadow": {
+        "dy": 0.03,
+        "color": "#180A16"
+      }
+    },
+    "small": {
+      "font": "Montserrat",
+      "weight": 700,
+      "size": 0.052,
+      "fill": {
+        "colors": [
+          "#FFFFFF"
+        ]
+      },
+      "shadow": {
+        "dy": 0.025,
+        "color": "#180A16"
+      }
+    },
+    "opacity": 0.97
+  },
+  "studio_clean": {
+    "id": "studio_clean",
+    "name": "Studio Clean",
+    "layout": "line",
+    "anim": "slide",
+    "reveal": "cumulative",
+    "pos": 0.77,
+    "wordsPerCaption": 4,
+    "keyWords": 1,
+    "gap": 0.05,
+    "category": "minimal",
+    "badge": "CLEAN & CLEAR",
+    "previewWord": "SAY IT CLEAR",
+    "pill": "rgba(8, 12, 20, 0.78)",
+    "highlightColor": "#2DD4BF",
+    "highlight": {
+      "mode": "box",
+      "color": "#2DD4BF",
+      "textColor": "#071B1B"
+    },
+    "big": {
+      "font": "Inter",
+      "weight": 800,
+      "size": 0.076,
+      "fill": {
+        "colors": [
+          "#FFFFFF"
+        ]
+      },
+      "shadow": {
+        "dy": 0.025,
+        "color": "#020617"
+      }
+    },
+    "small": {
+      "font": "Inter",
+      "weight": 500,
+      "size": 0.048,
+      "fill": {
+        "colors": [
+          "#E2E8F0"
+        ]
+      },
+      "shadow": {
+        "dy": 0.02,
+        "color": "#020617"
+      }
+    },
+    "opacity": 0.96
   }
 }

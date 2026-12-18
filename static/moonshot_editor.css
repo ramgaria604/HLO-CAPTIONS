@@ -497,6 +497,24 @@ body:has(#viewEditor:not(.hidden)) #app {
   }
 }
 
+#subpanelTranscript .transcript-run-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  width: 100%;
+  margin: 0 0 8px;
+  color: #94a3b8;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+#subpanelTranscript .transcript-run-summary strong {
+  margin-left: 4px;
+  color: #e2e8f0;
+  font-weight: 650;
+}
+
 /* 7. Hide unused Section style & Auto edit triggers without breaking app.js */
 #viewEditor #btnSectionStyle,
 #viewEditor [data-ms-tab="auto-edit"],
