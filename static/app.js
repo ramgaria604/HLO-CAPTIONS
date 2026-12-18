@@ -17675,8 +17675,9 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     // Let the browser find the actual scrollable ancestor. This drawer uses
     // nested flex panels, so manually scrolling the wrapper can update the
     // active pill without moving the preset list on mobile layouts.
-    targetSec.style.scrollMarginTop = `${toolbarH + 6}px`;
-    targetSec.scrollIntoView({ behavior: 'auto', block: 'start' });
+    const firstCards = targetSec.querySelector('.preset-section-cards') || targetSec;
+    firstCards.style.scrollMarginTop = `${toolbarH + 6}px`;
+    firstCards.scrollIntoView({ behavior: 'auto', block: 'start' });
 
     _programmaticScrollTimer = setTimeout(() => {
       _isProgrammaticPresetScroll = false;
