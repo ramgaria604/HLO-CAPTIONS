@@ -11507,3 +11507,106 @@ button {
 #brollStageLayer[data-layout="contain"] video {
   object-fit: contain !important;
 }
+/* Signature template gallery: give each design family a real preview identity. */
+#viewEditor .preset-card-art[data-preset-id="dubai_luxury_stack"],
+.front-card-art[data-preset-id="dubai_luxury_stack"] {
+  background: radial-gradient(ellipse at 50% 115%, rgba(200, 157, 75, .36), transparent 62%), linear-gradient(145deg, #171a20, #08090c) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="dubai_luxury_stack"]::before,
+.front-card-art[data-preset-id="dubai_luxury_stack"]::before {
+  content: ""; position: absolute; inset: 16px 12px 10px; border: 1px solid rgba(232, 197, 126, .24); pointer-events: none;
+}
+#viewEditor .preset-card-art[data-preset-id="chrome_liquid_mercury"],
+.front-card-art[data-preset-id="chrome_liquid_mercury"] {
+  background: radial-gradient(ellipse at 50% 78%, rgba(56, 189, 248, .38), transparent 58%), linear-gradient(145deg, #111a27, #070b12) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="torn_zine_cutout"],
+.front-card-art[data-preset-id="torn_zine_cutout"] {
+  background: linear-gradient(135deg, #34302b, #171714 72%) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="torn_zine_cutout"]::before,
+.front-card-art[data-preset-id="torn_zine_cutout"]::before {
+  content: ""; position: absolute; inset: 28px 22px 13px; transform: rotate(-3deg); background: #e8dfcc; opacity: .16; clip-path: polygon(2% 0, 100% 3%, 97% 100%, 0 94%); pointer-events: none;
+}
+#viewEditor .preset-card-art[data-preset-id="acid_volt_ticker"],
+.front-card-art[data-preset-id="acid_volt_ticker"] {
+  background: repeating-linear-gradient(0deg, transparent 0 11px, rgba(212, 255, 0, .08) 11px 12px), linear-gradient(145deg, #202510, #0a0d08) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="porcelain_editorial_ribbon"],
+.front-card-art[data-preset-id="porcelain_editorial_ribbon"] {
+  background: radial-gradient(ellipse at 50% 90%, rgba(229, 211, 179, .22), transparent 65%), linear-gradient(145deg, #26231f, #11100f) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="porcelain_editorial_ribbon"]::before,
+.front-card-art[data-preset-id="porcelain_editorial_ribbon"]::before {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 48%; height: 1px; background: rgba(229, 211, 179, .5); pointer-events: none;
+}
+#viewEditor .preset-card-art[data-preset-id="espresso_analog_film"],
+.front-card-art[data-preset-id="espresso_analog_film"] {
+  background: repeating-linear-gradient(90deg, transparent 0 12px, rgba(245, 158, 11, .10) 12px 14px), linear-gradient(145deg, #2a1c13, #100d0a) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="word_rise_cascade"],
+.front-card-art[data-preset-id="word_rise_cascade"] {
+  background: linear-gradient(165deg, transparent 45%, rgba(56, 189, 248, .16) 46%, transparent 48%), linear-gradient(145deg, #101b29, #090d14) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="velvet_spotlight_line"],
+.front-card-art[data-preset-id="velvet_spotlight_line"] {
+  background: radial-gradient(ellipse at 50% 48%, rgba(252, 211, 77, .30), transparent 40%), linear-gradient(145deg, #211c18, #0d0c0b) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="prism_tile_kinetic"],
+.front-card-art[data-preset-id="prism_tile_kinetic"] {
+  background: linear-gradient(45deg, transparent 47%, rgba(168, 85, 247, .19) 48% 50%, transparent 51%), linear-gradient(-45deg, transparent 47%, rgba(56, 189, 248, .15) 48% 50%, transparent 51%), linear-gradient(145deg, #1b1530, #090a12) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="kinetic_collage"],
+.front-card-art[data-preset-id="kinetic_collage"] {
+  background: radial-gradient(ellipse at 15% 90%, rgba(217, 255, 0, .22), transparent 32%), radial-gradient(ellipse at 88% 18%, rgba(232, 103, 74, .22), transparent 32%), linear-gradient(145deg, #171816, #0b0c0b) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="obsidian_gold_couture"],
+.front-card-art[data-preset-id="obsidian_gold_couture"] {
+  background: radial-gradient(ellipse at 50% 100%, rgba(216, 168, 82, .24), transparent 58%), linear-gradient(145deg, #171615, #080808) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="cobalt_archive"],
+.front-card-art[data-preset-id="cobalt_archive"] {
+  background: radial-gradient(ellipse at 50% 100%, rgba(0, 110, 255, .32), transparent 58%), linear-gradient(145deg, #101d30, #080b12) !important;
+}
+
+@keyframes preset-caption-pop { from { transform: scale(.84); opacity: .45; } to { transform: scale(1); opacity: 1; } }
+@keyframes preset-caption-bounce { 0% { transform: scale(.78); } 62% { transform: scale(1.12); } 82% { transform: scale(.97); } 100% { transform: scale(1); } }
+@keyframes preset-caption-flip { 0% { transform: scaleX(.06); opacity: .45; } 100% { transform: scaleX(1); opacity: 1; } }
+@keyframes preset-caption-slide-up { from { transform: translateY(12px); opacity: .35; } to { transform: translateY(0); opacity: 1; } }
+@keyframes preset-caption-slide-left { from { transform: translateX(12px); opacity: .35; } to { transform: translateX(0); opacity: 1; } }
+@keyframes preset-caption-fade { from { opacity: .25; } to { opacity: 1; } }
+@keyframes preset-caption-glow { from { transform: scale(.92); opacity: .45; filter: brightness(1); } to { transform: scale(1); opacity: 1; filter: brightness(1.35); } }
+#viewEditor .preset-card:hover .preset-card-art[data-caption-animation="pop"] .preset-card-big,
+#viewEditor .preset-card:focus-visible .preset-card-art[data-caption-animation="pop"] .preset-card-big,
+.front-preset-card:hover .front-card-art[data-caption-animation="pop"] .front-card-big,
+.front-preset-card:focus-visible .front-card-art[data-caption-animation="pop"] .front-card-big { animation: preset-caption-pop .32s cubic-bezier(.2,.8,.2,1) both; }
+#viewEditor .preset-card:hover .preset-card-art[data-caption-animation="bounce"] .preset-card-big,
+#viewEditor .preset-card:focus-visible .preset-card-art[data-caption-animation="bounce"] .preset-card-big,
+.front-preset-card:hover .front-card-art[data-caption-animation="bounce"] .front-card-big,
+.front-preset-card:focus-visible .front-card-art[data-caption-animation="bounce"] .front-card-big { animation: preset-caption-bounce .42s cubic-bezier(.2,.8,.2,1) both; }
+#viewEditor .preset-card:hover .preset-card-art[data-caption-animation="flip"] .preset-card-big,
+#viewEditor .preset-card:focus-visible .preset-card-art[data-caption-animation="flip"] .preset-card-big,
+.front-preset-card:hover .front-card-art[data-caption-animation="flip"] .front-card-big,
+.front-preset-card:focus-visible .front-card-art[data-caption-animation="flip"] .front-card-big { animation: preset-caption-flip .34s ease-out both; transform-origin: center; }
+#viewEditor .preset-card:hover .preset-card-art[data-caption-animation="slide-up"] .preset-card-big,
+#viewEditor .preset-card:focus-visible .preset-card-art[data-caption-animation="slide-up"] .preset-card-big,
+.front-preset-card:hover .front-card-art[data-caption-animation="slide-up"] .front-card-big,
+.front-preset-card:focus-visible .front-card-art[data-caption-animation="slide-up"] .front-card-big { animation: preset-caption-slide-up .3s ease-out both; }
+#viewEditor .preset-card:hover .preset-card-art[data-caption-animation="slide-left"] .preset-card-big,
+#viewEditor .preset-card:focus-visible .preset-card-art[data-caption-animation="slide-left"] .preset-card-big,
+.front-preset-card:hover .front-card-art[data-caption-animation="slide-left"] .front-card-big,
+.front-preset-card:focus-visible .front-card-art[data-caption-animation="slide-left"] .front-card-big { animation: preset-caption-slide-left .3s ease-out both; }
+#viewEditor .preset-card:hover .preset-card-art[data-caption-animation="fade"] .preset-card-big,
+#viewEditor .preset-card:focus-visible .preset-card-art[data-caption-animation="fade"] .preset-card-big,
+.front-preset-card:hover .front-card-art[data-caption-animation="fade"] .front-card-big,
+.front-preset-card:focus-visible .front-card-art[data-caption-animation="fade"] .front-card-big { animation: preset-caption-fade .35s ease-out both; }
+#viewEditor .preset-card:hover .preset-card-art[data-caption-animation="glow"] .preset-card-big,
+#viewEditor .preset-card:focus-visible .preset-card-art[data-caption-animation="glow"] .preset-card-big,
+.front-preset-card:hover .front-card-art[data-caption-animation="glow"] .front-card-big,
+.front-preset-card:focus-visible .front-card-art[data-caption-animation="glow"] .front-card-big { animation: preset-caption-glow .36s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  #viewEditor .preset-card:hover .preset-card-big,
+  #viewEditor .preset-card:focus-visible .preset-card-big,
+  .front-preset-card:hover .front-card-big,
+  .front-preset-card:focus-visible .front-card-big { animation: none !important; }
+}

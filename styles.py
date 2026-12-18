@@ -1833,12 +1833,14 @@ def clean_role(r, d):
 def clean_style(s):
     s = dict(s or {})
     d = DEFAULT_STYLE
+    default_key_role = d.get("key") or d.get("accent") or {}
+    default_filler_role = d.get("filler") or {}
     palette = [c for c in s.get("palette", []) if isinstance(c, str) and c.startswith("#")]
     is_special = bool(s.get("isSpecial"))
-    key_role = clean_role(s.get("key"), d["key"])
-    filler_role = clean_role(s.get("filler"), d["filler"])
-    active_role = clean_role(s.get("activeRole"), d["key"])
-    accent2_role = clean_role(s.get("accent2"), d["key"]) if s.get("accent2") else None
+    key_role = clean_role(s.get("key") or s.get("accent"), default_key_role)
+    filler_role = clean_role(s.get("filler"), default_filler_role)
+    active_role = clean_role(s.get("activeRole"), default_key_role)
+    accent2_role = clean_role(s.get("accent2"), default_key_role) if s.get("accent2") else None
     if is_special:
         for role in (key_role, filler_role, active_role, accent2_role):
             if role is not None:
@@ -1847,7 +1849,7 @@ def clean_style(s):
                 role["glowSize"] = 0
 
     anim = str(s.get("animation") or s.get("anim") or "pop").lower()
-    valid_anims = ("pop", "bounce", "slide-up", "slide-down", "zoom", "fade", "none", "static", "highlight", "slide-right-soft")
+    valid_anims = ("pop", "bounce", "flip", "glow", "slide-up", "slide-down", "slide-left", "slide-right", "zoom", "fade", "none", "static", "highlight", "slide-right-soft")
     if anim not in valid_anims:
         anim = "pop"
 
@@ -3050,13 +3052,22 @@ def build_stack_ass(captions, style, W, H, layer_filter="all"):
                 elif anim_name == "zoom":
                     pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
                     anim_tags = [r"\fscx50\fscy50\alpha&HFF&\t(0,40,\alpha&H00&)\t(0,200,0.4,\fscx100\fscy100)"]
+                elif anim_name == "flip":
+                    pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
+                    anim_tags = [r"\fscx8\fscy96\alpha&HFF&\t(0,65,\alpha&H00&)\t(0,160,\fscx100\fscy100)"]
+                elif anim_name == "glow":
+                    pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
+                    anim_tags = [r"\fscx92\fscy92\alpha&HFF&\t(0,150,\alpha&H00&)\t(0,200,\fscx100\fscy100)"]
                 elif anim_name == "fade":
                     pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
                     anim_tags = [r"\alpha&HFF&\t(0,200,\alpha&H00&)"]
                 elif anim_name in ("none", "static"):
                     pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
                     anim_tags = [r"\fscx100\fscy100"]
-                else:  # pop / bounce
+                elif anim_name == "bounce":
+                    pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
+                    anim_tags = [r"\fscx78\fscy78\alpha&HFF&\t(0,40,\alpha&H00&)\t(0,110,\fscx112\fscy112)\t(110,210,\fscx100\fscy100)"]
+                else:  # pop
                     pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
                     anim_tags = [r"\fscx84\fscy84\alpha&HFF&\t(0,40,\alpha&H00&)\t(0,200,0.4,\fscx100\fscy100)"]
 

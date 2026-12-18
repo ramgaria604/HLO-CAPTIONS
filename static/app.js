@@ -417,7 +417,7 @@
 
 function getWordPop(w, t, showAll, anim) {
   const wScale = (w && typeof w.scale === 'number' && w.scale > 0) ? w.scale : 1.0;
-  if (showAll || !w) return { visible: true, scale: wScale, dx: 0, dy: 0, opacity: 1.0 };
+  if (showAll || !w) return { visible: true, scale: wScale, scaleX: 1, dx: 0, dy: 0, opacity: 1.0 };
 
   if (typeof w.s === 'number') {
     const dt = t - w.s;
@@ -428,11 +428,11 @@ function getWordPop(w, t, showAll, anim) {
     }
 
     const isSlide = (anim === 'slide-up' || anim === 'slide-down' || anim === 'slide-left' || anim === 'slide-right');
-    const dur = isSlide ? 0.15 : 0.25;
+    const dur = isSlide ? 0.15 : ((anim === 'flip' || anim === 'bounce' || anim === 'glow') ? 0.32 : 0.25);
     if (dt < dur) {
       const p = Math.max(0, Math.min(1, dt / dur));
       const ease = 1 - Math.pow(1 - p, 3);
-      let dx = 0, dy = 0, scale = 1.0;
+      let dx = 0, dy = 0, scale = 1.0, scaleX = 1.0;
       const enterAnim = anim || 'pop';
       if (enterAnim === 'slide-up') {
         dy = 18 * (1 - ease);
@@ -444,21 +444,52 @@ function getWordPop(w, t, showAll, anim) {
         dx = -24 * (1 - ease);
       } else if (enterAnim === 'fade') {
         scale = 1.0;
-      } else if (enterAnim === 'pop' || enterAnim === 'bounce') {
+      } else if (enterAnim === 'pop') {
         scale = 0.84 + 0.16 * ease;
+      } else if (enterAnim === 'bounce') {
+        const back = 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
+        scale = 0.78 + 0.22 * back;
+      } else if (enterAnim === 'flip') {
+        // A fast horizontal fold-and-open reads as a flip in the 2D canvas renderer.
+        scaleX = Math.max(0.06, Math.sin(Math.PI * p / 2));
+        scale = 0.96 + 0.04 * ease;
+      } else if (enterAnim === 'glow') {
+        scale = 0.92 + 0.08 * ease;
       } else if (enterAnim === 'zoom') {
         scale = 0.50 + 0.50 * ease;
       } else if (enterAnim === 'none' || enterAnim === 'static') {
         scale = 1.0;
       }
-      return { visible: true, scale: scale * wScale, dx, dy, opacity: (enterAnim === 'none' || enterAnim === 'static') ? 1.0 : ease };
+      return { visible: true, scale: scale * wScale, scaleX, dx, dy, opacity: (enterAnim === 'none' || enterAnim === 'static') ? 1.0 : ease };
     }
 
     // Word already spoken: stays fully visible and stable at exactly (0,0)
-    return { visible: true, scale: wScale, dx, dy, opacity: 1.0 };
+    return { visible: true, scale: wScale, scaleX: 1, dx: 0, dy: 0, opacity: 1.0 };
   }
 
   return { visible: true, scale: wScale, dx: 0, dy: 0, opacity: 1.0 };
+}
+
+// Distinct sample phrases keep the template picker from making every two-line
+// design look like the same preset. These are preview copy only; captions stay untouched.
+const PRESET_PREVIEW_COPY = Object.freeze({
+  dubai_luxury_stack: ['PRIVATE', 'ESTATE'],
+  chrome_liquid_mercury: ['PURE', 'MOTION'],
+  torn_zine_cutout: ['STAY', 'CURIOUS'],
+  acid_volt_ticker: ['MAKE', 'NOISE'],
+  porcelain_editorial_ribbon: ['SLOW', 'LIVING'],
+  espresso_analog_film: ['GOLDEN', 'HOUR'],
+  word_rise_cascade: ['WORD', 'BY WORD'],
+  velvet_spotlight_line: ['OWN', 'THE MOMENT'],
+  prism_tile_kinetic: ['SHIFT', 'YOUR FOCUS'],
+  kinetic_collage: ['MAKE', 'IMPOSSIBLE'],
+  obsidian_gold_couture: ['QUIET', 'LUXURY'],
+  cobalt_archive: ['EVERY', 'IMPACT']
+});
+
+function getPresetPreviewCopy(preset) {
+  const signature = PRESET_PREVIEW_COPY[preset && preset.id];
+  return signature ? { lead: signature[0], hero: signature[1] } : { lead: '', hero: '' };
 }
 
 // Configurable threshold: lines whose vertical center is <= this ratio are 'behind', lines below are 'front'
@@ -685,7 +716,7 @@ function drawDualNeonPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBehind
     const anim1 = getWordPop(line1[0], t, showAll, st.animation);
     ctxFore.save();
     ctxFore.translate(W / 2 + (anim1.dx || 0), y1 + (anim1.dy || 0));
-    ctxFore.scale(anim1.scale || 1, anim1.scale || 1);
+    ctxFore.scale(anim1.scaleX || anim1.scale || 1, anim1.scale || 1);
     if (typeof anim1.opacity === 'number') ctxFore.globalAlpha *= anim1.opacity;
     ctxFore.font = `800 ${fSize}px "Poppins", "Montserrat", sans-serif`;
     ctxFore.textAlign = 'center';
@@ -728,7 +759,7 @@ function drawDualNeonPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBehind
 
     ctxTarget.save();
     ctxTarget.translate(W / 2 + (anim2.dx || 0), y2 + (anim2.dy || 0));
-    ctxTarget.scale(anim2.scale || 1, anim2.scale || 1);
+    ctxTarget.scale(anim2.scaleX || anim2.scale || 1, anim2.scale || 1);
     if (typeof anim2.opacity === 'number') ctxTarget.globalAlpha *= anim2.opacity;
     ctxTarget.font = `800 ${kSize}px "Poppins", "Montserrat", sans-serif`;
       ctxTarget.textAlign = 'center';
@@ -799,7 +830,7 @@ function drawKineticLensPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBeh
 
     ctxFore.save();
     ctxFore.translate(centerX, curveY);
-    ctxFore.scale(anim.scale, anim.scale);
+    ctxFore.scale(anim.scaleX || anim.scale || 1, anim.scale || 1);
     ctxFore.font = `${m.w.key ? 800 : 700} ${m.fs}px "Poppins", "Arial Black", sans-serif`;
 
     // Secondary words: dark rounded kinetic pill backing (Frame 8)
@@ -877,7 +908,7 @@ function drawCrimson3DPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBehin
   // Pass 2 & 3: 3D Directional Extrusion & Front Bevel Face
   ctxTarget.save();
   ctxTarget.translate(W / 2 + (anim.dx || 0), cY + (anim.dy || 0));
-  ctxTarget.scale(anim.scale || 1, anim.scale || 1);
+  ctxTarget.scale(anim.scaleX || anim.scale || 1, anim.scale || 1);
   if (typeof anim.opacity === 'number') ctxTarget.globalAlpha *= anim.opacity;
   ctxTarget.font = `800 ${fs}px "Poppins", "Arial Black", sans-serif`;
   ctxTarget.textAlign = 'center';
@@ -931,7 +962,7 @@ function drawChromeStudioPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBe
 
     ctxFore.save();
     ctxFore.translate(W / 2 + (anim1.dx || 0), y1 + (anim1.dy || 0));
-    ctxFore.scale(anim1.scale || 1, anim1.scale || 1);
+    ctxFore.scale(anim1.scaleX || anim1.scale || 1, anim1.scale || 1);
     if (typeof anim1.opacity === 'number') ctxFore.globalAlpha *= anim1.opacity;
     ctxFore.font = `900 ${kSize}px "Poppins", "Montserrat", sans-serif`;
     ctxFore.textAlign = 'center';
@@ -980,7 +1011,7 @@ function drawChromeStudioPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBe
 
     ctxFore.save();
     ctxFore.translate(W / 2 + (anim2.dx || 0), y2 + (anim2.dy || 0));
-    ctxFore.scale(anim2.scale || 1, anim2.scale || 1);
+    ctxFore.scale(anim2.scaleX || anim2.scale || 1, anim2.scale || 1);
     if (typeof anim2.opacity === 'number') ctxFore.globalAlpha *= anim2.opacity;
     ctxFore.font = `700 ${fSize}px "Inter", "Helvetica", sans-serif`;
     ctxFore.textAlign = 'center';
@@ -1208,7 +1239,7 @@ function drawStandardCanvasPass(ctxFore, ctxBehind, words, t, st, W, H, base, is
         const wDx = (Number(wo.w && wo.w.dx) || 0) * W;
         const wDy = (Number(wo.w && wo.w.dy) || 0) * H;
         ctx.translate(wordCenterX + (anim.dx || 0) + wDx, lineY + (anim.dy || 0) + wDy);
-        ctx.scale(anim.scale || 1, anim.scale || 1);
+        ctx.scale(anim.scaleX || anim.scale || 1, anim.scale || 1);
         ctx.globalAlpha = Math.max(0, Math.min(1, anim.opacity || 1.0));
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1395,7 +1426,7 @@ function drawEstateDepthPass(ctxFore, ctxBehind, words, t, st, W, H, base, showA
     const heroYPos = crownPlace ? crownPlace.centerY : (H * (st.depthAccentY || 0.41));
     ctx.save();
     ctx.translate(W / 2 + (heroAnim.dx || 0), heroYPos + (heroAnim.dy || 0));
-    ctx.scale(heroAnim.scale || 1, heroAnim.scale || 1);
+    ctx.scale(heroAnim.scaleX || heroAnim.scale || 1, heroAnim.scale || 1);
     if (typeof heroAnim.opacity === 'number') ctx.globalAlpha = heroAnim.opacity;
     ctx.font = (kRole.italic ? 'italic ' : '') + (kRole.bold ? 900 : 800) + ' ' + fs + 'px ' + heroFont;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1509,7 +1540,7 @@ function drawSpecialFrontPass(ctx, words, t, st, W, H, base, showAll, capId) {
       ctx.save();
       const slideScale = Math.max(0.25, Math.min(1, W * 0.025 / 24));
       ctx.translate(x + (item.anim?.dx || 0) * slideScale, item.anim?.dy || 0);
-      ctx.scale(item.anim?.scale || 1, item.anim?.scale || 1);
+      ctx.scale(item.anim?.scaleX || item.anim?.scale || 1, item.anim?.scale || 1);
       if (typeof item.anim?.opacity === 'number') ctx.globalAlpha *= item.anim.opacity;
       ctx.font = item.font;
       if ('letterSpacing' in ctx) ctx.letterSpacing = `${(role.track || 0) * item.size}px`;
@@ -2484,7 +2515,7 @@ function drawInkStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind,
         const wDx = (Number(wo.w && wo.w.dx) || 0) * W;
         const wDy = (Number(wo.w && wo.w.dy) || 0) * H;
         targetCtx.translate(curX + (anim.dx || 0) + wDx, o.baseline + (anim.dy || 0) + wDy);
-        targetCtx.scale(anim.scale || 1, anim.scale || 1);
+        targetCtx.scale(anim.scaleX || anim.scale || 1, anim.scale || 1);
         targetCtx.globalAlpha *= (typeof anim.opacity === 'number' ? anim.opacity : 1.0);
         targetCtx.textBaseline = 'alphabetic';
         targetCtx.textAlign = 'left';
@@ -15055,6 +15086,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     // Visual Art Container
     const art = document.createElement('div');
     art.className = 'front-card-art';
+    art.dataset.presetId = preset.id || '';
+    art.dataset.captionAnimation = preset.animation || preset.anim || 'pop';
+    art.style.setProperty('--preset-accent', color);
+    const previewCopy = getPresetPreviewCopy(preset);
 
     const tagSpan = document.createElement('span');
     tagSpan.className = 'front-card-tag';
@@ -15120,16 +15155,16 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       stackBox.append(line1, line2);
       art.appendChild(stackBox);
     } else {
-      if (preset.isDuo) {
+      if (preset.isDuo && previewCopy.lead) {
         const small = document.createElement('span');
         small.className = 'front-card-small';
-        small.textContent = 'SOME MOMENTS';
+        small.textContent = previewCopy.lead;
         art.appendChild(small);
       }
 
       const big = document.createElement('strong');
       big.className = 'front-card-big';
-      big.textContent = previewWord;
+      big.textContent = previewCopy.hero || previewWord;
       big.style.fontFamily = `'${font}', sans-serif`;
       big.style.fontStyle = isItalic;
       big.style.fontWeight = weight;
@@ -18006,6 +18041,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     // Visual Art Container
     const art = document.createElement('div');
     art.className = 'preset-card-art';
+    art.dataset.presetId = preset.id || '';
+    art.dataset.captionAnimation = preset.animation || preset.anim || 'pop';
+    art.style.setProperty('--preset-accent', color);
+    const previewCopy = getPresetPreviewCopy(preset);
 
     const tagSpan = document.createElement('span');
     tagSpan.className = 'preset-card-tag';
@@ -18106,16 +18145,16 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       stackBox.append(line1, line2);
       art.appendChild(stackBox);
     } else {
-      if (preset.isDuo) {
+      if (preset.isDuo && previewCopy.lead) {
         const small = document.createElement('span');
         small.className = 'preset-card-small';
-        small.textContent = 'SOME MOMENTS';
+        small.textContent = previewCopy.lead;
         art.appendChild(small);
       }
 
       const big = document.createElement('strong');
       big.className = 'preset-card-big';
-      big.textContent = previewWord;
+      big.textContent = previewCopy.hero || previewWord;
       big.style.fontFamily = `'${font}', sans-serif`;
       big.style.fontStyle = isItalic;
       big.style.fontWeight = weight;
