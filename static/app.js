@@ -294,6 +294,11 @@
   const selectedMediaName = $('selectedMediaName');
   const langSelect = $('langSelect');
   const transcriptionProviderSelect = $('transcriptionProvider');
+  const transcriptionCrossCheck = $('transcriptionCrossCheck');
+  const editorTranscriptionProvider = $('editorTranscriptionProvider');
+  const editorTranscriptionCrossCheck = $('editorTranscriptionCrossCheck');
+  const btnRetranscribe = $('btnRetranscribe');
+  const transcriptionReviewSummary = $('transcriptionReviewSummary');
   if (transcriptionProviderSelect) {
     fetch('/api/transcription/providers')
       .then(response => response.ok ? response.json() : null)
@@ -304,8 +309,35 @@
           elevenOption.disabled = true;
           elevenOption.textContent = 'ElevenLabs Scribe v3 (server key missing)';
         }
+        const editorElevenOption = editorTranscriptionProvider?.querySelector('option[value="elevenlabs"]');
+        if (editorElevenOption && !status.elevenlabs_available) {
+          editorElevenOption.disabled = true;
+          editorElevenOption.textContent = 'ElevenLabs Scribe v3 (server key missing)';
+        }
+        const canCrossCheck = Boolean(status.groq_available && status.elevenlabs_available);
+        [transcriptionCrossCheck, editorTranscriptionCrossCheck].forEach(input => {
+          if (!input) return;
+          input.disabled = !canCrossCheck;
+          if (!canCrossCheck) input.title = 'Cross-checking needs both Groq and ElevenLabs configured on the server.';
+        });
       })
       .catch(() => {});
+  }
+  if (transcriptionProviderSelect && editorTranscriptionProvider) {
+    transcriptionProviderSelect.addEventListener('change', () => {
+      editorTranscriptionProvider.value = transcriptionProviderSelect.value;
+    });
+    editorTranscriptionProvider.addEventListener('change', () => {
+      transcriptionProviderSelect.value = editorTranscriptionProvider.value;
+    });
+  }
+  if (transcriptionCrossCheck && editorTranscriptionCrossCheck) {
+    transcriptionCrossCheck.addEventListener('change', () => {
+      editorTranscriptionCrossCheck.checked = transcriptionCrossCheck.checked;
+    });
+    editorTranscriptionCrossCheck.addEventListener('change', () => {
+      transcriptionCrossCheck.checked = editorTranscriptionCrossCheck.checked;
+    });
   }
   const scriptInput = $('scriptInput');
 
@@ -16286,11 +16318,152 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     xhr.send(formData);
   }
 
+  function transcriptWordParts(word) {
+    if (Array.isArray(word)) return { start: Number(word[0]) || 0, end: Number(word[1]) || 0, text: String(word[2] || '') };
+    return { start: Number(word?.start ?? word?.s) || 0, end: Number(word?.end ?? word?.e) || 0, text: String(word?.word ?? word?.t ?? '') };
+  }
+
+  function comparableTranscriptToken(text) {
+    return String(text || '').normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  }
+
+  function compareTranscriptWords(primaryRaw, secondaryRaw) {
+    const primary = (primaryRaw || []).map(transcriptWordParts).filter(w => comparableTranscriptToken(w.text));
+    const secondary = (secondaryRaw || []).map(transcriptWordParts).filter(w => comparableTranscriptToken(w.text));
+    if (!primary.length || !secondary.length) return { words: [], count: 0, unavailable: true };
+
+    const reviewIndices = new Set();
+    const n = primary.length;
+    const m = secondary.length;
+    if (n <= 3000 && m <= 3000) {
+      const width = m + 1;
+      const size = (n + 1) * width;
+      const costs = new Uint16Array(size);
+      const ops = new Uint8Array(size); // 1=match/substitute, 2=delete primary, 3=insert secondary
+      for (let i = 1; i <= n; i++) { costs[i * width] = i; ops[i * width] = 2; }
+      for (let j = 1; j <= m; j++) { costs[j] = j; ops[j] = 3; }
+      for (let i = 1; i <= n; i++) {
+        const pToken = comparableTranscriptToken(primary[i - 1].text);
+        for (let j = 1; j <= m; j++) {
+          const index = i * width + j;
+          const sameCost = costs[(i - 1) * width + j - 1] + (pToken === comparableTranscriptToken(secondary[j - 1].text) ? 0 : 1);
+          const deleteCost = costs[(i - 1) * width + j] + 1;
+          const insertCost = costs[i * width + j - 1] + 1;
+          let best = sameCost;
+          let op = 1;
+          if (deleteCost < best) { best = deleteCost; op = 2; }
+          if (insertCost < best) { best = insertCost; op = 3; }
+          costs[index] = best;
+          ops[index] = op;
+        }
+      }
+      let i = n, j = m;
+      while (i > 0 || j > 0) {
+        const op = ops[i * width + j];
+        if (i > 0 && j > 0 && op === 1) {
+          if (comparableTranscriptToken(primary[i - 1].text) !== comparableTranscriptToken(secondary[j - 1].text)) reviewIndices.add(i - 1);
+          i--; j--;
+        } else if (i > 0 && (j === 0 || op === 2)) {
+          reviewIndices.add(i - 1);
+          i--;
+        } else if (j > 0) {
+          reviewIndices.add(Math.max(0, Math.min(n - 1, i > 0 ? i - 1 : 0)));
+          j--;
+        } else {
+          break;
+        }
+      }
+    } else {
+      // Guard memory on unusually long uploads; use ordered nearest-time matching instead.
+      const unused = new Set(secondary.map((_, index) => index));
+      primary.forEach((word, index) => {
+        let best = -1, bestDelta = Infinity;
+        for (const candidate of unused) {
+          const delta = Math.abs((word.start + word.end) / 2 - (secondary[candidate].start + secondary[candidate].end) / 2);
+          if (delta < bestDelta) { best = candidate; bestDelta = delta; }
+        }
+        if (best < 0 || bestDelta > 1.2 || comparableTranscriptToken(word.text) !== comparableTranscriptToken(secondary[best].text)) reviewIndices.add(index);
+        if (best >= 0 && bestDelta <= 1.2) unused.delete(best);
+      });
+      if (unused.size) reviewIndices.add(Math.max(0, n - 1));
+    }
+    return {
+      words: Array.from(reviewIndices).sort((a, b) => a - b).map(index => primary[index]),
+      count: reviewIndices.size,
+      unavailable: false
+    };
+  }
+
+  function applyTranscriptReviewFlags(captions, reviewWords) {
+    const flags = reviewWords || [];
+    return (captions || []).map(caption => ({
+      ...caption,
+      words: (caption.words || []).map(word => {
+        const start = Number(word.start ?? word.s) || 0;
+        const text = comparableTranscriptToken(word.word ?? word.t);
+        const match = flags.some(flag => Math.abs(flag.start - start) <= 0.06 && comparableTranscriptToken(flag.text) === text);
+        return { ...word, needsReview: match };
+      })
+    }));
+  }
+
+  async function compareWithOtherEngine(primaryData, primaryProvider, language, wordsPerCaption, maxKeys, statusNode = uploadStatusText) {
+    if (!primaryData?.words?.length) return { data: primaryData, result: { count: 0, unavailable: true } };
+    const otherProvider = primaryProvider === 'elevenlabs' ? 'groq' : 'elevenlabs';
+    if (statusNode) statusNode.textContent = `Checking with ${otherProvider === 'elevenlabs' ? 'ElevenLabs' : 'Groq'}…`;
+    try {
+      const response = await fetch('/api/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: S.filename,
+          language,
+          lang: language,
+          transcription_provider: otherProvider,
+          wordsPerCaption,
+          maxKeys
+        })
+      });
+      const checked = await response.json();
+      if (!response.ok) throw new Error(checked.error || `HTTP ${response.status}`);
+      const comparison = compareTranscriptWords(primaryData.words, checked.words);
+      primaryData.captions = applyTranscriptReviewFlags(primaryData.captions, comparison.words);
+      primaryData.crossCheck = { engine: checked.engine || otherProvider, ...comparison };
+      primaryData.engine = `${primaryData.engine || primaryProvider} + checked with ${checked.engine || otherProvider}`;
+      return { data: primaryData, result: comparison };
+    } catch (error) {
+      console.warn('Transcription cross-check unavailable:', error?.message || error);
+      primaryData.crossCheck = { unavailable: true, error: error?.message || 'Cross-check unavailable' };
+      return { data: primaryData, result: primaryData.crossCheck };
+    }
+  }
+
+  function renderTranscriptionReviewSummary(crossCheck) {
+    if (!transcriptionReviewSummary) return;
+    if (!crossCheck) {
+      transcriptionReviewSummary.textContent = '';
+      transcriptionReviewSummary.classList.add('hidden');
+      return;
+    }
+    transcriptionReviewSummary.classList.remove('hidden');
+    if (crossCheck.unavailable) {
+      transcriptionReviewSummary.textContent = 'Second engine could not check this transcript. The selected engine’s transcript is kept.';
+      transcriptionReviewSummary.classList.add('is-warning');
+    } else if (crossCheck.count) {
+      transcriptionReviewSummary.textContent = `${crossCheck.count} word${crossCheck.count === 1 ? '' : 's'} differ between engines. The selected engine’s words are highlighted for review.`;
+      transcriptionReviewSummary.classList.remove('is-warning');
+    } else {
+      transcriptionReviewSummary.textContent = 'Both engines agree on the words. Agreement does not guarantee every word is correct.';
+      transcriptionReviewSummary.classList.remove('is-warning');
+    }
+  }
+
   async function startTranscription() {
     if (S.isTranscribing) return;
     S.isTranscribing = true;
     const lang = langSelect.value;
     const provider = transcriptionProviderSelect?.value || 'groq';
+    const crossCheckEnabled = !scriptInput.value.trim() && Boolean(transcriptionCrossCheck?.checked);
     const requestedEngine = provider === 'elevenlabs' ? 'ElevenLabs Scribe v3' : 'Groq Whisper';
     const pastedScript = scriptInput.value.trim();
     if (transcriptLanguageLabel) transcriptLanguageLabel.textContent = 'Detecting…';
@@ -16345,7 +16518,17 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         return;
       }
 
-      const data = await res.json();
+      let data = await res.json();
+      if (crossCheckEnabled) {
+        const checked = await compareWithOtherEngine(
+          data, provider, lang, Number(S.style?.wordsPerCaption) || 3,
+          Number(S.style?.maxKeys) || 1, uploadStatusText
+        );
+        data = checked.data;
+        renderTranscriptionReviewSummary(checked.result);
+      } else {
+        renderTranscriptionReviewSummary(null);
+      }
       uploadProgressBar.style.width = '100%';
       uploadPercent.textContent = '100%';
       uploadStatusText.textContent = 'Captions generated successfully!';
@@ -16383,6 +16566,71 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     }
   }
 
+  async function retranscribeFromEditor() {
+    if (S.isTranscribing || !S.filename) return;
+    const provider = editorTranscriptionProvider?.value || transcriptionProviderSelect?.value || 'groq';
+    const language = langSelect?.value || 'auto';
+    const crossCheckEnabled = Boolean(editorTranscriptionCrossCheck?.checked);
+    const oldLabel = btnRetranscribe?.textContent || 'Transcribe again';
+    S.isTranscribing = true;
+    if (btnRetranscribe) {
+      btnRetranscribe.disabled = true;
+      btnRetranscribe.textContent = 'Transcribing…';
+    }
+    if (transcriptionReviewSummary) {
+      transcriptionReviewSummary.textContent = 'Generating a fresh transcript. Your current captions remain until it succeeds.';
+      transcriptionReviewSummary.classList.remove('hidden', 'is-warning');
+    }
+    try {
+      const response = await fetch('/api/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: S.filename,
+          language,
+          lang: language,
+          transcription_provider: provider,
+          wordsPerCaption: Number(S.style?.wordsPerCaption) || 3,
+          maxKeys: Number(S.style?.maxKeys) || 1
+        })
+      });
+      let data = await response.json();
+      if (!response.ok) throw new Error(data.error || `Transcription failed (${response.status})`);
+      if (crossCheckEnabled) {
+        const checked = await compareWithOtherEngine(
+          data, provider, language, Number(S.style?.wordsPerCaption) || 3,
+          Number(S.style?.maxKeys) || 1, null
+        );
+        data = checked.data;
+        renderTranscriptionReviewSummary(checked.result);
+      } else {
+        renderTranscriptionReviewSummary(null);
+      }
+      S.captions = normalizeCaptions(data.captions || []);
+      pushHistoryState(`Re-transcribed with ${data.engine || provider}`);
+      if (transcriptLanguageLabel) transcriptLanguageLabel.textContent = data.language || 'Auto-detected';
+      if (transcriptionEngineLabel) transcriptionEngineLabel.textContent = data.engine || provider;
+      renderCaptionsList();
+      renderTimeline();
+      renderCanvas();
+      showToast(`Transcript updated with ${data.engine || provider}. Use Undo to restore your previous captions.`);
+    } catch (error) {
+      if (transcriptionReviewSummary) {
+        transcriptionReviewSummary.textContent = `Could not re-transcribe: ${error.message}. Your current captions were kept.`;
+        transcriptionReviewSummary.classList.remove('hidden');
+        transcriptionReviewSummary.classList.add('is-warning');
+      }
+    } finally {
+      S.isTranscribing = false;
+      if (btnRetranscribe) {
+        btnRetranscribe.disabled = false;
+        btnRetranscribe.textContent = oldLabel;
+      }
+    }
+  }
+
+  if (btnRetranscribe) btnRetranscribe.addEventListener('click', retranscribeFromEditor);
+
   function showUploadError(msg) {
     uploadError.textContent = msg;
     uploadError.classList.remove('hidden');
@@ -16417,7 +16665,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           start: parseFloat(Array.isArray(w) ? w[0] : (w.start || w.s || 0)),
           e: parseFloat(Array.isArray(w) ? w[1] : (w.end || w.e || 0)),
           end: parseFloat(Array.isArray(w) ? w[1] : (w.end || w.e || 0)),
-          key: Boolean(w.key || markedKey)
+          key: Boolean(w.key || markedKey),
+          needsReview: Boolean(w.needsReview)
         };
       }).filter(w => w.t);
 
@@ -18696,8 +18945,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           const isHero = Boolean(wo.key);
           const chip = document.createElement('button');
           chip.type = 'button';
-          chip.className = 'caption-word-chip' + (isHero ? ' is-key' : '');
-          chip.title = 'Click to toggle 👑 Gold Hero Highlight on this word';
+          chip.className = 'caption-word-chip' + (isHero ? ' is-key' : '') + (wo.needsReview ? ' needs-review' : '');
+          chip.title = wo.needsReview
+            ? 'The two speech engines heard different words here. Replay this moment and check the transcript.'
+            : 'Click to toggle 👑 Gold Hero Highlight on this word';
           chip.innerHTML = (isHero ? '👑 ' : '') + (wo.t || wo.word || '');
           chip.style.cssText = isHero
             ? 'font-size:11px; padding:2px 8px; border-radius:4px; background:linear-gradient(135deg,#FFC72C,#D99000); color:#000; font-weight:800; border:none; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.3);'

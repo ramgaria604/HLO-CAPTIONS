@@ -321,7 +321,7 @@ def phonetic_word_to_hinglish(word):
 # High-frequency spelling standardization dictionary for creator Hinglish & English
 SPELLING_CORRECTIONS = {
     # Video / Creator / Tech terms
-    "vedio": "video", "vedios": "videos", "bideo": "video", "vidio": "video", "vid": "video",
+    "vedio": "video", "vedios": "videos", "bideo": "video", "vidio": "video",
     "channal": "channel", "chenal": "channel", "chenel": "channel", "chanel": "channel",
     "subcribe": "subscribe", "sabscribe": "subscribe", "subscrib": "subscribe", "subscibe": "subscribe",
     "subcribers": "subscribers", "sabscribers": "subscribers",
@@ -331,12 +331,12 @@ SPELLING_CORRECTIONS = {
     "kontent": "content", "kantent": "content",
     "fichar": "feature", "fichars": "features",
     "kaption": "caption", "kaptions": "captions", "captn": "caption",
-    "insta": "Instagram", "instgram": "Instagram", "yt": "YouTube", "utube": "YouTube",
+    "instgram": "Instagram", "utube": "YouTube",
     "bayral": "viral", "vairal": "viral", "virul": "viral",
     "aadio": "audio", "audeo": "audio",
     "seting": "settings", "setings": "settings",
     "scren": "screen", "skreen": "screen",
-    "aplication": "application", "ap": "app",
+    "aplication": "application",
     "notifaction": "notification", "notifactions": "notifications",
     "camra": "camera", "cemera": "camera",
     "phon": "phone", "mobail": "mobile", "smartphon": "smartphone",
@@ -365,7 +365,7 @@ SPELLING_CORRECTIONS = {
     "tols": "tools", "toolz": "tools", "tul": "tool", "tuls": "tools",
     "quallity": "quality", "kwality": "quality", "qualiti": "quality",
     "tutoral": "tutorial", "tutoreal": "tutorial", "tutrial": "tutorial",
-    "mesage": "message", "messege": "message", "massage": "message",
+    "mesage": "message", "messege": "message",
     "fotage": "footage", "broll": "B-roll",
 
     # Common Hindi/Hinglish colloquial words
