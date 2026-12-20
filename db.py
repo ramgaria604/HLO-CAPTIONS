@@ -149,6 +149,18 @@ def init_db():
                 );
                 """)
 
+                # A durable idempotency ledger: a verified Razorpay payment may
+                # only grant credits once, even if the browser retries callback.
+                cur.execute("""
+                CREATE TABLE IF NOT EXISTS credited_payments (
+                    payment_id VARCHAR(255) PRIMARY KEY,
+                    order_id VARCHAR(255),
+                    credits INTEGER NOT NULL,
+                    account_keys JSONB,
+                    created_at DOUBLE PRECISION NOT NULL
+                );
+                """)
+
                 # 4. Redeemed coupons table
                 cur.execute("""
                 CREATE TABLE IF NOT EXISTS redeemed_coupons (
@@ -286,6 +298,14 @@ def _one_time_import_json(cur):
                         p.get("date"),
                         Json(p)
                     ))
+                    if p.get("payment_id"):
+                        legacy_keys = [str(k) for k in (p.get("device_id"), (p.get("email") or "").strip().lower()) if k]
+                        cur.execute("""
+                            INSERT INTO credited_payments (payment_id, order_id, credits, account_keys, created_at)
+                            VALUES (%s, %s, %s, %s, %s)
+                            ON CONFLICT (payment_id) DO NOTHING;
+                        """, (str(p["payment_id"]), oid, int(p.get("credits") or 0), Json(legacy_keys),
+                              float(p.get("timestamp") or time.time())))
         except Exception as e:
             print("[DB] Notice importing razorpay_payments.json:", e)
 
@@ -594,6 +614,136 @@ def db_save_razorpay_payments(payments_data):
     except Exception as e:
         print("[DB] Error saving payments:", e)
         return False
+
+
+def db_is_ready():
+    """Return True only when PostgreSQL is configured and app tables initialize."""
+    if not is_db_enabled():
+        return False
+    try:
+        init_db()
+        if not _db_initialized:
+            return False
+        with get_db() as conn:
+            if not conn:
+                return False
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1;")
+                return cur.fetchone() == (1,)
+    except Exception as e:
+        print("[DB] Readiness check failed:", e)
+        return False
+
+
+def db_apply_verified_payment(payment_record, account_keys, user_id="", expires_at=None):
+    """Persist a verified payment and credit all linked identifiers atomically.
+
+    Returns (ok, already_applied, total_credits, error). A failed DB write never
+    falls back to ephemeral files for paid credits.
+    """
+    if not db_is_ready():
+        return False, False, 0, "Credit database is not available"
+    if not isinstance(payment_record, dict):
+        return False, False, 0, "Payment record is invalid"
+    payment_id = str(payment_record.get("payment_id") or "").strip()
+    order_id = str(payment_record.get("order_id") or "").strip()
+    try:
+        credits = int(payment_record.get("credits") or 0)
+    except (TypeError, ValueError):
+        credits = 0
+    if not payment_id or credits <= 0:
+        return False, False, 0, "Verified payment details are incomplete"
+
+    account_keys = list(dict.fromkeys(str(k).strip() for k in (account_keys or []) if str(k).strip()))
+    email = str(payment_record.get("email") or "").strip().lower()
+    name = str(payment_record.get("name") or "").strip()
+    user_id = str(user_id or "").strip()
+    effective_order_id = order_id or payment_id
+
+    try:
+        init_db()
+        with get_db() as conn:
+            if not conn:
+                return False, False, 0, "Credit database is not available"
+            with conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO credited_payments (payment_id, order_id, credits, account_keys, created_at)
+                    VALUES (%s, %s, %s, %s, %s)
+                    ON CONFLICT (payment_id) DO NOTHING
+                    RETURNING payment_id;
+                """, (payment_id, effective_order_id, credits, Json(account_keys), time.time()))
+                inserted = cur.fetchone() is not None
+
+                if not inserted:
+                    cur.execute("""
+                        SELECT GREATEST(
+                            COALESCE((SELECT MAX(credits) FROM device_credits WHERE id = ANY(%s)), 0),
+                            COALESCE((SELECT credits FROM user_credits WHERE user_id = %s), 0)
+                        );
+                    """, (account_keys or [""], user_id or None))
+                    current = cur.fetchone()[0] or 0
+                    return True, True, int(current), None
+
+                cur.execute("""
+                    SELECT GREATEST(
+                        COALESCE((SELECT MAX(credits) FROM device_credits WHERE id = ANY(%s)), 0),
+                        COALESCE((SELECT credits FROM user_credits WHERE user_id = %s), 0)
+                    );
+                """, (account_keys or [""], user_id or None))
+                total_credits = int(cur.fetchone()[0] or 0) + credits
+                now = time.time()
+
+                for account_key in account_keys:
+                    cur.execute("""
+                        INSERT INTO device_credits (id, email, name, credits, used, has_paid, expires_at, created_at, data)
+                        VALUES (%s, %s, %s, %s, 0, TRUE, %s, %s, %s)
+                        ON CONFLICT (id) DO UPDATE SET
+                            email = COALESCE(NULLIF(EXCLUDED.email, ''), device_credits.email),
+                            name = COALESCE(NULLIF(EXCLUDED.name, ''), device_credits.name),
+                            credits = EXCLUDED.credits,
+                            has_paid = TRUE,
+                            expires_at = COALESCE(EXCLUDED.expires_at, device_credits.expires_at);
+                    """, (account_key, email, name, total_credits, expires_at, now,
+                          Json({"email": email, "name": name, "has_paid": True})))
+
+                if user_id:
+                    cur.execute("""
+                        INSERT INTO user_credits (user_id, email, name, credits, used, has_paid, expires_at, created_at, last_login, data)
+                        VALUES (%s, %s, %s, %s, 0, TRUE, %s, %s, %s, %s)
+                        ON CONFLICT (user_id) DO UPDATE SET
+                            email = COALESCE(NULLIF(EXCLUDED.email, ''), user_credits.email),
+                            name = COALESCE(NULLIF(EXCLUDED.name, ''), user_credits.name),
+                            credits = EXCLUDED.credits,
+                            has_paid = TRUE,
+                            expires_at = COALESCE(EXCLUDED.expires_at, user_credits.expires_at),
+                            last_login = EXCLUDED.last_login;
+                    """, (user_id, email, name, total_credits, expires_at, now, now,
+                          Json({"email": email, "name": name, "has_paid": True})))
+
+                payment_record["order_id"] = effective_order_id
+                payment_record["timestamp"] = payment_record.get("timestamp") or now
+                cur.execute("""
+                    INSERT INTO payments (order_id, payment_id, pack_id, amount_inr, credits, device_id, email, name, timestamp, date_str, data)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (order_id) DO UPDATE SET
+                        payment_id = EXCLUDED.payment_id,
+                        pack_id = EXCLUDED.pack_id,
+                        amount_inr = EXCLUDED.amount_inr,
+                        credits = EXCLUDED.credits,
+                        device_id = EXCLUDED.device_id,
+                        email = EXCLUDED.email,
+                        name = EXCLUDED.name,
+                        timestamp = EXCLUDED.timestamp,
+                        date_str = EXCLUDED.date_str,
+                        data = EXCLUDED.data;
+                """, (effective_order_id, payment_id, payment_record.get("pack_id"),
+                      payment_record.get("amount_inr"), credits, payment_record.get("device_id"),
+                      email, name, payment_record["timestamp"], payment_record.get("date"),
+                      Json(payment_record)))
+                return True, False, total_credits, None
+    except Exception as e:
+        print("[DB] Atomic payment credit failed:", e)
+        return False, False, 0, "Could not save credits to the database"
 
 
 def db_load_coupons():
