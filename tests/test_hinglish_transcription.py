@@ -87,6 +87,40 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertIn("not configured", response.get_json()["error"])
 
+    @patch("requests.post")
+    @patch("app.subprocess.run")
+    def test_groq_auto_detect_defaults_to_full_accuracy_model(self, run_ffmpeg, post):
+        def create_audio(args, **kwargs):
+            Path(args[-1]).touch()
+            return Mock(returncode=0)
+
+        run_ffmpeg.side_effect = create_audio
+        provider_response = Mock()
+        provider_response.ok = True
+        provider_response.json.return_value = {
+            "language": "en",
+            "words": [{"word": "hello", "start": 0.1, "end": 0.4}],
+        }
+        post.return_value = provider_response
+
+        fd, media_name = tempfile.mkstemp(suffix=".mp4", dir=app.WORK)
+        os.close(fd)
+        media_path = Path(media_name)
+        try:
+            with patch.dict(os.environ, {"GROQ_API_KEY": "test-groq-key"}, clear=True):
+                with app.app.test_client() as client:
+                    response = client.post("/api/transcribe", json={
+                        "filename": media_path.name,
+                        "language": "auto",
+                        "transcription_provider": "groq",
+                    })
+        finally:
+            media_path.unlink(missing_ok=True)
+
+        self.assertEqual(response.status_code, 200, response.get_json())
+        sent_data = post.call_args.kwargs["data"]
+        self.assertIn(("model", "whisper-large-v3"), sent_data)
+
     def test_whisper_prompt_covers_sung_hinglish_lyrics_without_guessing(self):
         prompt = app.HINGLISH_WHISPER_PROMPT
         self.assertIn("गाने के lyrics", prompt)

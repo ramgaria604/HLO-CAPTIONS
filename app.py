@@ -2019,10 +2019,9 @@ def transcribe():
     groq_key = (os.environ.get("GROQ_API_KEY") or d.get("groq_api_key") or "").strip()
     groq_model = d.get("groq_model") or os.environ.get("GROQ_MODEL")
     if groq_model not in ("whisper-large-v3", "whisper-large-v3-turbo"):
-        # The larger multilingual model is more suitable for Hindi-English
-        # code-switching and lyric-heavy Hinglish; keep Turbo as the faster
-        # default for other languages.
-        groq_model = "whisper-large-v3" if is_hinglish else "whisper-large-v3-turbo"
+        # Accuracy is the default for every language and clip type. Turbo stays
+        # available as an explicit server override and as the retry fallback.
+        groq_model = "whisper-large-v3"
     groq_engine_name = "Groq Whisper Large v3" if groq_model == "whisper-large-v3" else "Groq Whisper Large v3 Turbo"
     if groq_key and transcription_provider == "groq":
         audio_for_groq = WORK / f"{name}_groq.flac"
