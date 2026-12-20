@@ -5877,7 +5877,7 @@ button {
 
 
 
-@media (max-width: 480px) {
+@media (max-width: 720px) {
 
   .front-showcase-grid {
 
@@ -11657,6 +11657,70 @@ button {
 #viewEditor .preset-card-art[data-preset-id="side_by_side_depth"],
 .front-card-art[data-preset-id="side_by_side_depth"] {
   background: linear-gradient(90deg, rgba(27, 111, 164, .20), transparent 48%, rgba(47, 213, 255, .15)), linear-gradient(145deg, #102332, #080d14) !important;
+}
+
+/* Give the remaining depth cards clearly different silhouettes in the picker. */
+.front-card-art[data-preset-id="prism_glass_depth"]::before {
+  content: "";
+  position: absolute;
+  inset: 23px 24% 12px;
+  background: linear-gradient(135deg, rgba(116, 230, 255, .14), rgba(255, 255, 255, .015) 48%, rgba(113, 199, 255, .12));
+  border: 1px solid rgba(158, 233, 255, .24);
+  clip-path: polygon(17% 0, 83% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+.front-card-art[data-preset-id="prism_glass_depth"] .front-card-big {
+  position: relative;
+  z-index: 1;
+  color: #EAFBFF !important;
+  text-shadow: 0 0 12px rgba(94, 218, 255, .55), 0 2px 8px #050b12;
+  letter-spacing: .04em;
+}
+.front-card-art[data-preset-id="celestial_monolith"]::before {
+  content: "";
+  position: absolute;
+  inset: 19px 19% 10px;
+  border: 1px solid rgba(225, 185, 121, .48);
+  background: linear-gradient(180deg, rgba(255, 230, 183, .10), transparent 30% 75%, rgba(210, 155, 79, .12));
+  clip-path: polygon(12% 0, 88% 0, 100% 9%, 100% 100%, 0 100%, 0 9%);
+  pointer-events: none;
+}
+.front-card-art[data-preset-id="celestial_monolith"] .front-card-big {
+  position: relative;
+  z-index: 1;
+  color: #F5E8CE !important;
+  text-shadow: 0 0 10px rgba(234, 186, 113, .32), 0 2px 8px #05080d;
+  letter-spacing: .045em;
+}
+.front-card-art[data-preset-id="editorial_depth_stack"]::before {
+  content: "";
+  position: absolute;
+  left: 15%;
+  top: 28px;
+  bottom: 13px;
+  width: 2px;
+  background: linear-gradient(180deg, transparent, #54E3A3 24% 76%, transparent);
+  box-shadow: 0 0 11px rgba(52, 211, 153, .55);
+  pointer-events: none;
+}
+.front-card-art[data-preset-id="editorial_depth_stack"]::after {
+  content: "ISSUE 01  /  TYPE STUDY";
+  position: absolute;
+  left: 21%;
+  bottom: 11px;
+  color: rgba(206, 226, 215, .70);
+  font: 600 6px/1 "Space Mono", monospace;
+  letter-spacing: .12em;
+  pointer-events: none;
+}
+.front-card-art[data-preset-id="editorial_depth_stack"] .front-card-big {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin-left: 20%;
+  color: #61E6AA !important;
+  letter-spacing: -.055em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .75);
 }
 
 @keyframes preset-caption-pop { from { transform: scale(.84); opacity: .45; } to { transform: scale(1); opacity: 1; } }

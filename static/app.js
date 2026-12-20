@@ -11961,7 +11961,7 @@ function drawSideBySideDepthPass(ctxFore, ctxBehind, cap, words, t, st, W, H, is
   const maxWingWidth = Math.max(1, Math.min(
     2 * (leftCenterX - edgeInset),
     2 * (W - rightCenterX - edgeInset)
-  ));
+  ) * 0.92);
   targetBehind.save();
   targetBehind.font = `900 ${wingFontSize}px ${fontFam}`;
   const widestWing = Math.max(
@@ -12149,7 +12149,7 @@ function drawSideBySideDepthPass(ctxFore, ctxBehind, cap, words, t, st, W, H, is
   // -------------------------------------------------------------------------
   // LAYER 3: FOREGROUND - FLOATING CHEST SUBTITLE WITH ACTIVE KARAOKE HIGHLIGHT
   // -------------------------------------------------------------------------
-  const subFontSize = Math.round(H * 0.046 * fontScale);
+  let subFontSize = Math.max(12, Math.round(H * 0.046 * fontScale));
   ctxFore.save();
   ctxFore.globalAlpha = alpha;
   ctxFore.font = `700 ${subFontSize}px ${fontFam}`;
@@ -12166,17 +12166,27 @@ function drawSideBySideDepthPass(ctxFore, ctxBehind, cap, words, t, st, W, H, is
     e: (typeof w.e === 'number') ? w.e : (typeof w.end === 'number' ? w.end : capEnd),
   }));
 
-  const spaceW = ctxFore.measureText(' ').width || (subFontSize * 0.28);
-  const measuredSub = wordTokens.map(wt => {
+  let spaceW = ctxFore.measureText(' ').width || (subFontSize * 0.28);
+  let measuredSub = wordTokens.map(wt => {
     const m = ctxFore.measureText(wt.text);
     return { ...wt, width: m.width };
   });
-
-  const totalSubW = measuredSub.reduce((acc, item) => acc + item.width, 0) + Math.max(0, measuredSub.length - 1) * spaceW;
+  let totalSubW = measuredSub.reduce((acc, item) => acc + item.width, 0) + Math.max(0, measuredSub.length - 1) * spaceW;
+  const maxSubTextWidth = W * 0.82;
+  if (totalSubW > maxSubTextWidth && totalSubW > 0) {
+    subFontSize = Math.max(12, Math.floor(subFontSize * maxSubTextWidth / totalSubW));
+    ctxFore.font = `700 ${subFontSize}px ${fontFam}`;
+    spaceW = ctxFore.measureText(' ').width || (subFontSize * 0.28);
+    measuredSub = wordTokens.map(wt => {
+      const m = ctxFore.measureText(wt.text);
+      return { ...wt, width: m.width };
+    });
+    totalSubW = measuredSub.reduce((acc, item) => acc + item.width, 0) + Math.max(0, measuredSub.length - 1) * spaceW;
+  }
   let curX = Math.round(subCenterX - totalSubW / 2);
 
   // Subtle dark capsule pill backdrop behind chest subtitle for 100% readability
-  const pillPadX = Math.round(subFontSize * 0.45);
+  const pillPadX = Math.min(Math.round(subFontSize * 0.45), Math.round(W * 0.025));
   const pillPadY = Math.round(subFontSize * 0.25);
   const pillH = subFontSize + pillPadY * 2;
   const pillW = totalSubW + pillPadX * 2;
