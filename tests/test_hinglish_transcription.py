@@ -13,9 +13,15 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         presets = app.stylelib.load_presets()
         ids = [preset["id"] for preset in presets]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), 17)
+        self.assertEqual(len(ids), 12)
         self.assertIn("chrome_liquid_mercury", ids)
         self.assertIn("side_by_side_depth", ids)
+        for removed_id in (
+            "adaptive_estate_flex", "aurora_spatial_depth",
+            "spatial_sandwich_syne", "real_estate_depth_split",
+            "sufi_divine_depth",
+        ):
+            self.assertNotIn(removed_id, ids)
         self.assertNotIn("cobalt_archive", ids)
         self.assertNotIn("saffron_editorial", ids)
 

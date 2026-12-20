@@ -11953,12 +11953,25 @@ function drawSideBySideDepthPass(ctxFore, ctxBehind, cap, words, t, st, W, H, is
   const subCenterY = Math.round(H * subYRatio + posDeltaY);
   const subCenterX = Math.round(W * 0.50);
 
-  // Typography sizing & max-width face clearance guard
-  let wingFontSize = Math.round(H * 0.125 * fontScale);
-  if (leftTxt.length > 5) {
-    wingFontSize = Math.round(wingFontSize * (5.0 / leftTxt.length));
+  // Fit both wings to the space available around the speaker. Character count
+  // is not a reliable width estimate (e.g. W/M vs I), and the previous guard
+  // checked only the left word, allowing a long right word to run off-screen.
+  let wingFontSize = Math.max(12, Math.round(H * 0.125 * fontScale));
+  const edgeInset = Math.round(W * 0.035);
+  const maxWingWidth = Math.max(1, Math.min(
+    2 * (leftCenterX - edgeInset),
+    2 * (W - rightCenterX - edgeInset)
+  ));
+  targetBehind.save();
+  targetBehind.font = `900 ${wingFontSize}px ${fontFam}`;
+  const widestWing = Math.max(
+    leftTxt ? targetBehind.measureText(leftTxt).width : 0,
+    rightTxt ? targetBehind.measureText(rightTxt).width : 0
+  );
+  if (widestWing > maxWingWidth) {
+    wingFontSize = Math.max(12, Math.floor(wingFontSize * maxWingWidth / widestWing));
   }
-  wingFontSize = Math.max(22, wingFontSize);
+  targetBehind.restore();
 
   // Animation progress
   const pEntry = progFactor(capStart, 0.18);

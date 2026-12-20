@@ -1738,10 +1738,10 @@ def load_presets():
     curated_order = [
         "chrome_liquid_mercury", "editorial_zine_dynamic", "torn_zine_cutout",
         "holo_aura_pill", "word_rise_cascade", "prism_tile_kinetic",
-        "prism_glass_depth", "celestial_monolith", "adaptive_estate_flex",
-        "aurora_spatial_depth", "editorial_depth_stack", "spatial_sandwich_syne",
-        "real_estate_depth_split", "sky_kinetic_duo", "kold_cinematic",
-        "sufi_divine_depth", "side_by_side_depth",
+        # Keep the three strongest, visually distinct depth treatments. The
+        # estate/aurora/sandwich variants repeated the same stacked hero layout.
+        "prism_glass_depth", "celestial_monolith", "editorial_depth_stack",
+        "sky_kinetic_duo", "kold_cinematic", "side_by_side_depth",
     ]
     by_id = {preset.get("id"): preset for preset in out}
     curated = [by_id[preset_id] for preset_id in curated_order if preset_id in by_id]
