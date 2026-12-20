@@ -17510,7 +17510,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           e.stopPropagation();
           const targetId = btn.getAttribute('data-tab');
           if (!targetId) return;
-          const isDesktop = window.innerWidth >= 900;
+          // Keep in sync with the editor CSS desktop breakpoint (960px).
+          const isDesktop = window.innerWidth >= 960;
           const isVisiblyOpen = S.drawerOpen && drawerPanel && !drawerPanel.classList.contains('collapsed') && !drawerPanel.hasAttribute('hidden');
           if (!isDesktop && isVisiblyOpen && S.activeTab === targetId) {
             closeDrawer();
@@ -17757,7 +17758,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   function closeDrawer() {
     // On desktop side-by-side layout, inspector panel stays docked on the right
-    if (window.innerWidth >= 900) return;
+    // At 960px and up the drawer is docked and the close control is hidden.
+    if (window.innerWidth >= 960) return;
     const iconChevron = $('iconDrawerChevron');
     if (iconChevron) iconChevron.style.transform = 'rotate(180deg)';
     S.drawerOpen = false;
