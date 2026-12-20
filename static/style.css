@@ -11660,6 +11660,9 @@ button {
 }
 
 /* Give the remaining depth cards clearly different silhouettes in the picker. */
+.front-showcase-grid:has(> .front-preset-card:nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .front-card-art[data-preset-id="prism_glass_depth"]::before {
   content: "";
   position: absolute;
