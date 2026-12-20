@@ -56,7 +56,7 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
     @patch("app.transcribe_with_elevenlabs")
     def test_transcribe_route_uses_server_key_and_reports_elevenlabs_engine(self, transcribe):
         transcribe.return_value = (
-            [(0.1, 0.4, "namaste"), (0.4, 0.8, "world")], None, "hin", True
+            [(0.1, 0.4, "namaste"), (0.4, 0.8, "world")], None, "hin", True, False
         )
         fd, media_name = tempfile.mkstemp(suffix=".mp4", dir=app.WORK)
         os.close(fd)
@@ -146,13 +146,14 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
             ],
         }
         post.return_value = response
-        words, status, language, is_hinglish = app.transcribe_with_elevenlabs(
+        words, status, language, is_hinglish, estimated_timing = app.transcribe_with_elevenlabs(
             Path(__file__), "test-key-not-a-secret", "hinglish", True
         )
 
         self.assertIsNone(status)
         self.assertEqual(language, "hin")
         self.assertTrue(is_hinglish)
+        self.assertFalse(estimated_timing)
         self.assertEqual(words, [(0.1, 0.5, "namaste"), (0.5, 0.8, "world")])
         call = post.call_args
         self.assertEqual(call.args[0], "https://api.elevenlabs.io/v1/speech-to-text")
@@ -168,7 +169,7 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         response.json.return_value = {"language_code": "hin", "words": []}
         post.return_value = response
 
-        words, status, language, is_hinglish = app.transcribe_with_elevenlabs(
+        words, status, language, is_hinglish, estimated_timing = app.transcribe_with_elevenlabs(
             Path(__file__), "test-key-not-a-secret", "hinglish", True
         )
 
@@ -176,6 +177,69 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         self.assertIsNone(status)
         self.assertEqual(language, "hin")
         self.assertTrue(is_hinglish)
+        self.assertFalse(estimated_timing)
+
+    @patch("app.probe", return_value={"duration": 2.0})
+    @patch("requests.post")
+    def test_elevenlabs_text_without_valid_word_times_is_kept_with_estimated_timing(self, post, _probe):
+        response = Mock()
+        response.ok = True
+        response.json.return_value = {
+            "language_code": "hin",
+            "text": "नमस्ते world",
+            "words": [
+                {"type": "word", "text": "broken-time", "start": 0.5, "end": 0.2},
+            ],
+        }
+        post.return_value = response
+
+        words, status, language, is_hinglish, estimated_timing = app.transcribe_with_elevenlabs(
+            Path(__file__), "test-key-not-a-secret", "hinglish", True
+        )
+
+        self.assertIsNone(status)
+        self.assertEqual(language, "hin")
+        self.assertTrue(is_hinglish)
+        self.assertTrue(estimated_timing)
+        self.assertEqual([word[2] for word in words], ["namaste", "world"])
+        self.assertGreater(words[0][1], words[0][0])
+        self.assertGreater(words[1][1], words[1][0])
+
+    @patch("requests.post")
+    @patch("app.subprocess.run")
+    def test_groq_segment_recovery_reports_estimated_word_timing(self, run_ffmpeg, post):
+        def create_audio(args, **kwargs):
+            Path(args[-1]).touch()
+            return Mock(returncode=0)
+
+        run_ffmpeg.side_effect = create_audio
+        provider_response = Mock()
+        provider_response.ok = True
+        provider_response.json.return_value = {
+            "language": "en",
+            "text": "hello there",
+            "words": [],
+            "segments": [{"start": 0.0, "end": 1.0, "text": "hello there", "words": []}],
+        }
+        post.return_value = provider_response
+
+        fd, media_name = tempfile.mkstemp(suffix=".mp4", dir=app.WORK)
+        os.close(fd)
+        media_path = Path(media_name)
+        try:
+            with patch.dict(os.environ, {"GROQ_API_KEY": "test-groq-key"}, clear=True):
+                with app.app.test_client() as client:
+                    response = client.post("/api/transcribe", json={
+                        "filename": media_path.name,
+                        "language": "en",
+                        "transcription_provider": "groq",
+                    })
+        finally:
+            media_path.unlink(missing_ok=True)
+
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(response.get_json()["timing_quality"], "estimated")
+        self.assertEqual([word[2] for word in response.get_json()["words"]], ["hello", "there"])
 
     def test_corrects_observed_proper_noun_and_romanized_errors(self):
         self.assertEqual(hinglish.standardize_spelling("ashtavakr"), "Ashtavakra")

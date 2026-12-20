@@ -1,6 +1,7 @@
 import db
 """CaptionStudio Pro: captions + auto-cuts + b-roll. Runs on your own computer."""
 import json
+import math
 import os
 import re
 import shutil
@@ -1727,7 +1728,7 @@ HINGLISH_WHISPER_PROMPT = (
 
 
 def transcribe_with_elevenlabs(path, api_key, raw_lang, is_hinglish):
-    """Transcribe a media file with Scribe v3 and return normalized timed words."""
+    """Transcribe a media file with Scribe and return words plus timing quality."""
     import requests
 
     language_codes = {
@@ -1757,29 +1758,60 @@ def transcribe_with_elevenlabs(path, api_key, raw_lang, is_hinglish):
             timeout=180,
         )
     if not response.ok:
-        return None, response.status_code, None
+        return None, response.status_code, None, False, False
 
     result = response.json()
     detected = str(result.get("language_code") or "").lower()
     is_hinglish_output = is_hinglish or (raw_lang in ("auto", "") and detected in ("hi", "hin", "hindi"))
     words = []
+    estimated_timing = False
     for item in result.get("words") or []:
         if item.get("type") not in (None, "word"):
             continue
         token = str(item.get("text") or "").strip()
         if not token:
             continue
+        try:
+            start = float(item.get("start"))
+            end = float(item.get("end"))
+        except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(start) and math.isfinite(end) and start >= 0 and end > start):
+            continue
         if is_hinglish_output and hinglish.is_devanagari(token):
             token = hinglish.devanagari_to_hinglish(token)
         token = hinglish.standardize_spelling(token)
-        words.append((float(item.get("start", 0)), float(item.get("end", 0)), token))
+        words.append((start, end, token))
 
     if words:
-        return words, None, detected, is_hinglish_output
+        return words, None, detected, is_hinglish_output, estimated_timing
+
+    # Keep text-only provider responses usable. Timing is necessarily estimated,
+    # and the API response labels it so the editor does not imply exact sync.
+    text = str(result.get("text") or "").strip()
+    tokens = text.split()
+    if tokens:
+        try:
+            duration = float((probe(path) or {}).get("duration") or 0)
+        except Exception:
+            duration = 0
+        if not math.isfinite(duration) or duration <= 0:
+            duration = max(1.0, len(tokens) * 0.32)
+        weights = [max(1, len(re.sub(r"[^\w']", "", token, flags=re.UNICODE))) ** 0.72 for token in tokens]
+        weight_total = sum(weights) or len(tokens)
+        cursor = 0.0
+        for token, weight in zip(tokens, weights):
+            start = cursor
+            cursor += duration * weight / weight_total
+            if is_hinglish_output and hinglish.is_devanagari(token):
+                token = hinglish.devanagari_to_hinglish(token)
+            words.append((round(start, 3), round(cursor, 3), hinglish.standardize_spelling(token)))
+        estimated_timing = True
+        return words, None, detected, is_hinglish_output, estimated_timing
+
     # The provider accepted the request but recognized no words (for example,
-    # silence). Keep this distinct from a failed HTTP request so callers can
-    # report an empty transcript instead of a misleading provider 502.
-    return [], None, detected, is_hinglish_output
+    # silence). Keep this distinct from a failed HTTP request.
+    return [], None, detected, is_hinglish_output, False
 
 
 def normalize_hinglish_words(words):
@@ -1983,13 +2015,14 @@ def transcribe():
     words = []
     detected_lang = target_label
     transcription_engine = None
+    estimated_timing = False
 
     if transcription_provider == "elevenlabs":
         eleven_key = elevenlabs_api_key()
         if not eleven_key:
             return err("ElevenLabs Scribe is selected, but ELEVENLABS_API_KEY is not configured on the server.", 503)
         try:
-            words, provider_status, detected_code, detected_hinglish = transcribe_with_elevenlabs(
+            words, provider_status, detected_code, detected_hinglish, estimated_timing = transcribe_with_elevenlabs(
                 WORK / name, eleven_key, raw_lang, is_hinglish
             )
             if provider_status:
@@ -2117,6 +2150,7 @@ def transcribe():
                         seg_words = [w for w in words if (s_start - 0.05) <= w[0] < (s_end + 0.05)]
                         # If word-level timestamps dropped more than 30% of this segment's words:
                         if len(seg_words) < len(seg_tokens) * 0.7:
+                            estimated_timing = True
                             words = [w for w in words if not (s_start <= w[0] < s_end)]
                             dur_per_token = max(0.12, (s_end - s_start) / len(seg_tokens))
                             for idx_t, tok in enumerate(seg_tokens):
@@ -2128,6 +2162,7 @@ def transcribe():
                                 words.append((w_s, w_e, tok))
 
                     if not words and res_json.get("text"):
+                        estimated_timing = True
                         full_text = res_json.get("text", "")
                         if raw_lang in ("hinglish", "en-in", "hi-latn", "hi_en") or hinglish.is_devanagari(full_text):
                             is_hinglish = True
@@ -2220,6 +2255,7 @@ def transcribe():
                             wt = hinglish.devanagari_to_hinglish(wt)
                         words.append((ws, we, wt))
                 elif len(valid_w) > 0:
+                    estimated_timing = True
                     for ws, we, wt in valid_w:
                         if is_hinglish and hinglish.is_devanagari(wt):
                             wt = hinglish.devanagari_to_hinglish(wt)
@@ -2233,6 +2269,7 @@ def transcribe():
                             m_tok = hinglish.devanagari_to_hinglish(m_tok)
                         words.append((round(tail_start + idx_m * step, 3), round(tail_start + (idx_m + 1) * step, 3), m_tok))
                 elif tokens:
+                    estimated_timing = True
                     dur = max(0.2, float(seg.end) - float(seg.start))
                     step = dur / len(tokens)
                     for idx_t, tok in enumerate(tokens):
@@ -2356,6 +2393,7 @@ def transcribe():
 
             if words:
                 transcription_engine = "Google Voice AI"
+                estimated_timing = True
         except Exception as exc:
             if 'wav_path' in locals() and wav_path.exists():
                 wav_path.unlink(missing_ok=True)
@@ -2409,7 +2447,7 @@ def transcribe():
         words = normalize_hinglish_words(words)
 
     caps = stylelib.build_captions(words, per=max(1, min(8, per)), max_keys=max(0, min(3, keys)))
-    timing_quality = "estimated" if transcription_engine == "Google Voice AI" else "word"
+    timing_quality = "estimated" if estimated_timing else "word"
     return jsonify(captions=caps, words=[[round(a, 3), round(b, 3), t] for a, b, t in words],
                    language=detected_lang, engine=transcription_engine or "Speech AI",
                    timing_quality=timing_quality)
