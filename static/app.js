@@ -13068,7 +13068,10 @@ function drawDimensionStoryReferencePass(frontCtx, behindCtx, time, style, W, H,
   const topBaseline = topSmallCenter + H * 0.082;
   const middleBaseline = middleSmallCenter + H * 0.06;
   const keyStyle = ['mixed', 'always', 'never'].includes(style.dimensionStoryKeyStyle) ? style.dimensionStoryKeyStyle : 'mixed';
-  const topCtx = behindEnabled && detected ? behindCtx : frontCtx;
+  // Keep the reference overlap in normal framing. When the head starts so high
+  // that the top-position floor would bury most of the key word, keep this block readable.
+  const topWouldBeOverOccluded = detected && headTop < H * 0.168;
+  const topCtx = behindEnabled && detected && !topWouldBeOverOccluded ? behindCtx : frontCtx;
 
   drawDimensionStorySmallLine(topCtx, topParts.small, time, pair.end, pair.shift, W / 2, topSmallCenter, W, H, showAll, pairFade);
   drawDimensionStoryKeyWord(topCtx, topParts.key, topCaptionIndex, time, pair.end, pair.shift, W / 2, topBaseline, W, H, 1, keyStyle, showAll, pairFade);

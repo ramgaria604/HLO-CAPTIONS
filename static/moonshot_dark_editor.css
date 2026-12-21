@@ -111,9 +111,72 @@
 #viewEditor .timeline-section {
   background: #111216 !important;
   border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
-  height: clamp(120px, 17dvh, 150px) !important;
-  padding: 6px 8px !important;
-  gap: 6px !important;
+  height: clamp(150px, 18dvh, 170px) !important;
+  min-height: 150px !important;
+  padding: 6px 8px 8px !important;
+  gap: 5px !important;
+}
+
+/* Give caption and video tracks their own vertical rows, with a clear gutter. */
+#viewEditor .timeline-header-bar {
+  flex: 0 0 auto !important;
+  min-height: 20px !important;
+  margin-bottom: 0 !important;
+}
+
+#viewEditor .timeline-track-wrap {
+  flex: 1 0 108px !important;
+  min-height: 108px !important;
+}
+
+#viewEditor .timeline-ribbon {
+  height: auto !important;
+  min-height: 108px !important;
+}
+
+#viewEditor .timeline-ruler {
+  flex: 0 0 18px !important;
+}
+
+#viewEditor .timeline-lane {
+  flex: 0 0 40px !important;
+  height: 40px !important;
+  margin-top: 4px !important;
+}
+
+#viewEditor .timeline-video-lane {
+  flex: 0 0 42px !important;
+  height: 42px !important;
+  margin-top: 4px !important;
+}
+
+#viewEditor .timeline-video-track {
+  height: 38px !important;
+}
+
+#viewEditor .timeline-scroll-container {
+  overscroll-behavior-x: contain;
+  scrollbar-width: auto !important;
+  scrollbar-color: rgba(255, 255, 255, 0.38) rgba(255, 255, 255, 0.05) !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+#viewEditor .timeline-scroll-container::-webkit-scrollbar {
+  height: 7px !important;
+}
+
+#viewEditor .timeline-scroll-container::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-radius: 999px;
+}
+
+#viewEditor .timeline-scroll-container::-webkit-scrollbar-thumb {
+  background: rgba(203, 213, 225, 0.42) !important;
+  border-radius: 999px;
+}
+
+#viewEditor .timeline-scroll-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(226, 232, 240, 0.62) !important;
 }
 
 #viewEditor .timeline-block {
