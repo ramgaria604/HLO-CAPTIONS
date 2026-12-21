@@ -14527,8 +14527,9 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       }
       S.presets.sort((a, b) => Number(Boolean(b.isDuo)) - Number(Boolean(a.isDuo)));
 
-      // Register 2 Multi-Frame Video Templates (Chrono Vault HUD + Atelier Zine Studio)
-      const videoTemplatePresets = [
+      // Multi-Frame Video Templates (Chrono Vault HUD + Atelier Zine Studio) removed per user request
+      const videoTemplatePresets = [];
+      const _unusedVideoTemplates = [
         {
           id: 'chrono_vault_hud',
           name: 'Chrono Vault HUD',

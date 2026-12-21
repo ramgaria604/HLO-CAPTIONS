@@ -766,7 +766,7 @@ def load_presets():
             "shadowColor": "#000000"
         }
     }
-    out.insert(0, sufi_item)
+    # removed sufi_item per user request
 
     # Side-by-Side Head Framing & Depth Preset (Reference Video 1:1)
     side_by_side_item = {
@@ -942,9 +942,7 @@ def load_presets():
         }
     }
     out.insert(0, white_pill_item)
-    out.insert(1, sky_kinetic_item)
-    out.insert(2, wealth_broll_item)
-    out.insert(3, side_by_side_item)
+    out.insert(1, wealth_broll_item)
 
     return out
 
