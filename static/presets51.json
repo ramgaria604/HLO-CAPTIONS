@@ -826,6 +826,10 @@
     "behindPerson": true,
     "dimensionStoryBehindPerson": true,
     "dimensionStoryKeyStyle": "mixed",
+    "dimensionStoryTopKeyOpacity": 0.95,
+    "dimensionStoryTopKeyBlend": "normal",
+    "dimensionStoryMiddleKeyOpacity": 0.88,
+    "dimensionStoryMiddleKeyBlend": "normal",
     "previewWord": "DIMENSION STORY",
     "fontFamily": "Poppins",
     "big": {

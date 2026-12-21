@@ -422,7 +422,9 @@
             </div>
             <!-- STACKED COMPOSITING CANVASES: Behind (2) -> Cutout (3) -> Fore (4) -->
             <canvas id="behindCanvas" class="stage-canvas-layer stage-layer-behind"></canvas>
+            <canvas id="dimensionStoryTopKeyCanvas" class="stage-canvas-layer stage-layer-dimension-top-key" aria-hidden="true"></canvas>
             <canvas id="personCanvas" class="stage-canvas-layer stage-layer-person"></canvas>
+            <canvas id="dimensionStoryMiddleKeyCanvas" class="stage-canvas-layer stage-layer-dimension-middle-key" aria-hidden="true"></canvas>
             <canvas id="captionCanvas" class="stage-canvas-layer stage-layer-fore"></canvas>
             <div id="previewDebugBadge" class="preview-debug-badge hidden"></div>
             <span id="stagePresetName" style="display:none;"></span>
@@ -1320,6 +1322,32 @@
                   <option value="always">Always slanted</option>
                   <option value="never">Never slanted</option>
                 </select>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">
+                  <div>
+                    <label for="inputDimensionStoryTopKeyOpacity" style="display:flex;justify-content:space-between;color:#cbd5e1;font-size:12px;">
+                      <span>Top key opacity</span><span id="valDimensionStoryTopKeyOpacity" class="val-badge">95%</span>
+                    </label>
+                    <input type="range" id="inputDimensionStoryTopKeyOpacity" min="60" max="100" step="1" value="95" class="styled-slider" style="width:100%;">
+                  </div>
+                  <div>
+                    <label for="selectDimensionStoryTopKeyBlend" style="display:block;color:#cbd5e1;font-size:12px;">Top key blend</label>
+                    <select id="selectDimensionStoryTopKeyBlend" class="text-input" style="width:100%;margin-top:5px;">
+                      <option value="normal">Normal</option><option value="multiply">Multiply</option><option value="overlay">Overlay</option><option value="soft-light">Soft light</option><option value="hard-light">Hard light</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="inputDimensionStoryMiddleKeyOpacity" style="display:flex;justify-content:space-between;color:#cbd5e1;font-size:12px;">
+                      <span>Middle key opacity</span><span id="valDimensionStoryMiddleKeyOpacity" class="val-badge">88%</span>
+                    </label>
+                    <input type="range" id="inputDimensionStoryMiddleKeyOpacity" min="60" max="100" step="1" value="88" class="styled-slider" style="width:100%;">
+                  </div>
+                  <div>
+                    <label for="selectDimensionStoryMiddleKeyBlend" style="display:block;color:#cbd5e1;font-size:12px;">Middle key blend</label>
+                    <select id="selectDimensionStoryMiddleKeyBlend" class="text-input" style="width:100%;margin-top:5px;">
+                      <option value="normal">Normal</option><option value="multiply">Multiply</option><option value="overlay">Overlay</option><option value="soft-light">Soft light</option><option value="hard-light">Hard light</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
               <!-- Editorial Depth Stack Controls (See-Through Blend & Above Head / Below Torso) -->
@@ -2679,6 +2707,6 @@
     import { FilesetResolver, ImageSegmenter } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
     window.MediaPipeVision = { FilesetResolver, ImageSegmenter };
   </script>
-  <script src="/static/app.js?v=7.36.0"></script>
+  <script src="/static/app.js?v=7.37.0"></script>
 </body>
 </html>

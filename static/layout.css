@@ -367,6 +367,16 @@ html, body {
   pointer-events: none !important;
 }
 
+.stage canvas.stage-layer-dimension-top-key {
+  z-index: 2.5 !important;
+  pointer-events: none !important;
+}
+
+.stage canvas.stage-layer-dimension-middle-key {
+  z-index: 3.5 !important;
+  pointer-events: none !important;
+}
+
 #captionCanvas,
 .stage canvas.stage-layer-fore,
 .stage #captionCanvas {

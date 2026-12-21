@@ -313,6 +313,10 @@
   const behindCtx = behindCanvas ? behindCanvas.getContext('2d') : null;
   const personCanvas = $('personCanvas');
   const personCtx = personCanvas ? personCanvas.getContext('2d') : null;
+  const dimensionStoryTopKeyCanvas = $('dimensionStoryTopKeyCanvas');
+  const dimensionStoryTopKeyCtx = dimensionStoryTopKeyCanvas ? dimensionStoryTopKeyCanvas.getContext('2d') : null;
+  const dimensionStoryMiddleKeyCanvas = $('dimensionStoryMiddleKeyCanvas');
+  const dimensionStoryMiddleKeyCtx = dimensionStoryMiddleKeyCanvas ? dimensionStoryMiddleKeyCanvas.getContext('2d') : null;
   const btnStageFullscreen = $('btnStageFullscreen');
 
   // Transport elements
@@ -13035,7 +13039,7 @@ function drawDimensionStoryKeyWord(ctx, word, captionIndex, time, pairEnd, pairS
   ctx.restore();
 }
 
-function drawDimensionStoryReferencePass(frontCtx, behindCtx, time, style, W, H, isBehind, showAll, isPreview, personMaskCanvas) {
+function drawDimensionStoryReferencePass(frontCtx, behindCtx, time, style, W, H, isBehind, showAll, isPreview, personMaskCanvas, keyLayers = null) {
   const pair = findDimensionStoryPair(S.captions, time, S.selectedCaptionId, Boolean(showAll));
   if (!pair || !frontCtx) return;
   const behindEnabled = style.dimensionStoryBehindPerson !== false && Boolean(isBehind && behindCtx && behindCtx !== frontCtx);
@@ -13068,21 +13072,18 @@ function drawDimensionStoryReferencePass(frontCtx, behindCtx, time, style, W, H,
   const topBaseline = topSmallCenter + H * 0.082;
   const middleBaseline = middleSmallCenter + H * 0.06;
   const keyStyle = ['mixed', 'always', 'never'].includes(style.dimensionStoryKeyStyle) ? style.dimensionStoryKeyStyle : 'mixed';
-  // Keep the reference overlap in normal framing. When the head starts so high
-  // that the top-position floor would bury most of the key word, keep this block readable.
-  const topWouldBeOverOccluded = detected && headTop < H * 0.168;
-  const topCtx = behindEnabled && detected && !topWouldBeOverOccluded ? behindCtx : frontCtx;
-
-  drawDimensionStorySmallLine(topCtx, topParts.small, time, pair.end, pair.shift, W / 2, topSmallCenter, W, H, showAll, pairFade);
-  drawDimensionStoryKeyWord(topCtx, topParts.key, topCaptionIndex, time, pair.end, pair.shift, W / 2, topBaseline, W, H, 1, keyStyle, showAll, pairFade);
+  const topKeyCtx = keyLayers && keyLayers.topCtx ? keyLayers.topCtx : frontCtx;
+  const middleKeyCtx = keyLayers && keyLayers.middleCtx ? keyLayers.middleCtx : frontCtx;
+  drawDimensionStorySmallLine(frontCtx, topParts.small, time, pair.end, pair.shift, W / 2, topSmallCenter, W, H, showAll, pairFade);
+  drawDimensionStoryKeyWord(topKeyCtx, topParts.key, topCaptionIndex, time, pair.end, pair.shift, W / 2, topBaseline, W, H, 1, keyStyle, showAll, pairFade);
 
   const frontLineGap = H * 0.02;
   const frontKeyTop = middleSmallCenter + (H * 0.0375) / 2 + frontLineGap;
+  drawDimensionStoryKeyWord(middleKeyCtx, middleParts.key, middleCaptionIndex, time, pair.end, pair.shift, personCenterX, middleBaseline, W, H, 1, keyStyle, showAll, pairFade, Math.min(W * 0.8, personWidth * 1.12), frontKeyTop);
   drawDimensionStorySmallLine(frontCtx, middleParts.small, time, pair.end, pair.shift, personCenterX, middleSmallCenter, W, H, showAll, pairFade);
-  drawDimensionStoryKeyWord(frontCtx, middleParts.key, middleCaptionIndex, time, pair.end, pair.shift, personCenterX, middleBaseline, W, H, 0.625, keyStyle, showAll, pairFade, Math.min(W * 0.8, personWidth * 1.12), frontKeyTop);
 }
 
-function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview = false, personMaskCanvas = null) {
+function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview = false, personMaskCanvas = null, dimensionKeyLayers = null) {
   if (window._debugMode) {
     window._capdbg2Keys = window._capdbg2Keys || new Set();
     const capdbg2Key = `${isPreview}|${W}x${H}|${S.style && S.style.lineSpacing}`;
@@ -13124,7 +13125,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   try {
     if (st && st.id === 'dimension_story') {
-      drawDimensionStoryReferencePass(ctxFore, ctxBehind, t, st, W, H, isBehind, showAll, isPreview, personMaskCanvas);
+      drawDimensionStoryReferencePass(ctxFore, ctxBehind, t, st, W, H, isBehind, showAll, isPreview, personMaskCanvas, dimensionKeyLayers);
     } else if (st && (st.videoTemplate === 'specialRealEstate' || (S.realEstateConfig && S.realEstateConfig.enabled))) {
       drawSpecialRealEstateTemplate(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
     } else {
@@ -14559,7 +14560,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Invalidate stale caches so old deleted duplicates never persist
-    const CURRENT_PRESET_VER = 'v7.36.0';
+    const CURRENT_PRESET_VER = 'v7.37.0';
     try {
       if (localStorage.getItem('cs_preset_version') !== CURRENT_PRESET_VER) {
         localStorage.removeItem('cs_presets_cache');
@@ -17306,6 +17307,23 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     if (behindToggle) behindToggle.checked = behind;
     const keyStyle = $('selectDimensionStoryKeyStyle');
     if (keyStyle) keyStyle.value = ['mixed', 'always', 'never'].includes(S.style.dimensionStoryKeyStyle) ? S.style.dimensionStoryKeyStyle : 'mixed';
+    const normalizeBlend = (value) => ['normal', 'multiply', 'overlay', 'soft-light', 'hard-light'].includes(value) ? value : 'normal';
+    const syncKeyControl = (prefix, defaultOpacity, defaultBlend) => {
+      const opacityKey = `dimensionStory${prefix}KeyOpacity`;
+      const blendKey = `dimensionStory${prefix}KeyBlend`;
+      const rawOpacity = Number(S.style[opacityKey]);
+      const opacity = Number.isFinite(rawOpacity) ? Math.max(0.6, Math.min(1, rawOpacity)) : defaultOpacity;
+      S.style[opacityKey] = opacity;
+      S.style[blendKey] = normalizeBlend(S.style[blendKey] || defaultBlend);
+      const slider = $(`inputDimensionStory${prefix}KeyOpacity`);
+      const badge = $(`valDimensionStory${prefix}KeyOpacity`);
+      const select = $(`selectDimensionStory${prefix}KeyBlend`);
+      if (slider) slider.value = String(Math.round(opacity * 100));
+      if (badge) badge.textContent = `${Math.round(opacity * 100)}%`;
+      if (select) select.value = S.style[blendKey];
+    };
+    syncKeyControl('Top', 0.95, 'normal');
+    syncKeyControl('Middle', 0.88, 'normal');
   }
 
   function syncEditorialUI() {
@@ -18322,6 +18340,24 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         renderCanvas();
       });
     }
+    ['Top', 'Middle'].forEach((prefix) => {
+      const opacityInput = $(`inputDimensionStory${prefix}KeyOpacity`);
+      const opacityValue = $(`valDimensionStory${prefix}KeyOpacity`);
+      const blendSelect = $(`selectDimensionStory${prefix}KeyBlend`);
+      if (opacityInput) opacityInput.addEventListener('input', (e) => {
+        if (!S.style || S.style.id !== 'dimension_story') return;
+        const opacity = Math.max(0.6, Math.min(1, (Number(e.target.value) || (prefix === 'Top' ? 95 : 88)) / 100));
+        S.style[`dimensionStory${prefix}KeyOpacity`] = opacity;
+        if (opacityValue) opacityValue.textContent = `${Math.round(opacity * 100)}%`;
+        renderCanvas();
+      });
+      if (blendSelect) blendSelect.addEventListener('change', (e) => {
+        if (!S.style || S.style.id !== 'dimension_story') return;
+        const mode = ['normal', 'multiply', 'overlay', 'soft-light', 'hard-light'].includes(e.target.value) ? e.target.value : 'normal';
+        S.style[`dimensionStory${prefix}KeyBlend`] = mode;
+        renderCanvas();
+      });
+    });
 
     const inputDualPlaneBehindY = $('inputDualPlaneBehindY');
     const valDualPlaneBehindY = $('valDualPlaneBehindY');
@@ -19676,7 +19712,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     const cw = Math.max(2, Math.round(w * dpr));
     const ch = Math.max(2, Math.round(h * dpr));
 
-    [captionCanvas, behindCanvas, personCanvas].forEach(cnv => {
+    [captionCanvas, behindCanvas, personCanvas, dimensionStoryTopKeyCanvas, dimensionStoryMiddleKeyCanvas].forEach(cnv => {
       if (cnv) {
         if (cnv.width !== cw || cnv.height !== ch) {
           cnv.width = cw;
@@ -20701,6 +20737,41 @@ let segExportBehindCanvas = null;
 let segExportBehindCtx = null;
 let segExportForeCanvas = null;
 let segExportForeCtx = null;
+let dimensionStoryTopExportCanvas = null;
+let dimensionStoryTopExportCtx = null;
+let dimensionStoryMiddleExportCanvas = null;
+let dimensionStoryMiddleExportCtx = null;
+
+function ensureDimensionStoryExportKeyLayers(W, H) {
+  const ensure = (canvas, ctx) => {
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      ctx = canvas.getContext('2d');
+    }
+    if (canvas.width !== W || canvas.height !== H) {
+      canvas.width = W;
+      canvas.height = H;
+    }
+    ctx.clearRect(0, 0, W, H);
+    return { canvas, ctx };
+  };
+  ({ canvas: dimensionStoryTopExportCanvas, ctx: dimensionStoryTopExportCtx } = ensure(dimensionStoryTopExportCanvas, dimensionStoryTopExportCtx));
+  ({ canvas: dimensionStoryMiddleExportCanvas, ctx: dimensionStoryMiddleExportCtx } = ensure(dimensionStoryMiddleExportCanvas, dimensionStoryMiddleExportCtx));
+  return { topCanvas: dimensionStoryTopExportCanvas, topCtx: dimensionStoryTopExportCtx, middleCanvas: dimensionStoryMiddleExportCanvas, middleCtx: dimensionStoryMiddleExportCtx };
+}
+
+function compositeDimensionStoryKey(ctx, canvas, style, prefix) {
+  if (!ctx || !canvas) return;
+  const allowed = ['normal', 'multiply', 'overlay', 'soft-light', 'hard-light'];
+  const mode = allowed.includes(style && style[`dimensionStory${prefix}KeyBlend`]) ? style[`dimensionStory${prefix}KeyBlend`] : 'normal';
+  const rawOpacity = Number(style && style[`dimensionStory${prefix}KeyOpacity`]);
+  const opacity = Number.isFinite(rawOpacity) ? Math.max(0.6, Math.min(1, rawOpacity)) : (prefix === 'Top' ? 0.95 : 0.88);
+  ctx.save();
+  ctx.globalCompositeOperation = mode === 'normal' ? 'source-over' : mode;
+  ctx.globalAlpha = opacity;
+  ctx.drawImage(canvas, 0, 0);
+  ctx.restore();
+}
 
 async function ensureSegmenterLoaded() {
   if (segmenterInstance) return segmenterInstance;
@@ -21369,6 +21440,19 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
         personCtx.clearRect(0, 0, personCanvas.width, personCanvas.height);
         personCtx.scale(dpr, dpr);
       }
+      const dimensionKeysEnabled = Boolean(S.style && S.style.id === 'dimension_story');
+      const dimensionBlendModes = ['normal', 'multiply', 'overlay', 'soft-light', 'hard-light'];
+      const topKeyBlend = dimensionBlendModes.includes(S.style?.dimensionStoryTopKeyBlend) ? S.style.dimensionStoryTopKeyBlend : 'normal';
+      const middleKeyBlend = dimensionBlendModes.includes(S.style?.dimensionStoryMiddleKeyBlend) ? S.style.dimensionStoryMiddleKeyBlend : 'normal';
+      [[dimensionStoryTopKeyCanvas, dimensionStoryTopKeyCtx, topKeyBlend, S.style?.dimensionStoryTopKeyOpacity ?? 0.95],
+        [dimensionStoryMiddleKeyCanvas, dimensionStoryMiddleKeyCtx, middleKeyBlend, S.style?.dimensionStoryMiddleKeyOpacity ?? 0.88]].forEach(([canvas, keyCtx, blend, opacity]) => {
+        if (!canvas || !keyCtx) return;
+        keyCtx.setTransform(1, 0, 0, 1, 0, 0);
+        keyCtx.clearRect(0, 0, canvas.width, canvas.height);
+        keyCtx.scale(dpr, dpr);
+        canvas.style.mixBlendMode = dimensionKeysEnabled ? blend : 'normal';
+        canvas.style.opacity = dimensionKeysEnabled ? String(Math.max(0.6, Math.min(1, Number(opacity) || 1))) : '1';
+      });
 
       t = (vid && typeof vid.currentTime === 'number') ? vid.currentTime : 0;
       const candidates = S.captions.filter(c => t >= c.start && t <= c.end);
@@ -21617,7 +21701,8 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
             }
 
             // Draw behind typography onto behindCtx
-            if (activeCap) drawCanvasTypography(ctx, isBehindStyle ? (behindCtx || ctx) : ctx, activeCap, words, t, S.style || {}, w, h, isBehindStyle, isShowAll, isPreview, lastLiveMaskCanvas);
+            if (activeCap) drawCanvasTypography(ctx, isBehindStyle ? (behindCtx || ctx) : ctx, activeCap, words, t, S.style || {}, w, h, isBehindStyle, isShowAll, isPreview, lastLiveMaskCanvas,
+              dimensionKeysEnabled ? { topCtx: dimensionStoryTopKeyCtx, middleCtx: dimensionStoryMiddleKeyCtx } : null);
 
             // Draw person cutout onto personCanvas
             if (personCtx && vid && vid.readyState >= 2 && lastLiveMaskCanvas) {
@@ -21652,14 +21737,16 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
         } else {
           // Fallback if segmenter failed on device
           if (activeCap) {
-            drawCanvasTypography(ctx, null, activeCap, words, t, S.style || {}, w, h, false, isShowAll, isPreview);
+            drawCanvasTypography(ctx, null, activeCap, words, t, S.style || {}, w, h, false, isShowAll, isPreview, null,
+              dimensionKeysEnabled ? { topCtx: dimensionStoryTopKeyCtx, middleCtx: dimensionStoryMiddleKeyCtx } : null);
             drawAutoEmojis(ctx, activeCap, words, t, S.style || {}, w, h);
           }
         }
       } else {
         // Normal foreground preset rendering
         if (activeCap) {
-          drawCanvasTypography(ctx, null, activeCap, words, t, S.style || {}, w, h, false, isShowAll, isPreview);
+          drawCanvasTypography(ctx, null, activeCap, words, t, S.style || {}, w, h, false, isShowAll, isPreview, null,
+            dimensionKeysEnabled ? { topCtx: dimensionStoryTopKeyCtx, middleCtx: dimensionStoryMiddleKeyCtx } : null);
           drawAutoEmojis(ctx, activeCap, words, t, S.style || {}, w, h);
         }
       }
@@ -24105,6 +24192,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
               segExportForeCanvas.width = W; segExportForeCanvas.height = H;
             }
             segExportForeCtx.clearRect(0, 0, W, H);
+            const dimensionKeyLayers = S.style && S.style.id === 'dimension_story' ? ensureDimensionStoryExportKeyLayers(W, H) : null;
 
             exportMaskFrameIdx++;
             let maskCanvas = null;
@@ -24132,7 +24220,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
 
             // Separate lines into behind and front contexts
             const _tCapBehind0 = performance.now();
-            drawCanvasTypography(segExportForeCtx, isBehindStyle ? segExportBehindCtx : null, activeCap, words, t, S.style || {}, W, H, isBehindStyle, false, false, maskCanvas);
+            drawCanvasTypography(segExportForeCtx, isBehindStyle ? segExportBehindCtx : null, activeCap, words, t, S.style || {}, W, H, isBehindStyle, false, false, maskCanvas, dimensionKeyLayers);
             dbgCaptionMs += (performance.now() - _tCapBehind0);
 
             // PROBLEM A Point 3 & 4: Check mask validity and log
@@ -24164,6 +24252,10 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
             if (!maskOk) {
               // Person not detected in this frame: safely draw captions in front without aborting export
               drawBehindSegCanvas();
+              if (dimensionKeyLayers) {
+                compositeDimensionStoryKey(ctx, dimensionKeyLayers.topCanvas, S.style || {}, 'Top');
+                compositeDimensionStoryKey(ctx, dimensionKeyLayers.middleCanvas, S.style || {}, 'Middle');
+              }
               ctx.drawImage(segExportForeCanvas, 0, 0, W, H);
               drawAutoEmojis(ctx, activeCap, words, t, S.style || {}, W, H);
             } else {
@@ -24173,6 +24265,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
               // a) video frame (already drawn to ctx)
               // b) behind captions/graphics
               drawBehindSegCanvas();
+              if (dimensionKeyLayers) compositeDimensionStoryKey(ctx, dimensionKeyLayers.topCanvas, S.style || {}, 'Top');
 
               // Special Real Estate: Person Glow behind person cutout
               if (((S.realEstateConfig && S.realEstateConfig.enabled && S.realEstateConfig.personGlow !== false) || (S.style && S.style.videoTemplate === 'specialRealEstate')) && maskCanvas) {
@@ -24202,6 +24295,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
               ctx.drawImage(segExportCutoutCanvas, 0, 0, W, H);
 
               // d) front captions/graphics
+              if (dimensionKeyLayers) compositeDimensionStoryKey(ctx, dimensionKeyLayers.middleCanvas, S.style || {}, 'Middle');
               ctx.drawImage(segExportForeCanvas, 0, 0, W, H);
               drawAutoEmojis(ctx, activeCap, words, t, S.style || {}, W, H);
             }
@@ -24210,7 +24304,21 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
             lastExportMaskCanvas = null;
             exportMaskFrameIdx = 0;
             const _tCapStd0 = performance.now();
-            drawCanvasTypography(ctx, null, activeCap, words, t, S.style || {}, W, H, isBehind, false);
+            if (S.style && S.style.id === 'dimension_story') {
+              const dimensionKeyLayers = ensureDimensionStoryExportKeyLayers(W, H);
+              if (!segExportForeCanvas) {
+                segExportForeCanvas = document.createElement('canvas');
+                segExportForeCtx = segExportForeCanvas.getContext('2d');
+              }
+              if (segExportForeCanvas.width !== W || segExportForeCanvas.height !== H) { segExportForeCanvas.width = W; segExportForeCanvas.height = H; }
+              segExportForeCtx.clearRect(0, 0, W, H);
+              drawCanvasTypography(segExportForeCtx, null, activeCap, words, t, S.style || {}, W, H, isBehind, false, false, null, dimensionKeyLayers);
+              compositeDimensionStoryKey(ctx, dimensionKeyLayers.topCanvas, S.style || {}, 'Top');
+              compositeDimensionStoryKey(ctx, dimensionKeyLayers.middleCanvas, S.style || {}, 'Middle');
+              ctx.drawImage(segExportForeCanvas, 0, 0, W, H);
+            } else {
+              drawCanvasTypography(ctx, null, activeCap, words, t, S.style || {}, W, H, isBehind, false);
+            }
             dbgCaptionMs += (performance.now() - _tCapStd0);
             drawAutoEmojis(ctx, activeCap, words, t, S.style || {}, W, H);
           }
