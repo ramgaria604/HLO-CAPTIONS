@@ -1805,11 +1805,9 @@ def load_presets():
     # A focused picker catalog: each design uses a distinct renderer treatment.
     # Legacy style definitions above remain available to already-saved projects.
     catalog = [
-        {"id": "dimension_story", "name": "Dimension Story", "category": "behind", "badge": "HEAD TRACK",
+        {"id": "dimension_story", "name": "Dimension Story", "category": "editorial", "badge": "TOP LINE",
          "previewWord": "Some homes get", "layout": "line", "animation": "fade", "wordsPerCaption": 5,
-         "position": 0.12, "behindPerson": True, "depthAccent": True, "depthAccentY": 0.20,
-         "subtitlePosition": 0.12, "personAwarePlacement": True,
-         "depthWordStrategy": "clean-line-above-subject", "depthBehindWordRatio": 0.0,
+         "position": 0.12,
          "highlightColor": "#FFFFFF", "baseColor": "#FFFFFF",
          "fontFamily": "Inter", "fontScale": 1.0, "textCase": "asIs",
          "key": role("Inter", "Arial", 0.045, "#FFFFFF", bold=True, weight=800, upper=False,

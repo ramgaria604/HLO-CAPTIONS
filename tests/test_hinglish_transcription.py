@@ -20,17 +20,18 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         self.assertIn("estate_frame", ids)
         self.assertEqual(
             {preset["category"] for preset in presets},
-            {"popular", "behind", "editorial", "neon", "desi"},
+            {"popular", "editorial", "neon", "desi"},
         )
-        depth_styles = [preset for preset in presets if preset.get("behindPerson")]
-        self.assertEqual({preset["id"] for preset in depth_styles}, {"dimension_story"})
-        for preset in depth_styles:
-            self.assertTrue(preset.get("personAwarePlacement"), preset["id"])
-            self.assertEqual(preset.get("depthWordStrategy"), "clean-line-above-subject")
-            self.assertEqual(preset.get("depthBehindWordRatio"), 0.0)
-        dimension_story = next(p for p in depth_styles if p["id"] == "dimension_story")
+        depth_styles = [preset for preset in presets if preset.get("behindPerson") or preset.get("depthAccent")]
+        self.assertEqual(depth_styles, [])
+        dimension_story = next(p for p in presets if p["id"] == "dimension_story")
+        self.assertEqual(dimension_story["category"], "editorial")
+        self.assertEqual(dimension_story["badge"], "TOP LINE")
+        self.assertEqual(dimension_story["position"], 0.12)
+        self.assertFalse(dimension_story.get("behindPerson", False))
+        self.assertFalse(dimension_story.get("depthAccent", False))
+        self.assertFalse(dimension_story.get("personAwarePlacement", False))
         self.assertNotIn("editorialOpacity", dimension_story)
-        self.assertTrue(dimension_story.get("personAwarePlacement"))
         self.assertEqual(dimension_story.get("previewWord"), "Some homes get")
         self.assertNotIn("editorialPalette", dimension_story)
         for removed_id in (

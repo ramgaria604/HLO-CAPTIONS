@@ -12046,3 +12046,46 @@ button {
     max-width: none;
   }
 }
+
+/* Phone editor: keep the preview controls on one clean, usable row. */
+@media (max-width: 600px) {
+  .transport-bar.moonshot-transport-bar {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 8px !important;
+    gap: 8px !important;
+    overflow: hidden !important;
+  }
+
+  .transport-bar.moonshot-transport-bar .transport-left-group,
+  .transport-bar.moonshot-transport-bar .transport-right-group {
+    min-width: 0 !important;
+    flex: 0 0 auto !important;
+    gap: 7px !important;
+  }
+
+  /* Auto already selects smooth preview on touch phones; this selector and
+     timeline zoom also exist in the timeline's own controls. */
+  .transport-bar.moonshot-transport-bar .preview-quality-wrap,
+  .transport-bar.moonshot-transport-bar #btnTlZoomOut,
+  .transport-bar.moonshot-transport-bar #btnTlZoomIn {
+    display: none !important;
+  }
+
+  .transport-bar.moonshot-transport-bar .history-controls-group {
+    margin-left: 0 !important;
+    gap: 3px !important;
+  }
+
+  .transport-bar.moonshot-transport-bar #btnFitDropdown {
+    min-height: 34px !important;
+    padding: 0 9px !important;
+  }
+
+  .editor-body.drawer-open .stage-section {
+    row-gap: 2px !important;
+  }
+}
