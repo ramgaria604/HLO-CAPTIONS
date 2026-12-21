@@ -9,24 +9,30 @@ import app
 
 
 class HinglishTranscriptionNormalizationTests(unittest.TestCase):
-    def test_preset_picker_exposes_the_rebuilt_distinct_catalog(self):
+    def test_preset_picker_exposes_the_focused_distinct_catalog(self):
         presets = app.stylelib.load_presets()
         ids = [preset["id"] for preset in presets]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), 15)
-        self.assertIn("rift_depth", ids)
-        self.assertIn("split_frequency", ids)
+        self.assertEqual(len(ids), 6)
+        self.assertIn("dimension_story", ids)
         self.assertIn("hinglish_heartbeat", ids)
         self.assertIn("estate_frame", ids)
         self.assertEqual(
             {preset["category"] for preset in presets},
-            {"popular", "viral", "behind", "dynamic", "editorial", "neon", "desi", "retro"},
+            {"popular", "behind", "editorial", "neon", "desi"},
         )
+        depth_styles = [preset for preset in presets if preset.get("behindPerson")]
+        self.assertEqual({preset["id"] for preset in depth_styles}, {"dimension_story"})
+        for preset in depth_styles:
+            self.assertTrue(preset.get("editorialDepthStack"), preset["id"])
+            self.assertEqual(preset.get("depthWordStrategy"), "one-keyword-behind")
+            self.assertEqual(preset.get("depthBehindWordRatio"), 0.25)
         for removed_id in (
             "adaptive_estate_flex", "aurora_spatial_depth",
             "spatial_sandwich_syne", "real_estate_depth_split",
             "sufi_divine_depth", "noir_atelier", "prism_afterglow",
-            "dimension_story", "chrome_liquid_mercury", "side_by_side_depth",
+            "chrome_liquid_mercury", "side_by_side_depth", "split_frequency",
+            "mono_impact", "lime_current", "pixel_afterhours", "rift_depth", "cobalt_signature",
         ):
             self.assertNotIn(removed_id, ids)
         self.assertNotIn("cobalt_archive", ids)
@@ -46,6 +52,8 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
 
         app_js = (Path(app.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
         self.assertIn("st.id === 'dimension_story'", app_js)
+        self.assertIn("st.editorialDepthStack", app_js)
+        self.assertIn("customPalette ? 0 : capIdx % palettes.length", app_js)
         self.assertGreaterEqual(app_js.count("preset.roles?.accent || preset.accent || {}"), 3)
         self.assertGreaterEqual(app_js.count("card.style.setProperty('--preset-accent', color);"), 2)
         self.assertNotIn("Yellow Box Pop", app_js)

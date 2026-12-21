@@ -5096,7 +5096,10 @@ function drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H
   // Frame 03s: Emerald Green ("EIGHTY")
   // Frame 06s: Royal Purple ("THIS", "AND")
   // Frame 12s: Cobalt Blue ("DIRECT", "EASIER")
-  const palettes = (st && st.id === 'spatial_sandwich_syne') ? [
+  const customPalette = Array.isArray(st?.editorialPalette) && st.editorialPalette.length >= 3
+    ? { left: st.editorialPalette[0], mid: st.editorialPalette[1], right: st.editorialPalette[2] }
+    : null;
+  const palettes = customPalette ? [customPalette] : (st && st.id === 'spatial_sandwich_syne') ? [
     { left: '#0052FF', mid: '#0088FF', right: '#00D2FF' }, // 0 Electric Cobalt / Cyan
     { left: '#E2E8F0', mid: '#94A3B8', right: '#475569' }, // 1 Liquid Chrome / Silver
     { left: '#00F0FF', mid: '#0099FF', right: '#7928CA' }, // 2 Cyber Ice / Violet
@@ -5335,8 +5338,6 @@ function drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H
   // Helper to split words into Big Anchor Hero Word + Companion Lead Words
   const pickHeroAndLead = (wordList) => {
     if (!wordList || wordList.length === 0) return { hero: null, lead: [] };
-    if (wordList.length === 1) return { hero: Object.assign({}, wordList[0], { s: wordList[0].s }), lead: [] };
-
     let keyIdx = wordList.findIndex(w => Boolean(w.key));
     if (keyIdx === -1) {
       // 1. Check for digits / numbers ($100, 80, 50%) or number words (eighty, million, etc.)
@@ -5363,9 +5364,17 @@ function drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H
       keyIdx = (bestIdx !== -1) ? bestIdx : 0;
     }
 
-    const cardStart = typeof wordList[0].s === 'number' ? wordList[0].s : 0;
-    const hero = Object.assign({}, wordList[keyIdx], { s: cardStart });
-    const lead = wordList.filter((_, idx) => idx !== keyIdx);
+    const behindRatio = Math.max(0.10, Math.min(0.45, Number(st?.depthBehindWordRatio) || 0.25));
+    const heroCount = Math.min(wordList.length, Math.max(1, Math.round(wordList.length * behindRatio)));
+    const firstHeroIdx = Math.max(0, Math.min(wordList.length - heroCount, keyIdx - Math.floor((heroCount - 1) / 2)));
+    const heroWords = wordList.slice(firstHeroIdx, firstHeroIdx + heroCount);
+    const hero = Object.assign({}, heroWords[0], {
+      t: heroWords.map(w => w.t || w.word || '').join(' '),
+      s: Math.max(...heroWords.map(w => typeof w.s === 'number' ? w.s : capStart)),
+      words: heroWords
+    });
+    const heroIndexSet = new Set(heroWords);
+    const lead = wordList.filter(w => !heroIndexSet.has(w));
     return { hero, lead };
   };
 
@@ -5420,7 +5429,7 @@ function drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H
     currPair.lead,
     currPair.hero,
     slot,
-    palettes[capIdx % palettes.length],
+    palettes[customPalette ? 0 : capIdx % palettes.length],
     currExitFade,
     evalT,
     fullInstant
@@ -13978,7 +13987,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         drawKineticLineScenePass(ctxFore, cap, words, t, st, W, H, showAll, kineticLineKey);
       } else if (st.adaptiveEstateFlex || st.id === 'adaptive_estate_flex') {
         drawAdaptiveEstateFlexPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
-      } else if (st.id === 'editorial_depth_stack' || st.id === 'spatial_sandwich_syne' || st.id === 'dimension_story') {
+      } else if (st.editorialDepthStack || st.id === 'editorial_depth_stack' || st.id === 'spatial_sandwich_syne' || st.id === 'dimension_story') {
         drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
       } else if (st.id === 'real_estate_depth_split') {
         drawRealEstateDepthSplitPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
@@ -15442,7 +15451,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Refresh the curated catalog while preserving user-created presets.
-    const CURRENT_PRESET_VER = 'v8.0.0';
+    const CURRENT_PRESET_VER = 'v9.0.0';
     const excludedBuiltInPresetIds = new Set([
       'yellow_box', 'box_pop', 'golden_hour', 'gold_luxury', 'monument',
       'spatial_yellow', 'magenta_estate', 'electric_kinetic_stack',
@@ -15493,12 +15502,15 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       }
     } catch (_) {}
 
-    // A compact fallback mirrors the new catalog if the presets API is unavailable.
+    // Keep the fallback identical to the curated server catalog.
     if (!S.presets || S.presets.length === 0) {
       S.presets = [
-        { id: 'soft_focus', name: 'Soft Focus', category: 'popular', badge: 'CINEMA', previewWord: 'TAKE IT SLOW', layout: 'line', animation: 'fade', position: 0.77, highlightColor: '#B8D8D0', baseColor: '#F5F2EA', key: { font: 'Cormorant Garamond', color: '#B8D8D0', bold: true, italic: true }, filler: { font: 'Cormorant Garamond', color: '#F5F2EA' } },
-        { id: 'rift_depth', name: 'Rift Depth', category: 'behind', badge: 'DEPTH', previewWord: 'MAKE SPACE', layout: 'stack', animation: 'slide-up', position: 0.55, behindPerson: true, depthAccent: true, highlightColor: '#E64052', baseColor: '#F8F4EE', key: { font: 'Anton', color: '#E64052', bold: true, upper: true }, filler: { font: 'DM Serif Display', color: '#F8F4EE' } },
-        { id: 'pixel_afterhours', name: 'Pixel Afterhours', category: 'retro', badge: '8-BIT', previewWord: 'LEVEL UP', layout: 'stack', animation: 'flip', position: 0.75, highlightColor: '#7CF7B2', baseColor: '#E7FFF3', key: { font: 'Space Mono', color: '#7CF7B2', bold: true, upper: true }, filler: { font: 'Space Mono', color: '#E7FFF3', bold: true } }
+        { id: 'dimension_story', name: 'Dimension Story', category: 'behind', badge: 'DEPTH STORY', previewWord: 'FEEL THE SPACE', layout: 'stack', animation: 'slide-up', wordsPerCaption: 5, position: 0.20, behindPerson: true, depthAccent: true, depthAccentY: 0.23, editorialDepthStack: true, editorialSlotMode: 'top', depthWordStrategy: 'one-keyword-behind', depthBehindWordRatio: 0.25, editorialPalette: ['#178B57', '#26B879', '#0F6941'], highlightColor: '#26B879', baseColor: '#F7F6F1', key: { font: 'Montserrat', color: '#26B879', bold: true, weight: 900 }, filler: { font: 'Inter', color: '#F7F6F1' } },
+        { id: 'soft_focus', name: 'Soft Focus', category: 'popular', badge: 'CINEMA', previewWord: 'TAKE IT SLOW', layout: 'line', animation: 'fade', wordsPerCaption: 5, position: 0.77, highlightColor: '#B8D8D0', baseColor: '#F5F2EA', key: { font: 'Cormorant Garamond', color: '#B8D8D0', bold: true, italic: true }, filler: { font: 'Cormorant Garamond', color: '#F5F2EA' } },
+        { id: 'paper_relay', name: 'Paper Relay', category: 'editorial', badge: 'PRINT', previewWord: 'A NEW PAGE', layout: 'stack', animation: 'fade', wordsPerCaption: 5, position: 0.76, highlightColor: '#E35E43', baseColor: '#F7F1E6', key: { font: 'Bodoni Moda', color: '#E35E43', bold: true, italic: true }, filler: { font: 'Space Mono', color: '#F7F1E6', upper: true } },
+        { id: 'halo_signal', name: 'Halo Signal', category: 'neon', badge: 'LIGHT', previewWord: 'STAY BRIGHT', layout: 'line', animation: 'glow', wordsPerCaption: 5, position: 0.74, highlightColor: '#67E8F9', baseColor: '#F1F5F9', key: { font: 'Syne', color: '#67E8F9', bold: true, weight: 800, glow: '#67E8F9', glowSize: 0.075 }, filler: { font: 'Inter', color: '#F1F5F9' } },
+        { id: 'hinglish_heartbeat', name: 'Hinglish Heartbeat', category: 'desi', badge: 'DESI TYPE', previewWord: 'DIL SE BOLD', layout: 'stack', animation: 'pop', wordsPerCaption: 5, position: 0.76, highlightColor: '#F06A51', baseColor: '#FFF3E7', key: { font: 'Poppins', color: '#F06A51', bold: true, italic: true }, filler: { font: 'Poppins', color: '#FFF3E7' } },
+        { id: 'estate_frame', name: 'Estate Frame', category: 'editorial', badge: 'PROPERTY', previewWord: 'SPACE TO LIVE', layout: 'stack', animation: 'slide-up', wordsPerCaption: 5, position: 0.73, highlightColor: '#55C7B4', baseColor: '#F4F1E9', key: { font: 'Montserrat', color: '#55C7B4', bold: true, upper: true }, filler: { font: 'DM Serif Display', color: '#F4F1E9' } }
       ];
     }
     // 1. Instant cache load: render immediately so screen is never blank
@@ -17606,13 +17618,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   const PRESET_DRAWER_CATEGORIES = [
     { id: 'popular', name: 'Popular', badge: 'PICKED', match: p => p.category === 'popular' },
-    { id: 'viral', name: 'Viral Formats', badge: 'PUNCH', match: p => p.category === 'viral' },
     { id: 'behind', name: 'Behind the Person', badge: 'DEPTH', match: p => p.category === 'behind' },
-    { id: 'dynamic', name: 'Dynamic', badge: 'MOTION', match: p => p.category === 'dynamic' },
     { id: 'editorial', name: 'Editorial', badge: 'TYPE', match: p => p.category === 'editorial' },
     { id: 'neon', name: 'Neon & FX', badge: 'LIGHT', match: p => p.category === 'neon' },
     { id: 'desi', name: 'Desi', badge: 'HINGLISH', match: p => p.category === 'desi' },
-    { id: 'retro', name: 'Retro', badge: 'PIXEL', match: p => p.category === 'retro' },
     { id: 'special', name: 'More styles', badge: 'OTHER', match: () => true }
   ];
 
