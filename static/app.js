@@ -12859,7 +12859,7 @@ function findDimensionStoryPair(captions, time, selectedCaptionId, allowSelected
   return null;
 }
 
-function dimensionStoryHeadTop(maskCanvas, W, H) {
+function dimensionStoryPersonBounds(maskCanvas, W, H) {
   if (!maskCanvas || !maskCanvas.width || !maskCanvas.height || typeof document === 'undefined') return null;
   const probeW = 64;
   const probeH = Math.max(64, Math.round(probeW * maskCanvas.height / maskCanvas.width));
@@ -12876,19 +12876,30 @@ function dimensionStoryHeadTop(maskCanvas, W, H) {
     _dimensionStoryMaskProbeCtx.clearRect(0, 0, probeW, probeH);
     _dimensionStoryMaskProbeCtx.drawImage(maskCanvas, 0, 0, probeW, probeH);
     const pixels = _dimensionStoryMaskProbeCtx.getImageData(0, 0, probeW, probeH).data;
+    let minX = probeW, minY = probeH, maxX = -1, maxY = -1;
     for (let y = 0; y < probeH; y++) {
-      let hits = 0;
       for (let x = 0; x < probeW; x++) {
-        if (pixels[(y * probeW + x) * 4 + 3] >= 48 && ++hits >= 3) return (y / probeH) * H;
+        if (pixels[(y * probeW + x) * 4 + 3] >= 48) {
+          minX = Math.min(minX, x);
+          minY = Math.min(minY, y);
+          maxX = Math.max(maxX, x);
+          maxY = Math.max(maxY, y);
+        }
       }
     }
+    if (maxX >= minX && maxY >= minY) return {
+      left: (minX / probeW) * W,
+      right: ((maxX + 1) / probeW) * W,
+      top: (minY / probeH) * H,
+      bottom: ((maxY + 1) / probeH) * H
+    };
   } catch (_) {}
   return null;
 }
 
 let _dimensionStoryMaskProbeCtx = null;
 
-function dimensionStoryPairHeadTop(pair, time, maskCanvas, W, H, isPreview) {
+function dimensionStoryPairPersonBounds(pair, time, maskCanvas, W, H, isPreview) {
   const capKey = pair.top.id || `${pair.index}:${Number(pair.top.start) || 0}`;
   const key = `${isPreview ? 'preview' : 'export'}:${W}x${H}:${capKey}`;
   let state = _dimensionStoryHeadSamples.get(key);
@@ -12899,27 +12910,29 @@ function dimensionStoryPairHeadTop(pair, time, maskCanvas, W, H, isPreview) {
   }
   const bucket = Math.floor(Math.max(0, time - pair.start) * 10);
   if (!state.frozen && maskCanvas && time <= pair.start + 0.3 && bucket !== state.lastBucket) {
-    const headTop = dimensionStoryHeadTop(maskCanvas, W, H);
-    if (headTop !== null) state.samples.push(headTop);
+    const bounds = dimensionStoryPersonBounds(maskCanvas, W, H);
+    if (bounds) state.samples.push(bounds);
     state.lastBucket = bucket;
   }
   if (!state.frozen && time >= pair.start + 0.3) {
     if (!state.samples.length && maskCanvas) {
-      const headTop = dimensionStoryHeadTop(maskCanvas, W, H);
-      if (headTop !== null) state.samples.push(headTop);
+      const bounds = dimensionStoryPersonBounds(maskCanvas, W, H);
+      if (bounds) state.samples.push(bounds);
     }
     state.frozen = true;
-    if (state.samples.length) {
-      const ordered = state.samples.slice().sort((a, b) => a - b);
-      state.value = ordered[Math.floor(ordered.length / 2)];
-    }
+    if (state.samples.length) state.value = dimensionStoryMedianBounds(state.samples);
   }
   if (state.value !== null) return state.value;
-  if (state.samples.length) {
-    const ordered = state.samples.slice().sort((a, b) => a - b);
-    return ordered[Math.floor(ordered.length / 2)];
-  }
+  if (state.samples.length) return dimensionStoryMedianBounds(state.samples);
   return null;
+}
+
+function dimensionStoryMedianBounds(samples) {
+  const median = (key) => {
+    const values = samples.map(item => item[key]).sort((a, b) => a - b);
+    return values[Math.floor(values.length / 2)];
+  };
+  return { left: median('left'), right: median('right'), top: median('top'), bottom: median('bottom') };
 }
 
 function dimensionStoryTextWidth(ctx, text, tracking) {
@@ -12979,7 +12992,7 @@ function drawDimensionStorySmallLine(ctx, smallWords, time, pairEnd, pairShift, 
   ctx.restore();
 }
 
-function drawDimensionStoryKeyWord(ctx, word, captionIndex, time, pairEnd, pairShift, cx, baseline, W, H, alpha, keyStyle, showAll, pairFade) {
+function drawDimensionStoryKeyWord(ctx, word, captionIndex, time, pairEnd, pairShift, cx, baseline, W, H, alpha, keyStyle, showAll, pairFade, maxWidth = W * 0.8) {
   if (!word) return;
   const wordStart = word.start + pairShift;
   const progress = showAll ? 1 : Math.max(0, Math.min(1, (time - wordStart) / 0.30));
@@ -12990,7 +13003,6 @@ function drawDimensionStoryKeyWord(ctx, word, captionIndex, time, pairEnd, pairS
   const mixedItalicWords = new Set(['difference', 'detail', 'remembered', 'home']);
   const italic = keyStyle === 'always' || (keyStyle === 'mixed' && mixedItalicWords.has(cleanWord));
   const letterSize = H * 0.105;
-  const maxWidth = W * 0.8;
   ctx.save();
   let fontSize = letterSize;
   ctx.font = `${italic ? 'italic ' : ''}800 ${fontSize}px "Poppins", sans-serif`;
@@ -13026,10 +13038,15 @@ function drawDimensionStoryReferencePass(frontCtx, behindCtx, time, style, W, H,
   const pair = findDimensionStoryPair(S.captions, time, S.selectedCaptionId, Boolean(showAll));
   if (!pair || !frontCtx) return;
   const behindEnabled = style.dimensionStoryBehindPerson !== false && Boolean(isBehind && behindCtx && behindCtx !== frontCtx);
-  const headTop = behindEnabled ? dimensionStoryPairHeadTop(pair, time, personMaskCanvas, W, H, isPreview) : null;
-  const detected = headTop !== null;
+  const personBounds = behindEnabled ? dimensionStoryPairPersonBounds(pair, time, personMaskCanvas, W, H, isPreview) : null;
+  const detected = personBounds !== null;
+  const headTop = detected ? personBounds.top : null;
   const topSmallCenter = detected ? Math.max(H * 0.095, headTop - H * 0.073) : H * 0.105;
-  const middleSmallCenter = detected ? Math.max(H * 0.40, Math.min(H * 0.55, headTop + H * 0.285)) : H * 0.46;
+  const personCenterX = detected ? (personBounds.left + personBounds.right) / 2 : W / 2;
+  const personWidth = detected ? Math.max(W * 0.24, personBounds.right - personBounds.left) : W * 0.8;
+  const middleSmallCenter = detected
+    ? Math.max(H * 0.56, Math.min(H * 0.78, personBounds.top + (personBounds.bottom - personBounds.top) * 0.66))
+    : H * 0.62;
   const selectedPreviewPair = Boolean(showAll && S.selectedCaptionId && (pair.top.id === S.selectedCaptionId || (pair.middle && pair.middle.id === S.selectedCaptionId)));
   const pairFade = selectedPreviewPair && (time < pair.start || time > pair.end)
     ? 1
@@ -13055,8 +13072,8 @@ function drawDimensionStoryReferencePass(frontCtx, behindCtx, time, style, W, H,
   drawDimensionStorySmallLine(topCtx, topParts.small, time, pair.end, pair.shift, W / 2, topSmallCenter, W, H, showAll, pairFade);
   drawDimensionStoryKeyWord(topCtx, topParts.key, topCaptionIndex, time, pair.end, pair.shift, W / 2, topBaseline, W, H, 1, keyStyle, showAll, pairFade);
 
-  drawDimensionStorySmallLine(frontCtx, middleParts.small, time, pair.end, pair.shift, W / 2, middleSmallCenter, W, H, showAll, pairFade);
-  drawDimensionStoryKeyWord(frontCtx, middleParts.key, middleCaptionIndex, time, pair.end, pair.shift, W / 2, middleBaseline, W, H, 0.625, keyStyle, showAll, pairFade);
+  drawDimensionStorySmallLine(frontCtx, middleParts.small, time, pair.end, pair.shift, personCenterX, middleSmallCenter, W, H, showAll, pairFade);
+  drawDimensionStoryKeyWord(frontCtx, middleParts.key, middleCaptionIndex, time, pair.end, pair.shift, personCenterX, middleBaseline, W, H, 0.625, keyStyle, showAll, pairFade, Math.min(W * 0.8, personWidth * 1.12));
 }
 
 function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview = false, personMaskCanvas = null) {
@@ -14536,7 +14553,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Invalidate stale caches so old deleted duplicates never persist
-    const CURRENT_PRESET_VER = 'v7.34.0';
+    const CURRENT_PRESET_VER = 'v7.35.0';
     try {
       if (localStorage.getItem('cs_preset_version') !== CURRENT_PRESET_VER) {
         localStorage.removeItem('cs_presets_cache');
