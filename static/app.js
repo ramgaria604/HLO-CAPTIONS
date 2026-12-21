@@ -282,52 +282,6 @@
   }
   window.setCaptionCase = setCaptionCase;
 
-  // Small, explicit API for the focused studio controls. Keep these setters in
-  // the editor's state-owning closure so slider and color inputs update both
-  // the live preview and the same style data used by export.
-  window.getStudioCaptionOptions = function () {
-    const style = S.style || {};
-    const isBehind = Boolean(style.behindPerson || style.depthAccent || style.dualPlaneHero ||
-      (style.roles && style.roles.accent && style.roles.accent.layer === 'behind'));
-    return {
-      fontScale: Number(style.fontScale) || 1,
-      baseColor: style.baseColor || '#ffffff',
-      highlightColor: style.highlightColor || '#e8fc06',
-      fontFamily: style.fontFamily || S.font || 'Poppins',
-      textCase: style.textCase || S.textCase || 'upper',
-      chunkMode: String(S.chunkMode || '3'),
-      lineSpacing: Number(style.lineSpacing) || 1.2,
-      letterSpacing: Number(style.letterSpacing) || 0,
-      behindPerson: isBehind,
-      hasWordTimings: Array.isArray(S.captions) && S.captions.some(cap => Array.isArray(cap.words) && cap.words.length > 0)
-    };
-  };
-
-  window.beginStudioCaptionEdit = function (label) {
-    pushHistoryState(label || 'Adjust caption style');
-  };
-
-  window.setStudioCaptionOption = function (key, value) {
-    const allowed = new Set(['fontScale', 'baseColor', 'highlightColor', 'lineSpacing', 'letterSpacing']);
-    if (!allowed.has(key)) return false;
-    if (!S.style) S.style = {};
-    if (key === 'baseColor' || key === 'highlightColor') {
-      if (!/^#[0-9a-f]{6}$/i.test(String(value))) return false;
-      S.style[key] = String(value);
-      if (key === 'baseColor') S.style._customBaseColorActive = true;
-      if (key === 'highlightColor') S.style._customColorActive = true;
-    } else {
-      const number = Number(value);
-      if (!Number.isFinite(number)) return false;
-      const bounds = key === 'fontScale' ? [0.6, 1.6] : key === 'lineSpacing' ? [0.96, 1.92] : [-0.06, 0.24];
-      S.style[key] = Math.max(bounds[0], Math.min(bounds[1], number));
-    }
-    if (typeof _heroSpriteCache !== 'undefined' && _heroSpriteCache.clear) _heroSpriteCache.clear();
-    if (key === 'fontScale' && typeof window.updateFontScaleUI === 'function') window.updateFontScaleUI();
-    renderCanvas(true);
-    return true;
-  };
-
   // --- DOM Elements ---
   const viewUpload = $('viewUpload');
   const viewEditor = $('viewEditor');
@@ -339,62 +293,6 @@
   const btnGenerateCaptions = $('btnGenerateCaptions');
   const selectedMediaName = $('selectedMediaName');
   const langSelect = $('langSelect');
-  const transcriptionProviderSelect = $('transcriptionProvider');
-  const transcriptionCrossCheck = $('transcriptionCrossCheck');
-  const editorTranscriptionProvider = $('editorTranscriptionProvider');
-  const editorTranscriptionCrossCheck = $('editorTranscriptionCrossCheck');
-  const transcriptionHintsInput = $('transcriptionHints');
-  const editorTranscriptionHintsInput = $('editorTranscriptionHints');
-  const btnRetranscribe = $('btnRetranscribe');
-  const transcriptionReviewSummary = $('transcriptionReviewSummary');
-  if (transcriptionHintsInput && editorTranscriptionHintsInput) {
-    transcriptionHintsInput.addEventListener('input', () => {
-      editorTranscriptionHintsInput.value = transcriptionHintsInput.value;
-    });
-    editorTranscriptionHintsInput.addEventListener('input', () => {
-      transcriptionHintsInput.value = editorTranscriptionHintsInput.value;
-    });
-  }
-  if (transcriptionProviderSelect) {
-    fetch('/api/transcription/providers')
-      .then(response => response.ok ? response.json() : null)
-      .then(status => {
-        if (!status) return;
-        const elevenOption = transcriptionProviderSelect.querySelector('option[value="elevenlabs"]');
-        if (elevenOption && !status.elevenlabs_available) {
-          elevenOption.disabled = true;
-          elevenOption.textContent = 'ElevenLabs Scribe v3 (server key missing)';
-        }
-        const editorElevenOption = editorTranscriptionProvider?.querySelector('option[value="elevenlabs"]');
-        if (editorElevenOption && !status.elevenlabs_available) {
-          editorElevenOption.disabled = true;
-          editorElevenOption.textContent = 'ElevenLabs Scribe v3 (server key missing)';
-        }
-        const canCrossCheck = Boolean(status.groq_available && status.elevenlabs_available);
-        [transcriptionCrossCheck, editorTranscriptionCrossCheck].forEach(input => {
-          if (!input) return;
-          input.disabled = !canCrossCheck;
-          if (!canCrossCheck) input.title = 'Cross-checking needs both Groq and ElevenLabs configured on the server.';
-        });
-      })
-      .catch(() => {});
-  }
-  if (transcriptionProviderSelect && editorTranscriptionProvider) {
-    transcriptionProviderSelect.addEventListener('change', () => {
-      editorTranscriptionProvider.value = transcriptionProviderSelect.value;
-    });
-    editorTranscriptionProvider.addEventListener('change', () => {
-      transcriptionProviderSelect.value = editorTranscriptionProvider.value;
-    });
-  }
-  if (transcriptionCrossCheck && editorTranscriptionCrossCheck) {
-    transcriptionCrossCheck.addEventListener('change', () => {
-      editorTranscriptionCrossCheck.checked = transcriptionCrossCheck.checked;
-    });
-    editorTranscriptionCrossCheck.addEventListener('change', () => {
-      transcriptionCrossCheck.checked = editorTranscriptionCrossCheck.checked;
-    });
-  }
   const scriptInput = $('scriptInput');
 
   const uploadProgressBox = $('uploadProgressBox');
@@ -457,8 +355,6 @@
 
   // Captions list
   const captionsList = $('captionsList');
-  const transcriptLanguageLabel = $('transcriptLanguageLabel');
-  const transcriptionEngineLabel = $('transcriptionEngineLabel');
   const captionCountBadge = $('captionCountBadge');
   const btnAddCaption = $('btnAddCaption');
   const btnSyncScriptModal = $('btnSyncScriptModal');
@@ -521,7 +417,7 @@
 
 function getWordPop(w, t, showAll, anim) {
   const wScale = (w && typeof w.scale === 'number' && w.scale > 0) ? w.scale : 1.0;
-  if (showAll || !w) return { visible: true, scale: wScale, scaleX: 1, dx: 0, dy: 0, opacity: 1.0 };
+  if (showAll || !w) return { visible: true, scale: wScale, dx: 0, dy: 0, opacity: 1.0 };
 
   if (typeof w.s === 'number') {
     const dt = t - w.s;
@@ -532,11 +428,11 @@ function getWordPop(w, t, showAll, anim) {
     }
 
     const isSlide = (anim === 'slide-up' || anim === 'slide-down' || anim === 'slide-left' || anim === 'slide-right');
-    const dur = isSlide ? 0.15 : ((anim === 'flip' || anim === 'bounce' || anim === 'glow') ? 0.32 : 0.25);
+    const dur = isSlide ? 0.15 : 0.25;
     if (dt < dur) {
       const p = Math.max(0, Math.min(1, dt / dur));
       const ease = 1 - Math.pow(1 - p, 3);
-      let dx = 0, dy = 0, scale = 1.0, scaleX = 1.0;
+      let dx = 0, dy = 0, scale = 1.0;
       const enterAnim = anim || 'pop';
       if (enterAnim === 'slide-up') {
         dy = 18 * (1 - ease);
@@ -548,52 +444,21 @@ function getWordPop(w, t, showAll, anim) {
         dx = -24 * (1 - ease);
       } else if (enterAnim === 'fade') {
         scale = 1.0;
-      } else if (enterAnim === 'pop') {
+      } else if (enterAnim === 'pop' || enterAnim === 'bounce') {
         scale = 0.84 + 0.16 * ease;
-      } else if (enterAnim === 'bounce') {
-        const back = 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
-        scale = 0.78 + 0.22 * back;
-      } else if (enterAnim === 'flip') {
-        // A fast horizontal fold-and-open reads as a flip in the 2D canvas renderer.
-        scaleX = Math.max(0.06, Math.sin(Math.PI * p / 2));
-        scale = 0.96 + 0.04 * ease;
-      } else if (enterAnim === 'glow') {
-        scale = 0.92 + 0.08 * ease;
       } else if (enterAnim === 'zoom') {
         scale = 0.50 + 0.50 * ease;
       } else if (enterAnim === 'none' || enterAnim === 'static') {
         scale = 1.0;
       }
-      return { visible: true, scale: scale * wScale, scaleX, dx, dy, opacity: (enterAnim === 'none' || enterAnim === 'static') ? 1.0 : ease };
+      return { visible: true, scale: scale * wScale, dx, dy, opacity: (enterAnim === 'none' || enterAnim === 'static') ? 1.0 : ease };
     }
 
     // Word already spoken: stays fully visible and stable at exactly (0,0)
-    return { visible: true, scale: wScale, scaleX: 1, dx: 0, dy: 0, opacity: 1.0 };
+    return { visible: true, scale: wScale, dx, dy, opacity: 1.0 };
   }
 
   return { visible: true, scale: wScale, dx: 0, dy: 0, opacity: 1.0 };
-}
-
-// Distinct sample phrases keep the template picker from making every two-line
-// design look like the same preset. These are preview copy only; captions stay untouched.
-const PRESET_PREVIEW_COPY = Object.freeze({
-  dubai_luxury_stack: ['PRIVATE', 'ESTATE'],
-  chrome_liquid_mercury: ['PURE', 'MOTION'],
-  torn_zine_cutout: ['MAKE', 'NOISE'],
-  acid_volt_ticker: ['MAKE', 'NOISE'],
-  porcelain_editorial_ribbon: ['MADE TO', 'LAST'],
-  espresso_analog_film: ['GOLDEN', 'HOUR'],
-  word_rise_cascade: ['WORD', 'BY WORD'],
-  velvet_spotlight_line: ['OWN THE', 'MOMENT'],
-  prism_tile_kinetic: ['SHIFT', 'YOUR FOCUS'],
-  kinetic_collage: ['MAKE', 'IMPOSSIBLE'],
-  obsidian_gold_couture: ['QUIET', 'LUXURY'],
-  cobalt_archive: ['EVERY', 'IMPACT']
-});
-
-function getPresetPreviewCopy(preset) {
-  const signature = PRESET_PREVIEW_COPY[preset && preset.id];
-  return signature ? { lead: signature[0], hero: signature[1] } : { lead: '', hero: '' };
 }
 
 // Configurable threshold: lines whose vertical center is <= this ratio are 'behind', lines below are 'front'
@@ -794,7 +659,7 @@ function getFaceSafeVerticalRatio(st, H, defaultRatio = 0.65, numLines = 1) {
 }
 
 function drawDualNeonPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBehind, showAll) {
-  const kRole = st.key || st.roles?.accent || st.accent || {}, fRole = st.filler || {};
+  const kRole = st.key || {}, fRole = st.filler || {};
   const kSize = Math.max(24, Math.round(base * (kRole.size || 0.165)));
   const fSize = Math.max(18, Math.round(base * (fRole.size || 0.115)));
   const leading = st.leading || 0.88;
@@ -820,7 +685,7 @@ function drawDualNeonPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBehind
     const anim1 = getWordPop(line1[0], t, showAll, st.animation);
     ctxFore.save();
     ctxFore.translate(W / 2 + (anim1.dx || 0), y1 + (anim1.dy || 0));
-    ctxFore.scale(anim1.scaleX || anim1.scale || 1, anim1.scale || 1);
+    ctxFore.scale(anim1.scale || 1, anim1.scale || 1);
     if (typeof anim1.opacity === 'number') ctxFore.globalAlpha *= anim1.opacity;
     ctxFore.font = `800 ${fSize}px "Poppins", "Montserrat", sans-serif`;
     ctxFore.textAlign = 'center';
@@ -863,7 +728,7 @@ function drawDualNeonPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBehind
 
     ctxTarget.save();
     ctxTarget.translate(W / 2 + (anim2.dx || 0), y2 + (anim2.dy || 0));
-    ctxTarget.scale(anim2.scaleX || anim2.scale || 1, anim2.scale || 1);
+    ctxTarget.scale(anim2.scale || 1, anim2.scale || 1);
     if (typeof anim2.opacity === 'number') ctxTarget.globalAlpha *= anim2.opacity;
     ctxTarget.font = `800 ${kSize}px "Poppins", "Montserrat", sans-serif`;
       ctxTarget.textAlign = 'center';
@@ -934,7 +799,7 @@ function drawKineticLensPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBeh
 
     ctxFore.save();
     ctxFore.translate(centerX, curveY);
-    ctxFore.scale(anim.scaleX || anim.scale || 1, anim.scale || 1);
+    ctxFore.scale(anim.scale, anim.scale);
     ctxFore.font = `${m.w.key ? 800 : 700} ${m.fs}px "Poppins", "Arial Black", sans-serif`;
 
     // Secondary words: dark rounded kinetic pill backing (Frame 8)
@@ -1012,7 +877,7 @@ function drawCrimson3DPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBehin
   // Pass 2 & 3: 3D Directional Extrusion & Front Bevel Face
   ctxTarget.save();
   ctxTarget.translate(W / 2 + (anim.dx || 0), cY + (anim.dy || 0));
-  ctxTarget.scale(anim.scaleX || anim.scale || 1, anim.scale || 1);
+  ctxTarget.scale(anim.scale || 1, anim.scale || 1);
   if (typeof anim.opacity === 'number') ctxTarget.globalAlpha *= anim.opacity;
   ctxTarget.font = `800 ${fs}px "Poppins", "Arial Black", sans-serif`;
   ctxTarget.textAlign = 'center';
@@ -1066,7 +931,7 @@ function drawChromeStudioPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBe
 
     ctxFore.save();
     ctxFore.translate(W / 2 + (anim1.dx || 0), y1 + (anim1.dy || 0));
-    ctxFore.scale(anim1.scaleX || anim1.scale || 1, anim1.scale || 1);
+    ctxFore.scale(anim1.scale || 1, anim1.scale || 1);
     if (typeof anim1.opacity === 'number') ctxFore.globalAlpha *= anim1.opacity;
     ctxFore.font = `900 ${kSize}px "Poppins", "Montserrat", sans-serif`;
     ctxFore.textAlign = 'center';
@@ -1115,7 +980,7 @@ function drawChromeStudioPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBe
 
     ctxFore.save();
     ctxFore.translate(W / 2 + (anim2.dx || 0), y2 + (anim2.dy || 0));
-    ctxFore.scale(anim2.scaleX || anim2.scale || 1, anim2.scale || 1);
+    ctxFore.scale(anim2.scale || 1, anim2.scale || 1);
     if (typeof anim2.opacity === 'number') ctxFore.globalAlpha *= anim2.opacity;
     ctxFore.font = `700 ${fSize}px "Inter", "Helvetica", sans-serif`;
     ctxFore.textAlign = 'center';
@@ -1190,7 +1055,7 @@ function canvasRolePaint(ctx, role, fallback, extent, box) {
 function drawStandardCanvasPass(ctxFore, ctxBehind, words, t, st, W, H, base, isBehind, showAll) {
   const ctx = isBehind && ctxBehind ? ctxBehind : ctxFore;
   if (!words || !words.length) return;
-  const kRole = st.key || st.roles?.accent || st.accent || {}, fRole = st.filler || {};
+  const kRole = st.key || {}, fRole = st.filler || {};
   const cY = H * (st.position || 0.72);
 
   // 1. Line splitting: 1-3 words stay on 1 single punchy line; 4+ words split cleanly in half
@@ -1213,7 +1078,7 @@ function drawStandardCanvasPass(ctxFore, ctxBehind, words, t, st, W, H, base, is
 
   // 3. Preserve each preset's authentic colors, highlights & gradients
   let smallColor = ov.customBase || st.baseColor || fRole.color || st.color || '#FFFFFF';
-  let bigColor = ov.customHighlight || st.highlightColor || (st.highlight && st.highlight.color) || kRole.color || st.accent?.color || '#FFE600';
+  let bigColor = ov.customHighlight || st.highlightColor || (st.highlight && st.highlight.color) || kRole.color || '#FFE600';
   let glowColor = st.glowColor || kRole.glow || st.glow || bigColor;
 
   // 4. Measure words per line & calculate safe auto-fit scale
@@ -1343,7 +1208,7 @@ function drawStandardCanvasPass(ctxFore, ctxBehind, words, t, st, W, H, base, is
         const wDx = (Number(wo.w && wo.w.dx) || 0) * W;
         const wDy = (Number(wo.w && wo.w.dy) || 0) * H;
         ctx.translate(wordCenterX + (anim.dx || 0) + wDx, lineY + (anim.dy || 0) + wDy);
-        ctx.scale(anim.scaleX || anim.scale || 1, anim.scale || 1);
+        ctx.scale(anim.scale || 1, anim.scale || 1);
         ctx.globalAlpha = Math.max(0, Math.min(1, anim.opacity || 1.0));
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1356,7 +1221,7 @@ function drawStandardCanvasPass(ctxFore, ctxBehind, words, t, st, W, H, base, is
           const boxW = (wo.unscaledWidth || (wo.width / (wo.wScale || 1.0))) + padX * 2;
           const boxH = fs * 1.20;
           ctx.save();
-          ctx.fillStyle = ov.customHighlight || st.highlightColor || (st.highlight && st.highlight.color) || (st.key && st.key.color) || st.accent?.color || st.pill || '#FFE600';
+          ctx.fillStyle = ov.customHighlight || st.highlightColor || (st.highlight && st.highlight.color) || (st.key && st.key.color) || st.pill || '#FFE600';
           ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
           ctx.shadowBlur = 8;
           ctx.beginPath();
@@ -1530,7 +1395,7 @@ function drawEstateDepthPass(ctxFore, ctxBehind, words, t, st, W, H, base, showA
     const heroYPos = crownPlace ? crownPlace.centerY : (H * (st.depthAccentY || 0.41));
     ctx.save();
     ctx.translate(W / 2 + (heroAnim.dx || 0), heroYPos + (heroAnim.dy || 0));
-    ctx.scale(heroAnim.scaleX || heroAnim.scale || 1, heroAnim.scale || 1);
+    ctx.scale(heroAnim.scale || 1, heroAnim.scale || 1);
     if (typeof heroAnim.opacity === 'number') ctx.globalAlpha = heroAnim.opacity;
     ctx.font = (kRole.italic ? 'italic ' : '') + (kRole.bold ? 900 : 800) + ' ' + fs + 'px ' + heroFont;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1644,7 +1509,7 @@ function drawSpecialFrontPass(ctx, words, t, st, W, H, base, showAll, capId) {
       ctx.save();
       const slideScale = Math.max(0.25, Math.min(1, W * 0.025 / 24));
       ctx.translate(x + (item.anim?.dx || 0) * slideScale, item.anim?.dy || 0);
-      ctx.scale(item.anim?.scaleX || item.anim?.scale || 1, item.anim?.scale || 1);
+      ctx.scale(item.anim?.scale || 1, item.anim?.scale || 1);
       if (typeof item.anim?.opacity === 'number') ctx.globalAlpha *= item.anim.opacity;
       ctx.font = item.font;
       if ('letterSpacing' in ctx) ctx.letterSpacing = `${(role.track || 0) * item.size}px`;
@@ -2619,7 +2484,7 @@ function drawInkStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind,
         const wDx = (Number(wo.w && wo.w.dx) || 0) * W;
         const wDy = (Number(wo.w && wo.w.dy) || 0) * H;
         targetCtx.translate(curX + (anim.dx || 0) + wDx, o.baseline + (anim.dy || 0) + wDy);
-        targetCtx.scale(anim.scaleX || anim.scale || 1, anim.scale || 1);
+        targetCtx.scale(anim.scale || 1, anim.scale || 1);
         targetCtx.globalAlpha *= (typeof anim.opacity === 'number' ? anim.opacity : 1.0);
         targetCtx.textBaseline = 'alphabetic';
         targetCtx.textAlign = 'left';
@@ -4097,7 +3962,6 @@ function renderUnifiedHeroWord(drawCtx, heroWord, capIndex, heroBox, st, W, H, t
     st.id === 'special_03' ||
     st.id === 'duo_03' ||
     st.id === 'editorial_depth_stack' ||
-    st.id === 'dimension_story' ||
     st.id === 'spatial_sandwich_syne' ||
     (st.name && st.name.toLowerCase().includes('real estate clr')) ||
     (st.name && st.name.toLowerCase().includes('editorial')) ||
@@ -4113,7 +3977,7 @@ function renderUnifiedHeroWord(drawCtx, heroWord, capIndex, heroBox, st, W, H, t
     colors = clrData.palette;
     colorIndex = clrData.colorIndex;
   } else {
-    const kRole = st.roles?.accent || st.accent || st.key || {};
+    const kRole = st.roles?.accent || st.key || {};
     let gradA = '#FFE600';
     let gradB = '#FF8A00';
     if (kRole.fill && kRole.fill.colors && kRole.fill.colors.length >= 2) {
@@ -4129,7 +3993,7 @@ function renderUnifiedHeroWord(drawCtx, heroWord, capIndex, heroBox, st, W, H, t
         gradB = match[0];
       }
     } else {
-      const baseCol = st.highlightColor || kRole.color || st.accent?.color || '#FFE600';
+      const baseCol = st.highlightColor || kRole.color || '#FFE600';
       gradA = baseCol;
       gradB = baseCol;
     }
@@ -5116,115 +4980,6 @@ function findLatestLingerCaption(captions, t, maxSec = 0.85) {
   return best;
 }
 
-function drawDimensionStoryReferencePass(ctxFore, cap, words, t, st, W, H, showAll) {
-  if (!ctxFore || !Array.isArray(words) || !words.length) return;
-  const phrase = words.map(w => String(w?.t || w?.word || '').trim()).filter(Boolean).join(' ');
-  if (!phrase) return;
-
-  const capStart = Number.isFinite(cap?.start) ? cap.start : (Number.isFinite(words[0]?.s) ? words[0].s : 0);
-  const capEnd = Number.isFinite(cap?.end) ? cap.end : (Number.isFinite(words[words.length - 1]?.e) ? words[words.length - 1].e : capStart + 2.5);
-  const now = Number.isFinite(t) ? t : capStart;
-  if (!showAll && now < capStart - 0.02) return;
-
-  const ease = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
-  const entrance = showAll ? 1 : ease((now - capStart) / 0.20);
-  const exit = showAll ? 1 : Math.min(1, Math.max(0, (capEnd - now) / 0.12));
-  const alpha = Math.min(1, entrance * 1.25) * exit;
-  if (alpha <= 0.005) return;
-
-  const family = '"Inter", "Montserrat", Arial, sans-serif';
-  const preferredSize = Math.round(H * 0.045 * Math.max(0.8, Math.min(1.25, Number(st?.fontScale) || 1)));
-  const requestedBaselineRatio = Math.max(0.08, Math.min(0.20, Number(st?.position) || 0.12));
-  const place = computeBehindCrownPlacement(ctxFore, phrase, {
-    W, H,
-    fontFn: size => `800 ${size}px ${family}`,
-    preferredSize,
-    minSize: Math.round(H * 0.026),
-    trackEm: -0.015,
-    isSampleCard: Boolean(cap?.id === 'preview_sample'),
-    fallbackCrownRatio: 0.20,
-    overlapRatio: 0,
-    safeTopRatio: 0.025
-  });
-
-  ctxFore.save();
-  try {
-    ctxFore.globalAlpha = alpha;
-    ctxFore.textAlign = 'center';
-    ctxFore.textBaseline = 'alphabetic';
-    if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = '-0.015em';
-
-    // Captions can contain long names or Hinglish words. Fit the complete text,
-    // then wrap only when a readable one-line size cannot fit the video width.
-    const maxWidth = W * 0.88;
-    const minSize = Math.max(12, Math.min(place.size, Math.round(H * 0.022)));
-    let fontSize = Math.max(12, place.size);
-    const measureAt = (size, value) => {
-      ctxFore.font = `800 ${size}px ${family}`;
-      return ctxFore.measureText(value).width;
-    };
-    const fullWidth = measureAt(fontSize, phrase);
-    if (fullWidth > maxWidth && fullWidth > 0) {
-      fontSize = Math.max(minSize, Math.floor(fontSize * maxWidth / fullWidth));
-    }
-
-    let lines = [phrase];
-    if (measureAt(fontSize, phrase) > maxWidth) {
-      lines = [];
-      let line = '';
-      const pushLongWord = word => {
-        let piece = '';
-        for (const char of word) {
-          if (piece && measureAt(fontSize, piece + char) > maxWidth) {
-            lines.push(piece);
-            piece = char;
-          } else {
-            piece += char;
-          }
-        }
-        return piece;
-      };
-      for (const word of phrase.split(/\s+/)) {
-        const candidate = line ? `${line} ${word}` : word;
-        if (measureAt(fontSize, candidate) <= maxWidth) {
-          line = candidate;
-          continue;
-        }
-        if (line) lines.push(line);
-        line = measureAt(fontSize, word) <= maxWidth ? word : pushLongWord(word);
-      }
-      if (line) lines.push(line);
-    }
-
-    // Keep every wrapped line above the tracked crown and inside the safe top.
-    const availableHeight = Math.max(minSize * 1.2, place.headCrownY - Math.round(H * 0.025));
-    const lineHeight = fontSize * 1.08;
-    if (lines.length * lineHeight > availableHeight) {
-      fontSize = Math.max(12, Math.min(fontSize, Math.floor(availableHeight / (lines.length * 1.08))));
-    }
-    ctxFore.font = `800 ${fontSize}px ${family}`;
-    const finalLineHeight = fontSize * 1.08;
-    // Dimension Story is a top headline like the reference. Use its preset
-    // position as the preferred baseline, then only move it upward when the
-    // detected head crown requires more clearance. Following a low head box
-    // down into the middle of the frame collides with subtitles in the video.
-    const preferredBaseline = Math.round(H * requestedBaselineRatio);
-    const bottomBaseline = Math.min(place.baseY, preferredBaseline);
-    const firstBaseline = bottomBaseline - (lines.length - 1) * finalLineHeight;
-    const lift = showAll ? 0 : Math.round((1 - entrance) * H * 0.008);
-    ctxFore.shadowColor = 'rgba(0, 0, 0, 0.62)';
-    ctxFore.shadowBlur = Math.max(3, Math.round(H * 0.006));
-    ctxFore.shadowOffsetX = 0;
-    ctxFore.shadowOffsetY = Math.max(1, Math.round(H * 0.002));
-    ctxFore.fillStyle = '#FFFFFF';
-    lines.forEach((line, index) => {
-      ctxFore.fillText(line, Math.round(W * 0.5), firstBaseline + index * finalLineHeight + lift, maxWidth);
-    });
-  } finally {
-    ctxFore.restore();
-  }
-}
-
 function drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview) {
   if (!words || !words.length) return;
   const ov = resolveSceneStyleOverrides(st, H);
@@ -5251,10 +5006,7 @@ function drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H
   // Frame 03s: Emerald Green ("EIGHTY")
   // Frame 06s: Royal Purple ("THIS", "AND")
   // Frame 12s: Cobalt Blue ("DIRECT", "EASIER")
-  const customPalette = Array.isArray(st?.editorialPalette) && st.editorialPalette.length >= 3
-    ? { left: st.editorialPalette[0], mid: st.editorialPalette[1], right: st.editorialPalette[2] }
-    : null;
-  const palettes = customPalette ? [customPalette] : (st && st.id === 'spatial_sandwich_syne') ? [
+  const palettes = (st && st.id === 'spatial_sandwich_syne') ? [
     { left: '#0052FF', mid: '#0088FF', right: '#00D2FF' }, // 0 Electric Cobalt / Cyan
     { left: '#E2E8F0', mid: '#94A3B8', right: '#475569' }, // 1 Liquid Chrome / Silver
     { left: '#00F0FF', mid: '#0099FF', right: '#7928CA' }, // 2 Cyber Ice / Violet
@@ -5493,6 +5245,8 @@ function drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H
   // Helper to split words into Big Anchor Hero Word + Companion Lead Words
   const pickHeroAndLead = (wordList) => {
     if (!wordList || wordList.length === 0) return { hero: null, lead: [] };
+    if (wordList.length === 1) return { hero: Object.assign({}, wordList[0], { s: wordList[0].s }), lead: [] };
+
     let keyIdx = wordList.findIndex(w => Boolean(w.key));
     if (keyIdx === -1) {
       // 1. Check for digits / numbers ($100, 80, 50%) or number words (eighty, million, etc.)
@@ -5519,17 +5273,9 @@ function drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H
       keyIdx = (bestIdx !== -1) ? bestIdx : 0;
     }
 
-    const behindRatio = Math.max(0.10, Math.min(0.45, Number(st?.depthBehindWordRatio) || 0.25));
-    const heroCount = Math.min(wordList.length, Math.max(1, Math.round(wordList.length * behindRatio)));
-    const firstHeroIdx = Math.max(0, Math.min(wordList.length - heroCount, keyIdx - Math.floor((heroCount - 1) / 2)));
-    const heroWords = wordList.slice(firstHeroIdx, firstHeroIdx + heroCount);
-    const hero = Object.assign({}, heroWords[0], {
-      t: heroWords.map(w => w.t || w.word || '').join(' '),
-      s: Math.max(...heroWords.map(w => typeof w.s === 'number' ? w.s : capStart)),
-      words: heroWords
-    });
-    const heroIndexSet = new Set(heroWords);
-    const lead = wordList.filter(w => !heroIndexSet.has(w));
+    const cardStart = typeof wordList[0].s === 'number' ? wordList[0].s : 0;
+    const hero = Object.assign({}, wordList[keyIdx], { s: cardStart });
+    const lead = wordList.filter((_, idx) => idx !== keyIdx);
     return { hero, lead };
   };
 
@@ -5584,7 +5330,7 @@ function drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H
     currPair.lead,
     currPair.hero,
     slot,
-    palettes[customPalette ? 0 : capIdx % palettes.length],
+    palettes[capIdx % palettes.length],
     currExitFade,
     evalT,
     fullInstant
@@ -6665,987 +6411,6 @@ function drawSkyKineticDuoPass(ctxFore, cap, words, t, st, W, H, showAll, isPrev
 
     ctxFore.restore();
   }
-}
-
-function drawKoldCinematicPass(ctxFore, cap, words, t, st, W, H, showAll, isPreview) {
-  if (!ctxFore || !words || !words.length) return;
-
-  const ov = resolveSceneStyleOverrides(st, H);
-  const sansFont = ov.pickFontFam(st?.sansFontFamily || '"Poppins", "Inter", "Montserrat", sans-serif');
-  const serifFont = ov.pickFontFam(st?.fontFamily || '"Playfair Display", "Cormorant Garamond", "Cinzel", Georgia, serif');
-  const hiColor = ov.pickHi(st?.highlightColor || '#FFFFFF');
-  const baseColor = ov.pickBase(st?.baseColor || '#FFFFFF');
-  const fontScale = Math.max(0.5, Math.min(2.0, Number(st?.fontScale) || 1.0));
-  const userCase = st && st.textCase;
-
-  const isSampleCard = Boolean(cap && cap.id === 'preview_sample');
-  const capStart = (cap && typeof cap.start === 'number') ? cap.start : (words[0] && typeof words[0].s === 'number' ? words[0].s : 0);
-  const capEnd = (cap && typeof cap.end === 'number') ? cap.end : (words[words.length - 1] && typeof words[words.length - 1].e === 'number' ? words[words.length - 1].e : capStart + 2.5);
-  const hasValidT = (typeof t === 'number' && !isNaN(t));
-  const evalT = isSampleCard ? (capStart + 999) : (hasValidT ? t : (capStart + 1.0));
-  const fullInstant = isSampleCard || !hasValidT || Boolean(showAll && evalT <= capStart + 0.04);
-
-  const timeRem = fullInstant ? 1.0 : Math.max(0, capEnd - evalT);
-  const exitAlpha = fullInstant ? 1.0 : Math.min(1, timeRem / 0.08);
-  if (exitAlpha <= 0.005) return;
-
-  const easeOutCubic = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
-
-  const cleanWord = (raw) => String(raw || '').replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"'’]/g, '').trim();
-  const formatWord = (str, forceUpper) => {
-    if (forceUpper || userCase === 'upper') return str.toUpperCase();
-    if (userCase === 'lower') return str.toLowerCase();
-    if (userCase === 'title') return str.replace(/\b\w/g, (c) => c.toUpperCase());
-    return str;
-  };
-
-  const posRatio = Number(st && (st.position || st.posY)) || 0.62;
-  const centerY = H * posRatio;
-  const centerX = W * 0.5;
-  const refDim = Math.min(W, H);
-  const scaleRef = refDim / 1080;
-
-  const applyCinematicShadow = (blurPx = 14) => {
-    ctxFore.shadowColor = 'rgba(0, 0, 0, 0.85)';
-    ctxFore.shadowBlur = Math.round(blurPx * scaleRef);
-    ctxFore.shadowOffsetX = 0;
-    ctxFore.shadowOffsetY = Math.round(4 * scaleRef);
-  };
-
-  const isSolo = words.length === 1;
-  const isTwoTier = words.length === 2;
-
-  // 1. SOLO HERO WORD (Luxury Editorial Serif)
-  if (isSolo) {
-    const w = words[0];
-    const rawTxt = cleanWord(w.t || w.word || 'CINEMATIC');
-    const txt = formatWord(rawTxt, false);
-    const s = (w && typeof w.s === 'number') ? w.s : capStart;
-    const progress = fullInstant ? 1.0 : Math.max(0, Math.min(1, (evalT - s) / 0.22));
-    const ease = easeOutCubic(progress);
-    const scale = fullInstant ? 1.0 : (0.92 + 0.08 * ease);
-    const soloFontSize = Math.round(refDim * 0.105 * fontScale);
-
-    ctxFore.save();
-    ctxFore.translate(centerX, centerY);
-    ctxFore.scale(scale, scale);
-    ctxFore.globalAlpha = exitAlpha * Math.min(1, progress * 3.0);
-    ctxFore.font = `italic 700 ${soloFontSize}px ${serifFont}`;
-    ctxFore.textAlign = 'center';
-    ctxFore.textBaseline = 'middle';
-    applyCinematicShadow(16);
-    ctxFore.fillStyle = hiColor;
-    ctxFore.fillText(txt, 0, 0);
-    ctxFore.restore();
-    return;
-  }
-
-  // 2. TWO-WORD PHRASE (Sans Prefix + Luxury Serif Accent)
-  if (isTwoTier) {
-    const w1 = words[0];
-    const w2 = words[1];
-    const t1 = formatWord(cleanWord(w1.t || w1.word || 'THE'), true);
-    const t2 = formatWord(cleanWord(w2.t || w2.word || 'BEST'), false);
-
-    const s1 = (w1 && typeof w1.s === 'number') ? w1.s : capStart;
-    const e1 = (w1 && typeof w1.e === 'number') ? w1.e : (s1 + 0.35);
-    const s2 = (w2 && typeof w2.s === 'number') ? w2.s : e1;
-    const e2 = (w2 && typeof w2.e === 'number') ? w2.e : (s2 + 0.35);
-
-    const sansFontSize = Math.round(refDim * 0.065 * fontScale);
-    const serifFontSize = Math.round(refDim * 0.092 * fontScale);
-
-    ctxFore.font = `800 ${sansFontSize}px ${sansFont}`;
-    const w1Width = ctxFore.measureText(t1).width;
-    ctxFore.font = `700 ${serifFontSize}px ${serifFont}`;
-    const w2Width = ctxFore.measureText(t2).width;
-    const spaceW = Math.round(sansFontSize * 0.45);
-
-    const totalInlineW = w1Width + spaceW + w2Width;
-    const canFitInline = totalInlineW <= W * 0.82;
-
-    if (canFitInline) {
-      let curX = centerX - totalInlineW / 2;
-      const w1Active = isSampleCard || fullInstant || (evalT >= s1);
-      const w2Active = isSampleCard || fullInstant || (evalT >= s2);
-
-      // Word 1: Bold Sans
-      ctxFore.save();
-      ctxFore.globalAlpha = exitAlpha * (w1Active ? 1.0 : 0.40);
-      ctxFore.font = `800 ${sansFontSize}px ${sansFont}`;
-      ctxFore.textAlign = 'left';
-      ctxFore.textBaseline = 'middle';
-      applyCinematicShadow(12);
-      ctxFore.fillStyle = baseColor;
-      ctxFore.fillText(t1, curX, centerY);
-      ctxFore.restore();
-
-      curX += w1Width + spaceW;
-
-      // Word 2: Luxury Serif
-      ctxFore.save();
-      const w2Pop = (!fullInstant && !isSampleCard && evalT >= s2) ? Math.max(0, Math.min(1, (evalT - s2) / 0.18)) : 1.0;
-      const w2Scale = fullInstant ? 1.0 : (1.0 + 0.06 * Math.sin(w2Pop * Math.PI));
-      const w2Cx = curX + w2Width / 2;
-      ctxFore.translate(w2Cx, centerY);
-      ctxFore.scale(w2Scale, w2Scale);
-      ctxFore.translate(-w2Cx, -centerY);
-
-      ctxFore.globalAlpha = exitAlpha * (w2Active ? 1.0 : 0.40);
-      ctxFore.font = `italic 700 ${serifFontSize}px ${serifFont}`;
-      ctxFore.textAlign = 'left';
-      ctxFore.textBaseline = 'middle';
-      applyCinematicShadow(16);
-      ctxFore.fillStyle = hiColor;
-      ctxFore.fillText(t2, curX, centerY);
-      ctxFore.restore();
-      return;
-    } else {
-      const lineGap = Math.round(refDim * 0.088 * fontScale);
-      const y1 = centerY - lineGap * 0.50;
-      const y2 = centerY + lineGap * 0.50;
-
-      const w1Active = isSampleCard || fullInstant || (evalT >= s1);
-      const w2Active = isSampleCard || fullInstant || (evalT >= s2);
-
-      ctxFore.save();
-      ctxFore.globalAlpha = exitAlpha * (w1Active ? 1.0 : 0.40);
-      ctxFore.font = `800 ${sansFontSize}px ${sansFont}`;
-      ctxFore.textAlign = 'center';
-      ctxFore.textBaseline = 'middle';
-      applyCinematicShadow(12);
-      ctxFore.fillStyle = baseColor;
-      ctxFore.fillText(t1, centerX, y1);
-      ctxFore.restore();
-
-      ctxFore.save();
-      ctxFore.globalAlpha = exitAlpha * (w2Active ? 1.0 : 0.40);
-      ctxFore.font = `italic 700 ${serifFontSize}px ${serifFont}`;
-      ctxFore.textAlign = 'center';
-      ctxFore.textBaseline = 'middle';
-      applyCinematicShadow(16);
-      ctxFore.fillStyle = hiColor;
-      ctxFore.fillText(t2, centerX, y2);
-      ctxFore.restore();
-      return;
-    }
-  }
-
-  // 3. MULTI-WORD PHRASE (3+ words: Signature Kold Editorial Hierarchy)
-  // Line 1: Leading Sans-serif bold uppercase ("THE")
-  // Line 2: Luxury editorial serif hero word ("BEST") + trailing ghost word ("performing")
-  const splitIdx = (words.length <= 3) ? 1 : Math.min(2, Math.floor(words.length / 2));
-  const line1Words = words.slice(0, splitIdx);
-  const line2Words = words.slice(splitIdx);
-
-  const sansSize = Math.round(refDim * 0.058 * fontScale);
-  const serifHeroSize = Math.round(refDim * 0.090 * fontScale);
-  const serifTrailSize = Math.round(refDim * 0.076 * fontScale);
-  const lineGap = Math.round(refDim * 0.084 * fontScale);
-
-  const y1 = centerY - lineGap * 0.52;
-  const y2 = centerY + lineGap * 0.52;
-
-  // Render Line 1 (Sans-serif)
-  ctxFore.font = `800 ${sansSize}px ${sansFont}`;
-  const spaceW1 = Math.round(sansSize * 0.40);
-  const l1Items = line1Words.map((w, i) => {
-    const rawTxt = cleanWord(w.t || w.word || '');
-    const txt = formatWord(rawTxt, true);
-    const s = (w && typeof w.s === 'number') ? w.s : (capStart + i * 0.28);
-    const e = (w && typeof w.e === 'number') ? w.e : (s + 0.28);
-    const width = ctxFore.measureText(txt).width;
-    const isPast = fullInstant || evalT >= e;
-    const isActive = !isPast && (evalT >= s);
-    return { w, txt, width, s, e, isPast, isActive };
-  });
-  const totalL1W = l1Items.reduce((acc, it) => acc + it.width, 0) + Math.max(0, l1Items.length - 1) * spaceW1;
-  let curX1 = centerX - totalL1W / 2;
-
-  l1Items.forEach((item) => {
-    ctxFore.save();
-    const isLit = isSampleCard || fullInstant || item.isPast || item.isActive;
-    ctxFore.globalAlpha = exitAlpha * (isLit ? 1.0 : 0.40);
-    ctxFore.font = `800 ${sansSize}px ${sansFont}`;
-    ctxFore.textAlign = 'left';
-    ctxFore.textBaseline = 'middle';
-    applyCinematicShadow(12);
-    ctxFore.fillStyle = baseColor;
-    ctxFore.fillText(item.txt, curX1, y1);
-    ctxFore.restore();
-    curX1 += item.width + spaceW1;
-  });
-
-  // Render Line 2 (Editorial Serif + Trailing Italic Ghost)
-  const spaceW2 = Math.round(serifHeroSize * 0.38);
-  const l2Items = line2Words.map((w, i) => {
-    const rawTxt = cleanWord(w.t || w.word || '');
-    const isHero = (i === 0);
-    const txt = isHero ? formatWord(rawTxt, true) : formatWord(rawTxt, false);
-    const s = (w && typeof w.s === 'number') ? w.s : (capStart + (splitIdx + i) * 0.28);
-    const e = (w && typeof w.e === 'number') ? w.e : (s + 0.28);
-
-    const fSize = isHero ? serifHeroSize : serifTrailSize;
-    ctxFore.font = isHero ? `700 ${fSize}px ${serifFont}` : `italic 600 ${fSize}px ${serifFont}`;
-    const width = ctxFore.measureText(txt).width;
-    const isPast = fullInstant || evalT >= e;
-    const isActive = !isPast && (evalT >= s);
-    return { w, txt, width, s, e, isPast, isActive, isHero, fSize };
-  });
-  const totalL2W = l2Items.reduce((acc, it) => acc + it.width, 0) + Math.max(0, l2Items.length - 1) * spaceW2;
-  let curX2 = centerX - totalL2W / 2;
-
-  l2Items.forEach((item) => {
-    ctxFore.save();
-    const isLit = isSampleCard || fullInstant || item.isPast || item.isActive;
-    const alpha = isLit ? (item.isHero ? 1.0 : 0.88) : 0.38;
-
-    if (item.isActive && !fullInstant && !isSampleCard) {
-      const p = Math.max(0, Math.min(1, (evalT - item.s) / 0.16));
-      const pop = 1.0 + 0.06 * Math.sin(p * Math.PI);
-      const cx = curX2 + item.width / 2;
-      ctxFore.translate(cx, y2);
-      ctxFore.scale(pop, pop);
-      ctxFore.translate(-cx, -y2);
-    }
-
-    ctxFore.globalAlpha = exitAlpha * alpha;
-    ctxFore.font = item.isHero ? `700 ${item.fSize}px ${serifFont}` : `italic 600 ${item.fSize}px ${serifFont}`;
-    ctxFore.textAlign = 'left';
-    ctxFore.textBaseline = 'middle';
-    applyCinematicShadow(item.isHero ? 16 : 10);
-    ctxFore.fillStyle = hiColor;
-    ctxFore.fillText(item.txt, curX2, y2);
-    ctxFore.restore();
-
-    curX2 += item.width + spaceW2;
-  });
-}
-
-// ============================================================================
-// PREMIUM+ FOREGROUND SPECIAL-FONT PRESETS (COUTURE, MOLTEN BRUSH, DIRECTOR OVAL)
-// ============================================================================
-
-function _luxuryCleanWord(raw) {
-  return String(raw || '').replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"“”]/g, '').trim();
-}
-
-function _luxuryFormatCase(str, mode, userCase) {
-  const s = String(str || '').trim();
-  if (!s) return '';
-  if (mode === 'upper' || (mode !== 'script' && userCase === 'upper')) return s.toUpperCase();
-  if (mode === 'lower' || userCase === 'lower') return s.toLowerCase();
-  if (mode === 'title') return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-  return s;
-}
-
-function _applyLuxuryChromeShadow(ctx, blurPx, offsetY, scaleRef, alpha = 0.88) {
-  ctx.shadowColor = `rgba(0, 0, 0, ${alpha})`;
-  ctx.shadowBlur = Math.max(2, Math.round(blurPx * scaleRef));
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = Math.max(1, Math.round(offsetY * scaleRef));
-}
-
-function _makeLuxuryChampagneGrad(ctx, yTop, yBot, rt, fallbackTop, fallbackBot) {
-  if (rt && rt.customHighlight) return rt.customHighlight;
-  const g = ctx.createLinearGradient(0, yTop, 0, yBot);
-  g.addColorStop(0.0, fallbackTop || '#FFF3D1');
-  g.addColorStop(0.55, fallbackBot || '#F5CE72');
-  g.addColorStop(1.0, '#D4A243');
-  return g;
-}
-
-function drawCoutureSignaturePass(ctxFore, cap, words, t, st, W, H, showAll, isPreview) {
-  if (!ctxFore || !words || !words.length) return;
-  const rt = initEditorialSceneRuntime(ctxFore, null, cap, words, t, st, W, H, false, []);
-  const { evalT, fullInstant, exitFade, capStart, wordStart, easeOutCubic, progFactor, measureW, fitFont, pickHeroIdx, fontScale, lineSpacingMult, letterTrackDelta, userCase, heroX, pickFontFam, pickBase, pickHi, recordSceneBox } = rt;
-  if (exitFade <= 0.005) return;
-
-  const refDim = Math.min(W, H);
-  const scaleRef = refDim / 1080;
-  const posRatio = Number(st && (st.position || st.posY)) || 0.64;
-  const centerY = Math.round(H * posRatio) + rt.posDeltaY;
-
-  const sansFam = pickFontFam(st?.sansFontFamily || '"Poppins", "Inter", sans-serif');
-  const serifFam = pickFontFam(st?.fontFamily || st?.serifFontFamily || '"Bodoni Moda", "Playfair Display", "Cinzel", Georgia, serif');
-  const scriptFam = (rt.customFontStr) ? rt.customFontStr : (st?.scriptFontFamily ? `"${st.scriptFontFamily}", "Great Vibes", cursive` : '"Great Vibes", "Yellowtail", cursive');
-  const pearlWhite = pickBase('#FAF7F2');
-
-  const n = words.length;
-  let setupWords = [];
-  let heroWord = null;
-  let scriptWords = [];
-
-  if (n === 1) {
-    scriptWords = [words[0]];
-  } else if (n === 2) {
-    heroWord = words[0];
-    scriptWords = [words[1]];
-  } else if (n === 3) {
-    const stopSet = new Set(['a', 'an', 'the', 'to', 'at', 'in', 'on', 'of', 'for', 'with', 'and', 'or', 'your', 'you', 'is', 'are']);
-    const midClean = _luxuryCleanWord(words[1].t || words[1].word || '').toLowerCase();
-    if (stopSet.has(midClean) && midClean.length <= 3) {
-      setupWords = words.slice(0, 2);
-      heroWord = null;
-      scriptWords = [words[2]];
-    } else {
-      setupWords = [words[0]];
-      heroWord = words[1];
-      scriptWords = [words[2]];
-    }
-  } else {
-    // 4+ words: choose strongest hero word among [1 .. n-2] so setup & trailing script remain balanced
-    const midSlice = words.slice(1, n - 1);
-    const localBest = pickHeroIdx(midSlice);
-    let hIdx = 1 + localBest;
-    const explicitKeyIdx = words.findIndex((w, i) => Boolean(w && w.key) && i >= 1 && i <= n - 2);
-    if (explicitKeyIdx !== -1) hIdx = explicitKeyIdx;
-    setupWords = words.slice(0, Math.min(hIdx, 3));
-    heroWord = words[hIdx];
-    scriptWords = words.slice(hIdx + 1, Math.min(n, hIdx + 3));
-  }
-
-  const setupText = _luxuryFormatCase(setupWords.map(w => _luxuryCleanWord(w.t || w.word)).filter(Boolean).join(' '), 'upper', userCase);
-  const heroText = heroWord ? _luxuryFormatCase(_luxuryCleanWord(heroWord.t || heroWord.word), 'upper', userCase) : '';
-  const scriptText = _luxuryFormatCase(scriptWords.map(w => _luxuryCleanWord(w.t || w.word)).filter(Boolean).join(' '), 'script', userCase).toLowerCase();
-
-  const sansSize = Math.round(refDim * 0.032 * fontScale);
-  const serifTrack = 0.04 + (letterTrackDelta || 0);
-  const sansTrack = 0.24 + (letterTrackDelta || 0);
-
-  const heroFontFn = (sz) => `700 ${sz}px ${serifFam}`;
-  const heroSize = heroText ? fitFont(ctxFore, heroText, heroFontFn, refDim * (heroText.length <= 7 ? 0.115 : 0.095) * fontScale, refDim * 0.055, W * 0.86, serifTrack) : 0;
-
-  const scriptFontFn = (sz) => `400 ${sz}px ${scriptFam}`;
-  const idealScriptPx = (n === 1 ? 0.125 : 0.098) * refDim * fontScale;
-  const scriptSize = scriptText ? fitFont(ctxFore, scriptText, scriptFontFn, idealScriptPx, refDim * 0.048, W * 0.88, 0.01) : 0;
-
-  // Vertical layout calculation
-  const setupGap = setupText ? Math.round(sansSize * 1.45 * lineSpacingMult) : 0;
-  const overlapOffset = (heroSize > 0 && scriptSize > 0) ? Math.round(heroSize * 0.54 * lineSpacingMult) : (scriptSize > 0 ? Math.round(scriptSize * 0.65) : 0);
-  const totalBlockH = setupGap + (heroSize * 0.85) + overlapOffset + (scriptSize * 0.45);
-  let curY = centerY - totalBlockH * 0.5 + (setupText ? sansSize * 0.5 : heroSize * 0.45);
-
-  let minX = heroX, maxX = heroX, minY = centerY, maxY = centerY;
-
-  // 1. Setup Line (Wide-Tracked Architectural Small-Caps)
-  if (setupText) {
-    const sStart = wordStart(setupWords[0], capStart);
-    const p = progFactor(sStart, 0.24);
-    const ease = easeOutCubic(p);
-    if (p > 0.005) {
-      ctxFore.save();
-      ctxFore.globalAlpha = exitFade * ease;
-      ctxFore.font = `500 ${sansSize}px ${sansFam}`;
-      if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = `${sansTrack}em`;
-      ctxFore.textAlign = 'center';
-      ctxFore.textBaseline = 'middle';
-      _applyLuxuryChromeShadow(ctxFore, 8, 2, scaleRef, 0.85);
-      ctxFore.fillStyle = pearlWhite;
-      const yPos = curY + (fullInstant ? 0 : (1 - ease) * (6 * scaleRef));
-      ctxFore.fillText(setupText, heroX, yPos);
-      const sw = measureW(ctxFore, setupText, sansSize, sansTrack);
-      minX = Math.min(minX, heroX - sw * 0.5);
-      maxX = Math.max(maxX, heroX + sw * 0.5);
-      minY = Math.min(minY, yPos - sansSize * 0.6);
-      ctxFore.restore();
-    }
-    curY += setupGap + (heroSize * 0.36);
-  }
-
-  // 2. Hero Didone Editorial Serif (Clean Baseline Reveal)
-  if (heroText) {
-    const hStart = wordStart(heroWord, capStart + (setupWords.length ? 0.14 : 0));
-    const p = progFactor(hStart, 0.28);
-    const ease = easeOutCubic(p);
-    if (p > 0.005) {
-      const hw = measureW(ctxFore, heroText, heroSize, serifTrack);
-      ctxFore.save();
-      ctxFore.font = heroFontFn(heroSize);
-      if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = `${serifTrack}em`;
-      ctxFore.textAlign = 'center';
-      ctxFore.textBaseline = 'middle';
-      ctxFore.globalAlpha = exitFade * Math.min(1, ease * 1.3);
-      const yPos = curY + (fullInstant ? 0 : (1 - ease) * (14 * scaleRef));
-      _applyLuxuryChromeShadow(ctxFore, 12, 4, scaleRef, 0.88);
-      ctxFore.fillStyle = pearlWhite;
-      ctxFore.fillText(heroText, heroX, yPos);
-      minX = Math.min(minX, heroX - hw * 0.5);
-      maxX = Math.max(maxX, heroX + hw * 0.5);
-      minY = Math.min(minY, yPos - heroSize * 0.55);
-      maxY = Math.max(maxY, yPos + heroSize * 0.5);
-      ctxFore.restore();
-    }
-    curY += overlapOffset;
-  }
-
-  // 3. Flowing Champagne Calligraphy Script (Left-to-Right Ink Sweep Reveal)
-  if (scriptText) {
-    const scStart = wordStart(scriptWords[0], capStart + (heroWord ? 0.30 : 0.04));
-    const scDur = Math.max(0.32, Math.min(0.65, scriptWords.length * 0.28));
-    const p = progFactor(scStart, scDur);
-    const ease = easeOutCubic(p);
-    if (p > 0.005) {
-      ctxFore.save();
-      ctxFore.font = scriptFontFn(scriptSize);
-      const scw = measureW(ctxFore, scriptText, scriptSize, 0.01);
-      const padMargin = Math.round(scriptSize * 0.45);
-      const yPos = curY + (fullInstant ? 0 : (1 - ease) * (5 * scaleRef));
-
-      // Horizontal ink-write clip reveal from left to right
-      const clipLeft = heroX - scw * 0.5 - padMargin;
-      const totalClipW = scw + padMargin * 2;
-      if (!fullInstant && ease < 0.999) {
-        ctxFore.beginPath();
-        ctxFore.rect(clipLeft, yPos - scriptSize * 0.95, totalClipW * ease, scriptSize * 1.9);
-        ctxFore.clip();
-      }
-
-      ctxFore.globalAlpha = exitFade * Math.min(1, p * 3.2);
-      ctxFore.textAlign = 'center';
-      ctxFore.textBaseline = 'middle';
-      _applyLuxuryChromeShadow(ctxFore, 10, 3, scaleRef, 0.92);
-      ctxFore.fillStyle = _makeLuxuryChampagneGrad(ctxFore, yPos - scriptSize * 0.45, yPos + scriptSize * 0.45, rt, '#FFF4D4', '#EBC369');
-      ctxFore.fillText(scriptText, heroX, yPos);
-      minX = Math.min(minX, heroX - scw * 0.5);
-      maxX = Math.max(maxX, heroX + scw * 0.5);
-      maxY = Math.max(maxY, yPos + scriptSize * 0.55);
-      ctxFore.restore();
-    }
-  }
-
-  recordSceneBox(minX - 16, minY - 12, Math.max(80, maxX - minX + 32), Math.max(50, maxY - minY + 24));
-}
-
-function drawMoltenBrushItalicPass(ctxFore, cap, words, t, st, W, H, showAll, isPreview) {
-  if (!ctxFore || !words || !words.length) return;
-  const rt = initEditorialSceneRuntime(ctxFore, null, cap, words, t, st, W, H, false, []);
-  const { evalT, fullInstant, exitFade, capStart, wordStart, easeOutCubic, progFactor, measureW, fitFont, fontScale, lineSpacingMult, letterTrackDelta, userCase, heroX, pickFontFam, pickBase, recordSceneBox } = rt;
-  if (exitFade <= 0.005) return;
-
-  const refDim = Math.min(W, H);
-  const scaleRef = refDim / 1080;
-  const posRatio = Number(st && (st.position || st.posY)) || 0.65;
-  const centerY = Math.round(H * posRatio) + rt.posDeltaY;
-
-  const sansFam = pickFontFam(st?.sansFontFamily || '"Montserrat", "Poppins", sans-serif');
-  const serifFam = pickFontFam(st?.fontFamily || '"Playfair Display", "Cormorant Garamond", Georgia, serif');
-  const pearlWhite = pickBase('#FAF8F2');
-
-  const n = words.length;
-  let line1Words = [];
-  let line2Words = [];
-  if (n === 1) {
-    line2Words = [words[0]];
-  } else if (n === 2) {
-    line1Words = [words[0]];
-    line2Words = [words[1]];
-  } else if (n === 3) {
-    line1Words = [words[0]];
-    line2Words = words.slice(1);
-  } else {
-    const split = Math.ceil(n / 2);
-    line1Words = words.slice(0, split);
-    line2Words = words.slice(split);
-  }
-
-  const line1Text = _luxuryFormatCase(line1Words.map(w => _luxuryCleanWord(w.t || w.word)).filter(Boolean).join(' '), 'upper', userCase);
-  const sansTrack = -0.02 + (letterTrackDelta || 0);
-  const l1FontFn = (sz) => `900 ${sz}px ${sansFam}`;
-  const l1Size = line1Text ? fitFont(ctxFore, line1Text, l1FontFn, refDim * 0.072 * fontScale, refDim * 0.038, W * 0.88, sansTrack) : 0;
-
-  const l2Texts = line2Words.map(w => _luxuryFormatCase(_luxuryCleanWord(w.t || w.word), 'lower', userCase));
-  const l2FullStr = l2Texts.join(' ');
-  const serifTrack = 0.0 + (letterTrackDelta || 0);
-  const l2FontFn = (sz) => `italic 700 ${sz}px ${serifFam}`;
-  const l2Size = l2FullStr ? fitFont(ctxFore, l2FullStr, l2FontFn, refDim * 0.088 * fontScale, refDim * 0.044, W * 0.88, serifTrack) : 0;
-
-  const gapY = (l1Size > 0 && l2Size > 0) ? Math.round((l1Size * 0.55 + l2Size * 0.58) * lineSpacingMult) : 0;
-  const y1 = l1Size > 0 ? (centerY - gapY * 0.52) : centerY;
-  const y2 = l1Size > 0 ? (centerY + gapY * 0.48) : centerY;
-
-  let minX = heroX, maxX = heroX;
-
-  // Line 1: Crisp Heavy Geometric White Caps
-  if (line1Words.length) {
-    ctxFore.save();
-    ctxFore.font = l1FontFn(l1Size);
-    if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = `${sansTrack}em`;
-    const space1 = Math.round(l1Size * 0.28);
-    const items1 = line1Words.map((w, idx) => {
-      const txt = _luxuryFormatCase(_luxuryCleanWord(w.t || w.word), 'upper', userCase);
-      const s = wordStart(w, capStart + idx * 0.22);
-      return { txt, s, width: measureW(ctxFore, txt, l1Size, sansTrack) };
-    });
-    const totW1 = items1.reduce((acc, it) => acc + it.width, 0) + Math.max(0, items1.length - 1) * space1;
-    let cx1 = heroX - totW1 * 0.5;
-    minX = Math.min(minX, cx1);
-    maxX = Math.max(maxX, cx1 + totW1);
-
-    items1.forEach((it) => {
-      const p = progFactor(it.s, 0.20);
-      const ease = easeOutCubic(p);
-      const isLit = fullInstant || evalT >= it.s - 0.02;
-      ctxFore.save();
-      ctxFore.globalAlpha = exitFade * (isLit ? Math.max(0.45, ease) : 0.42);
-      ctxFore.textAlign = 'left';
-      ctxFore.textBaseline = 'middle';
-      _applyLuxuryChromeShadow(ctxFore, 10, 3, scaleRef, 0.88);
-      ctxFore.fillStyle = pearlWhite;
-      const dy = fullInstant ? 0 : (1 - ease) * (10 * scaleRef);
-      ctxFore.fillText(it.txt, cx1, y1 + dy);
-      ctxFore.restore();
-      cx1 += it.width + space1;
-    });
-    ctxFore.restore();
-  }
-
-  // Line 2: Molten Gold Editorial Italic + Tapered Brush Underline + Trailing Ghost Word
-  if (line2Words.length) {
-    ctxFore.save();
-    ctxFore.font = l2FontFn(l2Size);
-    if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = `${serifTrack}em`;
-    const space2 = Math.round(l2Size * 0.28);
-
-    // Determine which words in Line 2 make the gold highlighted segment (all except trailing ghost when length >= 2)
-    const keyOverride = line2Words.findIndex(w => Boolean(w && w.key));
-    const goldCount = line2Words.length >= 2 ? (keyOverride !== -1 ? keyOverride + 1 : line2Words.length - 1) : 1;
-
-    const items2 = line2Words.map((w, idx) => {
-      const txt = _luxuryFormatCase(_luxuryCleanWord(w.t || w.word), 'lower', userCase);
-      const s = wordStart(w, capStart + (line1Words.length + idx) * 0.24);
-      const isGhostTrail = (line2Words.length >= 2 && idx >= goldCount);
-      return { txt, s, isGhostTrail, width: measureW(ctxFore, txt, l2Size, serifTrack) };
-    });
-
-    const totW2 = items2.reduce((acc, it) => acc + it.width, 0) + Math.max(0, items2.length - 1) * space2;
-    let cx2 = heroX - totW2 * 0.5;
-    minX = Math.min(minX, cx2);
-    maxX = Math.max(maxX, cx2 + totW2);
-
-    const goldStartX = cx2;
-    let goldEndX = cx2;
-    let firstGoldStart = items2[0].s;
-
-    items2.forEach((it, idx) => {
-      const isGoldSlot = !it.isGhostTrail;
-      if (isGoldSlot) {
-        goldEndX = cx2 + it.width;
-        if (idx === 0) firstGoldStart = it.s;
-      }
-
-      const spokenNow = fullInstant || evalT >= it.s - 0.02;
-      const p = progFactor(it.s, 0.22);
-      const ease = easeOutCubic(p);
-
-      ctxFore.save();
-      ctxFore.textAlign = 'left';
-      ctxFore.textBaseline = 'middle';
-
-      if (isGoldSlot) {
-        if (!fullInstant && spokenNow && p < 1) {
-          const pop = 1.0 + 0.055 * Math.sin(p * Math.PI);
-          const wx = cx2 + it.width * 0.5;
-          ctxFore.translate(wx, y2);
-          ctxFore.scale(pop, pop);
-          ctxFore.translate(-wx, -y2);
-        }
-        ctxFore.globalAlpha = exitFade * (spokenNow ? 1.0 : 0.42);
-        _applyLuxuryChromeShadow(ctxFore, 10, 3, scaleRef, 0.90);
-        ctxFore.fillStyle = spokenNow
-          ? _makeLuxuryChampagneGrad(ctxFore, y2 - l2Size * 0.45, y2 + l2Size * 0.45, rt, '#FFF2C6', '#F4CA5E')
-          : 'rgba(255, 252, 245, 0.44)';
-        ctxFore.fillText(it.txt, cx2, y2);
-      } else {
-        // Ghost trailing word — subtly dims at ~42%, smoothly elevates to soft cream when reached
-        const ghostAlpha = spokenNow ? (isSampleCard || fullInstant ? 0.44 : (0.44 + 0.46 * ease)) : 0.42;
-        ctxFore.globalAlpha = exitFade * ghostAlpha;
-        _applyLuxuryChromeShadow(ctxFore, 8, 2, scaleRef, 0.80);
-        ctxFore.fillStyle = pearlWhite;
-        ctxFore.fillText(it.txt, cx2, y2);
-      }
-      ctxFore.restore();
-      cx2 += it.width + space2;
-    });
-
-    // Tapered Animated Hand-Painted Gold Brush Underline under the Gold Segment
-    const brushProg = fullInstant ? 1.0 : progFactor(firstGoldStart, 0.34);
-    if (brushProg > 0.01 && goldEndX > goldStartX) {
-      const bEase = easeOutCubic(brushProg);
-      const bx0 = goldStartX - 2 * scaleRef;
-      const bx1 = goldEndX + 4 * scaleRef;
-      const spanW = (bx1 - bx0) * bEase;
-      const curEnd = bx0 + spanW;
-      const by = y2 + l2Size * 0.46;
-      const thick = Math.max(2.5, l2Size * 0.068);
-
-      ctxFore.save();
-      ctxFore.globalAlpha = exitFade * Math.min(1, brushProg * 2.5);
-      _applyLuxuryChromeShadow(ctxFore, 6, 2, scaleRef, 0.85);
-      ctxFore.fillStyle = _makeLuxuryChampagneGrad(ctxFore, by - thick, by + thick, rt, '#FFF6D6', '#EBB948');
-      ctxFore.beginPath();
-      ctxFore.moveTo(bx0, by);
-      ctxFore.quadraticCurveTo(bx0 + spanW * 0.45, by - thick * 0.85, curEnd, by - thick * 0.15);
-      ctxFore.quadraticCurveTo(bx0 + spanW * 0.55, by + thick * 0.72, bx0, by + thick * 0.12);
-      ctxFore.closePath();
-      ctxFore.fill();
-      ctxFore.restore();
-    }
-
-    ctxFore.restore();
-  }
-
-  recordSceneBox(minX - 18, y1 - l1Size * 0.65, Math.max(90, maxX - minX + 36), (y2 - y1) + l1Size * 0.7 + l2Size * 0.85);
-}
-
-function drawDirectorsCutOvalPass(ctxFore, cap, words, t, st, W, H, showAll, isPreview) {
-  if (!ctxFore || !words || !words.length) return;
-  const rt = initEditorialSceneRuntime(ctxFore, null, cap, words, t, st, W, H, false, []);
-  const { evalT, fullInstant, exitFade, capStart, wordStart, easeOutCubic, progFactor, measureW, fitFont, pickHeroIdx, fontScale, lineSpacingMult, letterTrackDelta, userCase, heroX, pickFontFam, pickBase, recordSceneBox } = rt;
-  if (exitFade <= 0.005) return;
-
-  const refDim = Math.min(W, H);
-  const scaleRef = refDim / 1080;
-  const posRatio = Number(st && (st.position || st.posY)) || 0.63;
-  const centerY = Math.round(H * posRatio) + rt.posDeltaY;
-
-  const kickerFam = '"Poppins", "Inter", sans-serif';
-  const sansFam = pickFontFam(st?.sansFontFamily || '"Montserrat", "Poppins", sans-serif');
-  const serifFam = pickFontFam(st?.fontFamily || '"Playfair Display", "Cormorant Garamond", Georgia, serif');
-  const pearlWhite = pickBase('#FAF8F2');
-
-  // Partition into Band A (tracked kicker), Band B ([boldWhite, serifOvalHero]), Band C (quiet lowercase context)
-  const n = words.length;
-  let kickerWords = [];
-  let leftHeroWord = null;
-  let ovalHeroWord = null;
-  let lowerWords = [];
-
-  if (n === 1) {
-    ovalHeroWord = words[0];
-  } else if (n === 2) {
-    leftHeroWord = words[0];
-    ovalHeroWord = words[1];
-  } else if (n === 3) {
-    kickerWords = [words[0]];
-    leftHeroWord = words[1];
-    ovalHeroWord = words[2];
-  } else if (n === 4) {
-    kickerWords = words.slice(0, 2);
-    leftHeroWord = words[2];
-    ovalHeroWord = words[3];
-  } else {
-    const keyI = words.findIndex((w, i) => Boolean(w && w.key) && i >= 1 && i <= n - 2);
-    if (n === 5) {
-      const splitH = (keyI >= 2 && keyI <= 3) ? keyI : 2;
-      kickerWords = words.slice(0, splitH - 1);
-      leftHeroWord = words[splitH - 1];
-      ovalHeroWord = words[splitH];
-      lowerWords = words.slice(splitH + 1);
-    } else {
-      const splitH = (keyI >= 2 && keyI <= n - 2) ? keyI : 3;
-      kickerWords = words.slice(0, Math.max(1, splitH - 1));
-      leftHeroWord = words[splitH - 1];
-      ovalHeroWord = words[splitH];
-      lowerWords = words.slice(splitH + 1, Math.min(n, splitH + 5));
-    }
-  }
-
-  const kickerText = _luxuryFormatCase(kickerWords.map(w => _luxuryCleanWord(w.t || w.word)).filter(Boolean).join(' '), 'upper', userCase);
-  const leftText = leftHeroWord ? _luxuryFormatCase(_luxuryCleanWord(leftHeroWord.t || leftHeroWord.word), 'upper', userCase) : '';
-  const ovalText = ovalHeroWord ? _luxuryFormatCase(_luxuryCleanWord(ovalHeroWord.t || ovalHeroWord.word), 'title', userCase) : '';
-  const lowerText = _luxuryFormatCase(lowerWords.map(w => _luxuryCleanWord(w.t || w.word)).filter(Boolean).join(' '), 'lower', userCase);
-
-  const kickerTrack = 0.22 + (letterTrackDelta || 0);
-  const kickerFontFn = (sz) => `500 ${sz}px ${kickerFam}`;
-  const kickerSize = kickerText ? fitFont(ctxFore, kickerText, kickerFontFn, refDim * 0.044 * fontScale, refDim * 0.026, W * 0.84, kickerTrack) : 0;
-
-  const sansHeroSize = Math.round(refDim * 0.078 * fontScale);
-  const serifOvalSize = Math.round(refDim * 0.088 * fontScale);
-  const lowerFontFn = (sz) => `400 ${sz}px ${kickerFam}`;
-  const lowerSize = lowerText ? fitFont(ctxFore, lowerText, lowerFontFn, refDim * 0.042 * fontScale, refDim * 0.024, W * 0.88, 0.01) : 0;
-
-  // Compute Band B horizontal geometry (auto-fit if leftText + ovalText is wider than 84% W)
-  ctxFore.save();
-  ctxFore.font = `900 ${sansHeroSize}px ${sansFam}`;
-  const rawLeftW = leftText ? measureW(ctxFore, leftText, sansHeroSize, -0.02) : 0;
-  ctxFore.font = `italic 700 ${serifOvalSize}px ${serifFam}`;
-  const rawOvalW = ovalText ? measureW(ctxFore, ovalText, serifOvalSize, 0.01) : 0;
-  ctxFore.restore();
-
-  const rawGapB = (leftText && ovalText) ? Math.round(sansHeroSize * 0.42) : 0;
-  const maxBandBW = W * 0.84;
-  const bandScale = (rawLeftW + rawGapB + rawOvalW) > maxBandBW ? (maxBandBW / Math.max(1, rawLeftW + rawGapB + rawOvalW)) : 1.0;
-
-  const fSansB = Math.round(sansHeroSize * bandScale);
-  const fSerifB = Math.round(serifOvalSize * bandScale);
-  const leftW = rawLeftW * bandScale;
-  const ovalW = rawOvalW * bandScale;
-  const gapB = rawGapB * bandScale;
-  const totBW = leftW + gapB + ovalW;
-
-  const kickerGap = kickerText ? Math.round((kickerSize * 0.85 + fSerifB * 0.52) * lineSpacingMult) : 0;
-  const lowerGap = lowerText ? Math.round((fSerifB * 0.64 + lowerSize * 0.8) * lineSpacingMult) : 0;
-  const yB = centerY + (kickerGap - lowerGap) * 0.35;
-  const yA = yB - kickerGap;
-  const yC = yB + lowerGap;
-
-  let minX = heroX - totBW * 0.5, maxX = heroX + totBW * 0.5;
-
-  // Band A: Kicker
-  if (kickerText) {
-    const kStart = wordStart(kickerWords[0], capStart);
-    const kp = progFactor(kStart, 0.22);
-    const ke = easeOutCubic(kp);
-    if (kp > 0.005) {
-      ctxFore.save();
-      ctxFore.globalAlpha = exitFade * ke;
-      ctxFore.font = kickerFontFn(kickerSize);
-      if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = `${kickerTrack}em`;
-      ctxFore.textAlign = 'left';
-      ctxFore.textBaseline = 'middle';
-      _applyLuxuryChromeShadow(ctxFore, 8, 2, scaleRef, 0.85);
-      ctxFore.fillStyle = _makeLuxuryChampagneGrad(ctxFore, yA - kickerSize * 0.4, yA + kickerSize * 0.4, rt, '#F5E6CC', '#DFC191');
-      // Align kicker over the left edge of Band B if Band B has both left + oval (classic documentary look), else center
-      const kx = (leftText && ovalText) ? Math.max(W * 0.06, heroX - totBW * 0.5) : (heroX - measureW(ctxFore, kickerText, kickerSize, kickerTrack) * 0.5);
-      ctxFore.fillText(kickerText, kx, yA + (fullInstant ? 0 : (1 - ke) * (6 * scaleRef)));
-      ctxFore.restore();
-    }
-  }
-
-  // Band B: Heavy Geometric White Sans + Champagne Italic Hero Wrapped in Animated Golden Oval Loop
-  let curBX = heroX - totBW * 0.5;
-  if (leftText) {
-    const lStart = wordStart(leftHeroWord, capStart + (kickerWords.length ? 0.14 : 0));
-    const lp = progFactor(lStart, 0.22);
-    const le = easeOutCubic(lp);
-    ctxFore.save();
-    ctxFore.globalAlpha = exitFade * (fullInstant || evalT >= lStart - 0.02 ? Math.max(0.5, le) : 0.42);
-    ctxFore.font = `900 ${fSansB}px ${sansFam}`;
-    if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = '-0.02em';
-    ctxFore.textAlign = 'left';
-    ctxFore.textBaseline = 'middle';
-    _applyLuxuryChromeShadow(ctxFore, 10, 3, scaleRef, 0.90);
-    ctxFore.fillStyle = pearlWhite;
-    ctxFore.fillText(leftText, curBX, yB + (fullInstant ? 0 : (1 - le) * (8 * scaleRef)));
-    ctxFore.restore();
-    curBX += leftW + gapB;
-  }
-
-  if (ovalText) {
-    const oStart = wordStart(ovalHeroWord, capStart + (kickerWords.length + (leftText ? 1 : 0)) * 0.16);
-    const op = progFactor(oStart, 0.26);
-    const oe = easeOutCubic(op);
-    const spokenNow = fullInstant || evalT >= oStart - 0.02;
-
-    // 1. Draw Serif Text
-    ctxFore.save();
-    ctxFore.globalAlpha = exitFade * (spokenNow ? Math.max(0.55, oe) : 0.42);
-    ctxFore.font = `italic 700 ${fSerifB}px ${serifFam}`;
-    if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = '0.01em';
-    ctxFore.textAlign = 'left';
-    ctxFore.textBaseline = 'middle';
-    _applyLuxuryChromeShadow(ctxFore, 11, 3, scaleRef, 0.92);
-    ctxFore.fillStyle = spokenNow
-      ? _makeLuxuryChampagneGrad(ctxFore, yB - fSerifB * 0.45, yB + fSerifB * 0.45, rt, '#FFF3D9', '#E6C687')
-      : 'rgba(248, 244, 236, 0.42)';
-    ctxFore.fillText(ovalText, curBX, yB);
-    ctxFore.restore();
-
-    // 2. Parametric Double-Loop Golden Fountain-Pen Oval sweeping organically around the Hero word
-    const penProg = fullInstant ? 1.0 : progFactor(oStart + 0.03, 0.42);
-    if (penProg > 0.01) {
-      const pEase = easeOutCubic(penProg);
-      const ovalCx = curBX + ovalW * 0.51;
-      const ovalCy = yB + fSerifB * 0.02;
-      const rx = ovalW * 0.62;
-      const ry = fSerifB * 0.64;
-
-      const drawPenTurn = (maxAngle, tiltRad, radScaleX, radScaleY, lineW, phaseShift, alphaMul) => {
-        ctxFore.save();
-        ctxFore.translate(ovalCx, ovalCy);
-        ctxFore.rotate(tiltRad);
-        ctxFore.globalAlpha = exitFade * alphaMul * Math.min(1, penProg * 2.4);
-        ctxFore.strokeStyle = rt.customHighlight || '#F6D992';
-        ctxFore.lineWidth = lineW;
-        ctxFore.lineCap = 'round';
-        ctxFore.lineJoin = 'round';
-        _applyLuxuryChromeShadow(ctxFore, 5, 1, scaleRef, 0.82);
-
-        const steps = 64;
-        const startAng = -0.25 * Math.PI + phaseShift;
-        const totalAng = maxAngle * pEase;
-        ctxFore.beginPath();
-        for (let i = 0; i <= steps; i++) {
-          const frac = i / steps;
-          const th = startAng + frac * totalAng;
-          const wobbleX = 1 + 0.038 * Math.sin(2.0 * th + phaseShift);
-          const wobbleY = 1 + 0.045 * Math.cos(1.7 * th - phaseShift);
-          const px = Math.cos(th) * rx * radScaleX * wobbleX;
-          const py = Math.sin(th) * ry * radScaleY * wobbleY;
-          if (i === 0) ctxFore.moveTo(px, py);
-          else ctxFore.lineTo(px, py);
-        }
-        ctxFore.stroke();
-        ctxFore.restore();
-      };
-
-      drawPenTurn(2.15 * Math.PI, -0.04, 1.00, 1.00, Math.max(1.8, 2.8 * scaleRef), 0.0, 0.96);
-      drawPenTurn(1.85 * Math.PI, 0.02, 1.05, 0.94, Math.max(1.2, 1.9 * scaleRef), 0.75, 0.72);
-    }
-  }
-
-  // Band C: Quiet Lower Whisper Context
-  if (lowerText) {
-    const cStart = wordStart(lowerWords[0], capStart + 0.55);
-    const cp = progFactor(cStart, 0.28);
-    const ce = easeOutCubic(cp);
-    if (cp > 0.005) {
-      ctxFore.save();
-      ctxFore.globalAlpha = exitFade * (0.76 * ce);
-      ctxFore.font = lowerFontFn(lowerSize);
-      ctxFore.textAlign = 'center';
-      ctxFore.textBaseline = 'middle';
-      _applyLuxuryChromeShadow(ctxFore, 8, 2, scaleRef, 0.85);
-      ctxFore.fillStyle = pearlWhite;
-      ctxFore.fillText(lowerText, heroX, yC + (fullInstant ? 0 : (1 - ce) * (8 * scaleRef)));
-      const lw = measureW(ctxFore, lowerText, lowerSize, 0.01);
-      minX = Math.min(minX, heroX - lw * 0.5);
-      maxX = Math.max(maxX, heroX + lw * 0.5);
-      ctxFore.restore();
-    }
-  }
-
-  recordSceneBox(minX - 24, (kickerText ? yA - kickerSize * 0.6 : yB - fSerifB * 0.7), Math.max(100, maxX - minX + 48), (lowerText ? yC + lowerSize : yB + fSerifB * 0.75) - (kickerText ? yA - kickerSize : yB - fSerifB * 0.75));
-}
-
-function _renderLuxurySpecialCardArt(art, preset) {
-  const id = (preset && preset.id) || '';
-  const layout = (preset && preset.layout) || '';
-  const match = (k) => id === k || layout === k;
-
-  if (match('couture_signature')) {
-    const box = document.createElement('div');
-    box.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:4px;line-height:1;';
-
-    const top = document.createElement('span');
-    top.textContent = 'DISCIPLINE BUILDS WHAT';
-    top.style.cssText = `font-family:'Poppins',sans-serif;font-weight:500;font-size:6.5px;letter-spacing:1.8px;color:#FAF7F2;margin-bottom:3px;text-shadow:0 1px 4px rgba(0,0,0,0.85);`;
-
-    const mid = document.createElement('span');
-    mid.textContent = 'TALENT';
-    mid.style.cssText = `font-family:'Bodoni Moda','Playfair Display','Cinzel',serif;font-weight:700;font-size:19px;letter-spacing:0.6px;line-height:0.88;color:#FAF7F2;text-shadow:0 2px 10px rgba(0,0,0,0.92);`;
-
-    const script = document.createElement('span');
-    script.textContent = 'never could';
-    script.style.cssText = `font-family:'Great Vibes','Yellowtail',cursive;font-size:19px;line-height:1;margin-top:-6px;padding:0 4px;background:linear-gradient(180deg,#FFF4D4 0%,#F5CE72 60%,#D4A243 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.95));`;
-
-    box.append(top, mid, script);
-    art.appendChild(box);
-    return true;
-  }
-
-  if (match('molten_brush_italic')) {
-    const box = document.createElement('div');
-    box.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:5px;line-height:1.08;';
-
-    const top = document.createElement('span');
-    top.textContent = 'BUILT DIFFERENT';
-    top.style.cssText = `font-family:'Montserrat','Poppins',sans-serif;font-weight:900;font-size:12px;letter-spacing:-0.3px;color:#FAF8F2;text-shadow:0 2px 8px rgba(0,0,0,0.9);`;
-
-    const row = document.createElement('div');
-    row.style.cssText = 'display:inline-flex;align-items:flex-start;gap:5px;margin-top:1px;';
-
-    const litCol = document.createElement('div');
-    litCol.style.cssText = 'display:inline-flex;flex-direction:column;align-items:center;';
-    const lit = document.createElement('span');
-    lit.textContent = 'not for';
-    lit.style.cssText = `font-family:'Playfair Display','Cormorant Garamond',serif;font-style:italic;font-weight:700;font-size:15px;color:#F5CE67;text-shadow:0 2px 8px rgba(0,0,0,0.9);`;
-    const brushSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    brushSvg.setAttribute('viewBox', '0 0 100 10');
-    brushSvg.style.cssText = 'width:46px;height:5px;margin-top:-1px;filter:drop-shadow(0 1px 4px rgba(245,206,103,0.45));';
-    const bPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    bPath.setAttribute('d', 'M2,5 Q45,1 98,4 Q52,9 2,6 Z');
-    bPath.setAttribute('fill', '#F7D473');
-    brushSvg.appendChild(bPath);
-    litCol.append(lit, brushSvg);
-
-    const ghost = document.createElement('span');
-    ghost.textContent = 'everyone';
-    ghost.style.cssText = `font-family:'Playfair Display',serif;font-style:italic;font-weight:600;font-size:15px;color:rgba(255,252,245,0.42);text-shadow:0 2px 8px rgba(0,0,0,0.85);`;
-
-    row.append(litCol, ghost);
-    box.append(top, row);
-    art.appendChild(box);
-    return true;
-  }
-
-  if (match('directors_cut_oval')) {
-    const box = document.createElement('div');
-    box.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:4px;line-height:1.1;';
-
-    const top = document.createElement('span');
-    top.textContent = 'BUILD IN';
-    top.style.cssText = `font-family:'Poppins',sans-serif;font-weight:500;font-size:7px;letter-spacing:2px;color:#E8D3B0;text-shadow:0 1px 4px rgba(0,0,0,0.85);`;
-
-    const midRow = document.createElement('div');
-    midRow.style.cssText = 'display:inline-flex;align-items:center;gap:5px;margin-top:1px;';
-
-    const leftBold = document.createElement('span');
-    leftBold.textContent = 'TOTAL';
-    leftBold.style.cssText = `font-family:'Montserrat',sans-serif;font-weight:900;font-size:13px;letter-spacing:-0.3px;color:#FAF8F2;text-shadow:0 2px 8px rgba(0,0,0,0.9);`;
-
-    const ovalWrap = document.createElement('span');
-    ovalWrap.style.cssText = 'position:relative;display:inline-flex;align-items:center;justify-content:center;padding:1px 7px;';
-    const heroWord = document.createElement('span');
-    heroWord.textContent = 'Silence';
-    heroWord.style.cssText = `font-family:'Playfair Display',serif;font-style:italic;font-weight:700;font-size:14.5px;color:#F4DFBA;position:relative;z-index:2;text-shadow:0 2px 8px rgba(0,0,0,0.92);`;
-    const ovalSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    ovalSvg.setAttribute('viewBox', '0 0 100 44');
-    ovalSvg.style.cssText = 'position:absolute;inset:-3px -3px;width:calc(100% + 6px);height:calc(100% + 6px);pointer-events:none;overflow:visible;';
-    const e1 = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
-    e1.setAttribute('cx', '50'); e1.setAttribute('cy', '22'); e1.setAttribute('rx', '47'); e1.setAttribute('ry', '18');
-    e1.setAttribute('fill', 'none'); e1.setAttribute('stroke', '#F6D992'); e1.setAttribute('stroke-width', '1.8');
-    e1.setAttribute('transform', 'rotate(-2 50 22)');
-    const e2 = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
-    e2.setAttribute('cx', '50'); e2.setAttribute('cy', '22'); e2.setAttribute('rx', '48'); e2.setAttribute('ry', '16.5');
-    e2.setAttribute('fill', 'none'); e2.setAttribute('stroke', 'rgba(246,217,146,0.72)'); e2.setAttribute('stroke-width', '1.2');
-    e2.setAttribute('transform', 'rotate(2 50 22)');
-    ovalSvg.append(e1, e2);
-    ovalWrap.append(heroWord, ovalSvg);
-
-    midRow.append(leftBold, ovalWrap);
-
-    const sub = document.createElement('span');
-    sub.textContent = 'and watch them wonder';
-    sub.style.cssText = `font-family:'Poppins',sans-serif;font-weight:400;font-size:7px;color:rgba(250,248,242,0.72);margin-top:2px;`;
-
-    box.append(top, midRow, sub);
-    art.appendChild(box);
-    return true;
-  }
-
-  if (match('kold_cinematic')) {
-    const koldBox = document.createElement('div');
-    koldBox.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;margin-top:4px;';
-    const line1 = document.createElement('span');
-    line1.textContent = 'THE';
-    line1.style.cssText = `font-family:'Poppins',sans-serif;font-weight:800;font-size:12px;letter-spacing:1px;color:#FFFFFF;text-shadow:0 2px 8px rgba(0,0,0,0.85);`;
-    const line2Box = document.createElement('div');
-    line2Box.style.cssText = 'display:flex;align-items:baseline;gap:5px;';
-    const heroSpan = document.createElement('span');
-    heroSpan.textContent = 'BEST';
-    heroSpan.style.cssText = `font-family:'Playfair Display',serif;font-weight:700;font-size:17px;color:#FFFFFF;text-shadow:0 2px 10px rgba(0,0,0,0.9);`;
-    const trailSpan = document.createElement('span');
-    trailSpan.textContent = 'performing';
-    trailSpan.style.cssText = `font-family:'Playfair Display',serif;font-style:italic;font-size:14px;color:rgba(255,255,255,0.45);text-shadow:0 2px 8px rgba(0,0,0,0.85);`;
-    line2Box.append(heroSpan, trailSpan);
-    koldBox.append(line1, line2Box);
-    art.appendChild(koldBox);
-    return true;
-  }
-
-  return false;
 }
 
 function drawCrazySunsetStackPass(ctxFore, cap, words, t, st, W, H, showAll, isPreview) {
@@ -12031,7 +10796,7 @@ function drawSideBySideDepthPass(ctxFore, ctxBehind, cap, words, t, st, W, H, is
     posDeltaY, customHighlight, pickFontFam
   } = rt;
 
-  const highlightCol = customHighlight || st.highlightColor || st.accent?.color || '#FFE600';
+  const highlightCol = customHighlight || st.highlightColor || '#FFE600';
   const baseCol = st.baseColor || '#FFFFFF';
   const fontFam = pickFontFam(st.key?.font ? `"${st.key.font}", "Montserrat", "Poppins", sans-serif` : '"Montserrat", "Poppins", sans-serif');
 
@@ -12128,25 +10893,12 @@ function drawSideBySideDepthPass(ctxFore, ctxBehind, cap, words, t, st, W, H, is
   const subCenterY = Math.round(H * subYRatio + posDeltaY);
   const subCenterX = Math.round(W * 0.50);
 
-  // Fit both wings to the space available around the speaker. Character count
-  // is not a reliable width estimate (e.g. W/M vs I), and the previous guard
-  // checked only the left word, allowing a long right word to run off-screen.
-  let wingFontSize = Math.max(12, Math.round(H * 0.125 * fontScale));
-  const edgeInset = Math.round(W * 0.035);
-  const maxWingWidth = Math.max(1, Math.min(
-    2 * (leftCenterX - edgeInset),
-    2 * (W - rightCenterX - edgeInset)
-  ) * 0.92);
-  targetBehind.save();
-  targetBehind.font = `900 ${wingFontSize}px ${fontFam}`;
-  const widestWing = Math.max(
-    leftTxt ? targetBehind.measureText(leftTxt).width : 0,
-    rightTxt ? targetBehind.measureText(rightTxt).width : 0
-  );
-  if (widestWing > maxWingWidth) {
-    wingFontSize = Math.max(12, Math.floor(wingFontSize * maxWingWidth / widestWing));
+  // Typography sizing & max-width face clearance guard
+  let wingFontSize = Math.round(H * 0.125 * fontScale);
+  if (leftTxt.length > 5) {
+    wingFontSize = Math.round(wingFontSize * (5.0 / leftTxt.length));
   }
-  targetBehind.restore();
+  wingFontSize = Math.max(22, wingFontSize);
 
   // Animation progress
   const pEntry = progFactor(capStart, 0.18);
@@ -12324,7 +11076,7 @@ function drawSideBySideDepthPass(ctxFore, ctxBehind, cap, words, t, st, W, H, is
   // -------------------------------------------------------------------------
   // LAYER 3: FOREGROUND - FLOATING CHEST SUBTITLE WITH ACTIVE KARAOKE HIGHLIGHT
   // -------------------------------------------------------------------------
-  let subFontSize = Math.max(12, Math.round(H * 0.046 * fontScale));
+  const subFontSize = Math.round(H * 0.046 * fontScale);
   ctxFore.save();
   ctxFore.globalAlpha = alpha;
   ctxFore.font = `700 ${subFontSize}px ${fontFam}`;
@@ -12341,27 +11093,17 @@ function drawSideBySideDepthPass(ctxFore, ctxBehind, cap, words, t, st, W, H, is
     e: (typeof w.e === 'number') ? w.e : (typeof w.end === 'number' ? w.end : capEnd),
   }));
 
-  let spaceW = ctxFore.measureText(' ').width || (subFontSize * 0.28);
-  let measuredSub = wordTokens.map(wt => {
+  const spaceW = ctxFore.measureText(' ').width || (subFontSize * 0.28);
+  const measuredSub = wordTokens.map(wt => {
     const m = ctxFore.measureText(wt.text);
     return { ...wt, width: m.width };
   });
-  let totalSubW = measuredSub.reduce((acc, item) => acc + item.width, 0) + Math.max(0, measuredSub.length - 1) * spaceW;
-  const maxSubTextWidth = W * 0.82;
-  if (totalSubW > maxSubTextWidth && totalSubW > 0) {
-    subFontSize = Math.max(12, Math.floor(subFontSize * maxSubTextWidth / totalSubW));
-    ctxFore.font = `700 ${subFontSize}px ${fontFam}`;
-    spaceW = ctxFore.measureText(' ').width || (subFontSize * 0.28);
-    measuredSub = wordTokens.map(wt => {
-      const m = ctxFore.measureText(wt.text);
-      return { ...wt, width: m.width };
-    });
-    totalSubW = measuredSub.reduce((acc, item) => acc + item.width, 0) + Math.max(0, measuredSub.length - 1) * spaceW;
-  }
+
+  const totalSubW = measuredSub.reduce((acc, item) => acc + item.width, 0) + Math.max(0, measuredSub.length - 1) * spaceW;
   let curX = Math.round(subCenterX - totalSubW / 2);
 
   // Subtle dark capsule pill backdrop behind chest subtitle for 100% readability
-  const pillPadX = Math.min(Math.round(subFontSize * 0.45), Math.round(W * 0.025));
+  const pillPadX = Math.round(subFontSize * 0.45);
   const pillPadY = Math.round(subFontSize * 0.25);
   const pillH = subFontSize + pillPadY * 2;
   const pillW = totalSubW + pillPadX * 2;
@@ -14142,20 +12884,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         drawKineticLineScenePass(ctxFore, cap, words, t, st, W, H, showAll, kineticLineKey);
       } else if (st.adaptiveEstateFlex || st.id === 'adaptive_estate_flex') {
         drawAdaptiveEstateFlexPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
-      } else if (st.personAwarePlacement || st.id === 'dimension_story') {
-        drawDimensionStoryReferencePass(ctxFore, cap, words, t, st, W, H, showAll);
-      } else if (st.editorialDepthStack || st.id === 'editorial_depth_stack' || st.id === 'spatial_sandwich_syne') {
+      } else if (st.id === 'editorial_depth_stack' || st.id === 'spatial_sandwich_syne') {
         drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
       } else if (st.id === 'real_estate_depth_split') {
         drawRealEstateDepthSplitPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
-      } else if (st.id === 'couture_signature' || st.coutureSignature || st.layout === 'couture_signature') {
-        drawCoutureSignaturePass(ctxFore, cap, words, t, st, W, H, showAll, isPreview);
-      } else if (st.id === 'molten_brush_italic' || st.moltenBrushItalic || st.layout === 'molten_brush_italic') {
-        drawMoltenBrushItalicPass(ctxFore, cap, words, t, st, W, H, showAll, isPreview);
-      } else if (st.id === 'directors_cut_oval' || st.directorsCutOval || st.layout === 'directors_cut_oval') {
-        drawDirectorsCutOvalPass(ctxFore, cap, words, t, st, W, H, showAll, isPreview);
-      } else if (st.id === 'kold_cinematic' || st.koldCinematic || st.layout === 'kold_cinematic') {
-        drawKoldCinematicPass(ctxFore, cap, words, t, st, W, H, showAll, isPreview);
       } else if (st.id === 'white_pill_karaoke' || st.whitePillKaraoke || st.layout === 'white_pill') {
         drawWhitePillKaraokePass(ctxFore, cap, words, t, st, W, H, showAll, isPreview);
       } else if (st.id === 'sky_kinetic_duo' || st.hasSkyGlow || st.layout === 'sky_kinetic') {
@@ -14629,7 +13361,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       S.currentProjectId = data.id;
       if (data.captions) S.captions = normalizeCaptions(data.captions);
       if (data.style) S.style = data.style;
-      resetHistoryToCurrentState('Loaded project');
       if (data.aspect) S.aspect = data.aspect;
       if (data.watermark) S.watermark = data.watermark;
       if (data.filename) {
@@ -14957,7 +13688,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       } else if (btn50) {
         btn50.innerHTML = `<span>⚡ Pay ₹${price50} via UPI / Card (₹${disc50} OFF applied)</span>`;
       }
-
       // Also update landing page button if present
       const btnFront10 = $('btnFrontPayPack10');
       if (btnFront10) {
@@ -15284,28 +14014,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   // ==========================================================================
   // LOAD PRESETS FROM SERVER + MERGE LOCAL CS_PRESETS (DUO PACK)
   // ==========================================================================
-  function getPresetCardAccent(preset, role) {
-    const signatureAccents = {
-      editorial_zine_dynamic: '#F0785B',
-      holo_aura_pill: '#A5F3FC',
-      sufi_divine_depth: '#D8CCFF'
-    };
-    if (signatureAccents[preset && preset.id]) return signatureAccents[preset.id];
-    const candidates = [preset && preset.highlightColor, role && role.color,
-      preset && preset.roles && preset.roles.accent && preset.roles.accent.color,
-      preset && preset.accent && preset.accent.color];
-    for (const candidate of candidates) {
-      if (typeof candidate !== 'string' || !candidate.startsWith('#')) continue;
-      const hex = candidate.slice(1);
-      if (!/^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) continue;
-      const full = hex.length === 3 ? hex.split('').map(ch => ch + ch).join('') : hex;
-      const channels = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
-      const linear = channels.map(v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-      if (linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722 >= 0.18) return candidate;
-    }
-    return '#67D8F2';
-  }
-
     function createFrontShowcaseCard(preset) {
     const card = document.createElement('button');
     card.type = 'button';
@@ -15314,8 +14022,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     card.setAttribute('aria-label', `Choose ${preset.name}`);
     card.setAttribute('data-id', preset.id);
 
-    const kRole = preset.key || preset.roles?.accent || preset.accent || {};
-    const color = getPresetCardAccent(preset, kRole);
+    const kRole = preset.key || preset.roles?.accent || {};
+    const color = preset.highlightColor || kRole.color || '#FFE600';
     const font = kRole.font || 'Poppins';
     const isItalic = kRole.italic ? 'italic' : 'normal';
     const weight = kRole.bold !== false ? '900' : '700';
@@ -15351,15 +14059,11 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       (preset.roles && preset.roles.accent && preset.roles.accent.layer === 'behind') ||
       (preset.name && preset.name.toLowerCase().includes('(behind)'))
     );
-    if (isBehind) tag = preset.personAwarePlacement ? 'HEAD TRACK' : '👑 BEHIND';
+    if (isBehind) tag = '👑 BEHIND';
 
     // Visual Art Container
     const art = document.createElement('div');
     art.className = 'front-card-art';
-    art.dataset.presetId = preset.id || '';
-    art.dataset.captionAnimation = preset.animation || preset.anim || 'pop';
-    art.style.setProperty('--preset-accent', color);
-    const previewCopy = getPresetPreviewCopy(preset);
 
     const tagSpan = document.createElement('span');
     tagSpan.className = 'front-card-tag';
@@ -15369,24 +14073,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     tagSpan.textContent = tag;
     art.appendChild(tagSpan);
 
-    if (preset.id === 'side_by_side_depth' || preset.layout === 'side_by_side') {
-      const split = document.createElement('div');
-      split.style.cssText = `display:flex;align-items:center;justify-content:center;gap:5px;z-index:1;font-family:'${font}',sans-serif;font-size:15px;font-weight:900;letter-spacing:-0.5px;`;
-      const solid = document.createElement('span');
-      solid.textContent = 'BACH';
-      solid.style.cssText = `padding:3px 5px;border-radius:3px;background:${color};color:#07131A;box-shadow:0 0 14px ${color}55;`;
-      const outline = document.createElement('span');
-      outline.textContent = 'DEGREE';
-      outline.style.cssText = `color:#F7FBFF;-webkit-text-stroke:1px ${color};text-shadow:0 2px 10px rgba(0,0,0,.8);`;
-      split.append(solid, outline);
-      const sub = document.createElement('span');
-      sub.className = 'front-card-small';
-      sub.textContent = 'DEPTH SPLIT / SUBJECT CUTOUT';
-      sub.style.cssText = 'font:600 7px "Space Mono",monospace;letter-spacing:.12em;margin-top:5px;color:#C8D7E4;';
-      art.append(split, sub);
-    } else if (_renderLuxurySpecialCardArt(art, preset)) {
-      // Rendered bespoke Luxury Special-Font card art
-    } else if (preset.id === 'white_pill_karaoke' || preset.layout === 'white_pill') {
+    if (preset.id === 'white_pill_karaoke' || preset.layout === 'white_pill') {
       const pillBox = document.createElement('div');
       pillBox.style.display = 'inline-flex';
       pillBox.style.alignItems = 'center';
@@ -15440,16 +14127,16 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       stackBox.append(line1, line2);
       art.appendChild(stackBox);
     } else {
-      if (preset.isDuo && previewCopy.lead) {
+      if (preset.isDuo) {
         const small = document.createElement('span');
         small.className = 'front-card-small';
-        small.textContent = previewCopy.lead;
+        small.textContent = 'SOME MOMENTS';
         art.appendChild(small);
       }
 
       const big = document.createElement('strong');
       big.className = 'front-card-big';
-      big.textContent = previewCopy.hero || previewWord;
+      big.textContent = previewWord;
       big.style.fontFamily = `'${font}', sans-serif`;
       big.style.fontStyle = isItalic;
       big.style.fontWeight = weight;
@@ -15473,14 +14160,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         }
       }
       art.appendChild(big);
-    }
-
-    if (isBehind) {
-      const subject = document.createElement('div');
-      subject.className = 'front-card-subject-silhouette';
-      subject.setAttribute('aria-hidden', 'true');
-      subject.innerHTML = '<svg viewBox="0 0 64 100" focusable="false"><circle cx="32" cy="21" r="15"/><path d="M5 100V82c0-23 12-38 27-38s27 15 27 38v18z"/></svg>';
-      art.append(subject);
     }
 
     // Name & Selected Check
@@ -15556,7 +14235,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     const selectedName = $('frontSelectedName') || $('duoSelectedName');
     if (selectedName) {
-      const activeName = (S.style && S.style.name) || (filtered[0] && filtered[0].name) || 'Studio Clean';
+      const activeName = (S.style && S.style.name) || (filtered[0] && filtered[0].name) || 'Yellow Box Pop';
       selectedName.textContent = activeName.replace(/^Duo\s*[·-]\s*/i, '');
     }
 
@@ -15581,6 +14260,11 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     if (allPill && S.presets && S.presets.length) {
       allPill.textContent = `All (${S.presets.length})`;
     }
+    const duoPill = $('#frontCategoryPills .cat-pill[data-cat="duo"]');
+    if (duoPill && S.presets) {
+      const duoCount = S.presets.filter(p => p.isDuo || (p.category === 'duo')).length;
+      duoPill.textContent = `⚡ Duo Styles (${duoCount})`;
+    }
     frontCatPills.forEach(pill => {
       if (pill._frontPillBound) return;
       pill._frontPillBound = true;
@@ -15595,8 +14279,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     if (fSearch && !fSearch._frontSearchBound) {
       fSearch._frontSearchBound = true;
       const onFrontSearch = (e) => {
-        renderFrontShowcasePresets(e.target.value.trim() ? 'all' : _frontActiveCat, e.target.value);
-        frontCatPills.forEach(pill => pill.classList.toggle('active', pill.dataset.cat === _frontActiveCat));
+        renderFrontShowcasePresets(_frontActiveCat, e.target.value);
       };
       fSearch.addEventListener('input', onFrontSearch);
       fSearch.addEventListener('search', onFrontSearch);
@@ -15604,100 +14287,199 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   }
 
   async function loadPresets() {
-    // Refresh the curated catalog while preserving user-created presets.
-    const CURRENT_PRESET_VER = 'v13.0.0';
-    const restoredPresetIds = new Set([
-      'dubai_luxury_stack', 'crazy_sunset_stack', 'special_real_estate',
-      'moonshot_tracked_chapter', 'moonshot_footage_blend', 'moonshot_daylight_caps',
-      'moonshot_halo_white', 'moonshot_pink_neon'
-    ]);
-    const moonshotInspiredPresets = [
-      { id: 'moonshot_tracked_chapter', name: 'Tracked', category: 'popular', previewWord: 'CHAPTER TWO', layout: 'line', animation: 'fade', wordsPerCaption: 3, position: 0.75, letterSpacing: 0.16, highlightColor: '#F7F8FA', key: { font: 'Inter', size: 0.044, weight: 600, color: '#F7F8FA', shadow: 0.012, shadowColor: '#07111D' }, filler: { font: 'Inter', size: 0.044, weight: 600, color: '#F7F8FA', shadow: 0.012, shadowColor: '#07111D' } },
-      { id: 'moonshot_footage_blend', name: 'Footage Blend', category: 'popular', previewWord: 'MOMENT', layout: 'line', animation: 'fade', wordsPerCaption: 3, maxKeys: 1, position: 0.73, highlightColor: '#BFE7FF', key: { font: 'Montserrat', size: 0.112, weight: 900, color: '#FFFFFF', keyGradient: 'linear-gradient(90deg, #FFFFFF, #A8DFFF)', shadow: 0.015, shadowColor: '#14283A' }, filler: { font: 'Inter', size: 0.056, weight: 650, color: '#F3F7FA', shadow: 0.02, shadowColor: '#111827' } },
-      { id: 'moonshot_daylight_caps', name: 'Daylight', category: 'popular', previewWord: 'JUST LIKE THIS', layout: 'line', animation: 'pop', wordsPerCaption: 4, position: 0.76, highlightColor: '#FFFFFF', key: { font: 'Inter', size: 0.078, weight: 800, color: '#FFFFFF', shadow: 0.024, shadowColor: '#101820' }, filler: { font: 'Inter', size: 0.078, weight: 800, color: '#FFFFFF', shadow: 0.024, shadowColor: '#101820' } },
-      { id: 'moonshot_halo_white', name: 'Halo', category: 'popular', previewWord: 'STAY CLOSE', layout: 'line', animation: 'fade', wordsPerCaption: 3, position: 0.76, highlightColor: '#FFFFFF', glowColor: '#DCEEFF', glowBlur: 22, key: { font: 'Montserrat', size: 0.074, weight: 800, color: '#FFFFFF', glow: '#DCEEFF', shadow: 0.014, shadowColor: '#111827' }, filler: { font: 'Inter', size: 0.066, weight: 700, color: '#F7FAFF', shadow: 0.014, shadowColor: '#111827' } },
-      { id: 'moonshot_pink_neon', name: 'Pink Neon', category: 'popular', previewWord: 'AFTER HOURS', layout: 'line', animation: 'pop', wordsPerCaption: 3, position: 0.76, highlightColor: '#FFFFFF', glowColor: '#FF3D9A', glowBlur: 24, key: { font: 'Montserrat', size: 0.074, weight: 850, color: '#FFFFFF', glow: '#FF3D9A', shadow: 0.016, shadowColor: '#22091A' }, filler: { font: 'Inter', size: 0.066, weight: 700, color: '#FFEAF4', shadow: 0.016, shadowColor: '#22091A' } }
-    ];
-    const ensureMoonshotInspiredPresets = (items) => {
-      const merged = Array.isArray(items) ? [...items] : [];
-      moonshotInspiredPresets.forEach(preset => {
-        if (!merged.some(existing => existing && existing.id === preset.id)) merged.push(preset);
-      });
-      return merged;
-    };
-    const excludedBuiltInPresetIds = new Set([
-      'yellow_box', 'box_pop', 'golden_hour', 'gold_luxury', 'monument',
-      'spatial_yellow', 'magenta_estate', 'electric_kinetic_stack',
-      'sunset_wave', 'hormozi_bold',
-      'espresso_analog_film', 'saffron_editorial',
-      'obsidian_gold_couture', 'couture_signature', 'molten_brush_italic',
-      'directors_cut_oval', 'tpl_broll_wealth', 'ca_sunburst', 'ca_lime_depth',
-      'ms_lime_drop', 'ca_acid_slide', 'acid_volt_ticker', 'kinetic_collage',
-      'old_money'
-    ]);
-    const hasYellowGoldColor = (preset) => {
-      const colors = [];
-      const scan = (value) => {
-        if (typeof value === 'string') {
-          const hexes = value.match(/#[0-9a-f]{3}(?:[0-9a-f]{3})?\b/gi) || [];
-          hexes.forEach(raw => {
-            const hex = raw.slice(1);
-            const full = hex.length === 3 ? hex.split('').map(ch => ch + ch).join('') : hex;
-            colors.push([0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16)));
-          });
-          const rgb = /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/gi;
-          let match;
-          while ((match = rgb.exec(value))) colors.push([Number(match[1]), Number(match[2]), Number(match[3])]);
-        } else if (Array.isArray(value)) {
-          value.forEach(scan);
-        } else if (value && typeof value === 'object') {
-          Object.values(value).forEach(scan);
-        }
-      };
-      scan(preset);
-      return colors.some(([r, g, b]) => {
-        const max = Math.max(r, g, b), min = Math.min(r, g, b), delta = max - min;
-        if (max < 90 || max === 0 || delta / max < 0.42) return false;
-        let hue = 0;
-        if (max === r) hue = 60 * (((g - b) / delta) % 6);
-        else if (max === g) hue = 60 * ((b - r) / delta + 2);
-        else hue = 60 * ((r - g) / delta + 4);
-        if (hue < 0) hue += 360;
-        return hue >= 30 && hue <= 72;
-      });
-    };
-    const filterRemovedBuiltIns = (items) => (Array.isArray(items) ? items : [])
-      .filter(preset => {
-        const id = preset && preset.id;
-        return !excludedBuiltInPresetIds.has(id) && (restoredPresetIds.has(id) || !hasYellowGoldColor(preset));
-      });
+    // Invalidate stale caches so old deleted duplicates never persist
+    const CURRENT_PRESET_VER = 'v7.30.0';
     try {
       if (localStorage.getItem('cs_preset_version') !== CURRENT_PRESET_VER) {
         localStorage.removeItem('cs_presets_cache');
+        localStorage.removeItem('cs_presets');
         localStorage.setItem('cs_preset_version', CURRENT_PRESET_VER);
       }
     } catch (_) {}
 
-    // Keep the fallback identical to the curated server catalog.
+    // 0. Ensure default presets exist immediately so screen is NEVER blank
     if (!S.presets || S.presets.length === 0) {
       S.presets = [
-        { id: 'torn_zine_cutout', name: 'Torn Zine', category: 'editorial', badge: 'PRINT • CUT', previewWord: 'MAKE SOME NOISE', layout: 'stack', animation: 'pop', wordsPerCaption: 4, position: 0.72, highlightColor: '#E26D55', baseColor: '#F3EBDD', tornZine: true, key: { font: 'Bowlby One', color: '#E26D55', bold: true, weight: 900, upper: true }, filler: { font: 'Space Mono', color: '#F3EBDD', bold: true, weight: 700, upper: true } },
-        { id: 'porcelain_editorial_ribbon', name: 'Porcelain Ribbon', category: 'editorial', badge: 'QUIET LUXE', previewWord: 'MADE TO LAST', layout: 'line', animation: 'fade', wordsPerCaption: 4, position: 0.73, highlightColor: '#C8AE8C', baseColor: '#F2EEE7', porcelainRibbon: true, key: { font: 'Bodoni Moda', color: '#D9C2A1', bold: true, italic: true, weight: 700 }, filler: { font: 'Inter', color: '#F2EEE7', bold: true, weight: 600 } },
-        { id: 'holo_aura_pill', name: 'Holo Aura', category: 'neon', badge: 'IRIDESCENT', previewWord: 'INTO THE FUTURE', layout: 'stack', animation: 'glow', wordsPerCaption: 4, position: 0.73, highlightColor: '#69D9E8', baseColor: '#F3EDFF', holoAuraPill: true, key: { font: 'Syne', color: '#69D9E8', bold: true, weight: 800, upper: true, glow: '#69D9E8', glowSize: 0.035 }, filler: { font: 'Inter', color: '#F3EDFF', bold: true, weight: 650 } },
-        { id: 'velvet_spotlight_line', name: 'Velvet Spotlight', category: 'popular', badge: 'CINEMATIC', previewWord: 'OWN THE MOMENT', layout: 'line', animation: 'spotlight', wordsPerCaption: 4, position: 0.74, highlightColor: '#C7B6F2', baseColor: '#F4EFFA', velvetSpotlight: true, key: { font: 'Poppins', color: '#C7B6F2', bold: true, weight: 700 }, filler: { font: 'Poppins', color: '#F4EFFA', bold: true, weight: 500 } },
-        ...JSON.parse(String.raw`[{"id":"dubai_luxury_stack","name":"Dubai Luxury Stack","category":"real-estate","badge":"👑 DUBAI REEL","previewWord":"INVESTMENT","isDuo":true,"isSpecial":true,"behindPerson":false,"depthAccent":false,"dubaiLuxuryStack":true,"layout":"stack","mode":"emphasis","position":0.67,"posY":0.67,"posX":0.5,"inkGap":0.012,"leading":0.88,"fontScale":1,"wordsPerPage":3,"wordsPerCaption":3,"maxKeys":1,"animation":"slide-up","outlineMode":"none","glowEnabled":false,"highlightColor":"#FFC72C","baseColor":"#FFFFFF","key":{"font":"Montserrat","size":0.088,"weight":900,"bold":true,"italic":false,"upper":true,"color":"#FFC72C","outline":0,"shadow":8,"shadowColor":"rgba(0, 0, 0, 0.65)","track":-0.02},"accent2":{"font":"Poppins","size":0.096,"weight":800,"bold":true,"italic":false,"upper":false,"lower":true,"color":"#FFFFFF","outline":0,"shadow":8,"shadowColor":"rgba(0, 0, 0, 0.65)","track":-0.03},"filler":{"font":"Poppins","size":0.044,"weight":700,"bold":true,"italic":false,"upper":false,"lower":true,"color":"#FFFFFF","outline":0,"shadow":6,"shadowColor":"rgba(0, 0, 0, 0.65)","track":-0.01},"roles":{"base":{"font":"Poppins","size":48,"weight":700,"bold":true,"italic":false,"upper":false,"lower":true,"color":"#FFFFFF","outline":0,"shadow":6,"shadowColor":"rgba(0, 0, 0, 0.65)","track":-0.01,"enter":"slide-up","layer":"front"},"accent":{"font":"Montserrat","size":95,"weight":900,"bold":true,"italic":false,"upper":true,"color":"#FFC72C","outline":0,"shadow":8,"shadowColor":"rgba(0, 0, 0, 0.65)","track":-0.02,"enter":"slide-up","layer":"front","fill":{"type":"chrome-gold","colors":["#FFFFFF","#FFF2A8","#FFC72C","#D99000"],"angle":180}},"accent2":{"font":"Poppins","size":104,"weight":800,"bold":true,"italic":false,"upper":false,"lower":true,"color":"#FFFFFF","outline":0,"shadow":8,"shadowColor":"rgba(0, 0, 0, 0.65)","track":-0.03,"enter":"slide-up","layer":"front","fill":{"type":"solid","colors":["#FFFFFF"],"angle":90}}},"whiteSplash":true,"whiteBloom":true},{"id":"crazy_sunset_stack","name":"Crazy Sunset Stack","category":"viral","badge":"🔥 VIRAL REEL","previewWord":"Finally","isDuo":true,"isSpecial":true,"behindPerson":false,"depthAccent":false,"crazySunsetStack":true,"layout":"stack","mode":"emphasis","position":0.69,"posY":0.69,"posX":0.5,"wordsPerPage":3,"wordsPerCaption":3,"maxKeys":1,"textCase":"title","inkGap":-0.04,"leading":0.86,"fontScale":1,"animation":"pop","outlineMode":"none","glowEnabled":true,"highlightColor":"#FF7A00","baseColor":"#FFFFFF","key":{"font":"Montserrat","size":0.118,"weight":900,"bold":true,"italic":false,"upper":false,"color":"#FF7A00","keyGradient":"linear-gradient(135deg, #FF6804, #FFC83E, #FFE468, #FF7D0A, #F55A04)","outline":0,"shadow":6,"shadowColor":"rgba(0, 0, 0, 0.50)","glow":"rgba(255, 110, 0, 0.40)","glowSize":14,"track":-0.02},"accent2":{"font":"Poppins","size":0.046,"weight":700,"bold":true,"italic":true,"upper":false,"color":"#FFFFFF","outline":0,"shadow":5,"shadowColor":"rgba(0, 0, 0, 0.65)","track":-0.01},"filler":{"font":"Poppins","size":0.046,"weight":700,"bold":true,"italic":true,"upper":false,"color":"#FFFFFF","outline":0,"shadow":5,"shadowColor":"rgba(0, 0, 0, 0.65)","track":-0.01},"roles":{"base":{"font":"Poppins","size":44,"weight":700,"bold":true,"italic":true,"upper":false,"color":"#FFFFFF","outline":0,"shadow":5,"shadowColor":"rgba(0, 0, 0, 0.65)","track":-0.01,"enter":"pop","layer":"front"},"accent":{"font":"Montserrat","size":118,"weight":900,"bold":true,"italic":false,"upper":false,"color":"#FF7A00","outline":0,"shadow":6,"shadowColor":"rgba(0, 0, 0, 0.50)","glow":14,"glowSize":14,"track":-0.02,"enter":"pop","layer":"front","fill":{"type":"sunset-gradient","colors":["#FF6804","#FFC83E","#FFE468","#FF7D0A","#F55A04"],"angle":135},"keyGradient":"linear-gradient(135deg, #FF6804, #FFC83E, #FFE468, #FF7D0A, #F55A04)","glowColor":"rgba(255, 110, 0, 0.40)"},"accent2":{"font":"Poppins","size":44,"weight":700,"bold":true,"italic":true,"upper":false,"color":"#FFFFFF","outline":0,"shadow":5,"shadowColor":"rgba(0, 0, 0, 0.65)","track":-0.01,"enter":"pop","layer":"front"}}}]`),
-        { id: 'special_real_estate', name: 'Special Real Estate', category: 'real-estate', videoTemplate: 'specialRealEstate', behindPerson: false, highlightColor: '#fde047', fontFamily: 'Montserrat', fontScale: 1.0, position: 0.50 }
+        {
+          id: "white_pill_karaoke",
+          name: "💊 White Capsule (Clinical Karaoke)",
+          category: "box",
+          badge: "CLINICAL 💊",
+          previewWord: "sunne mein dikkat",
+          layout: "white_pill",
+          whitePillKaraoke: true,
+          highlightColor: "#000000",
+          baseColor: "#A8B0BA",
+          fontFamily: "Outfit",
+          position: 0.70,
+          key: { font: "Outfit", color: "#000000", bold: true, weight: 800 },
+          filler: { font: "Outfit", color: "#A8B0BA", bold: false, weight: 500 }
+        },
+        {
+          id: "sky_kinetic_duo",
+          name: "✨ Sky Kinetic Stack (Aesthetic Glow)",
+          category: "duo",
+          badge: "AESTHETIC ✨",
+          previewWord: "NEVER SETTLE",
+          isDuo: true,
+          layout: "sky_kinetic",
+          highlightColor: "#38BDF8",
+          baseColor: "#FFFFFF",
+          hasSkyGlow: true,
+          fontFamily: "Syne",
+          position: 0.72,
+          key: { font: "Syne", color: "#38BDF8", bold: true, weight: 900 },
+          filler: { font: "Syne", color: "#FFFFFF", bold: true, weight: 800 }
+        },
+        {
+          id: "dubai_luxury_stack",
+          name: "Dubai Luxury Stack",
+          category: "real-estate",
+          badge: "👑 DUBAI REEL",
+          previewWord: "INVESTMENT",
+          isDuo: true,
+          isSpecial: true,
+          behindPerson: false,
+          depthAccent: false,
+          dubaiLuxuryStack: true,
+          layout: "stack",
+          mode: "emphasis",
+          position: 0.67,
+          posY: 0.67,
+          posX: 0.5,
+          inkGap: 0.01,
+          leading: 0.88,
+          fontScale: 1.0,
+          wordsPerPage: 3,
+          wordsPerCaption: 3,
+          maxKeys: 1,
+          animation: "slide-up",
+          outlineMode: "none",
+          glowEnabled: false,
+          highlightColor: "#FFC72C",
+          baseColor: "#FFFFFF",
+          key: {
+            font: "Montserrat",
+            size: 0.088,
+            weight: 900,
+            bold: true,
+            italic: false,
+            upper: true,
+            color: "#FFC72C",
+            outline: 0,
+            shadow: 8,
+            shadowColor: "rgba(0, 0, 0, 0.65)",
+            track: -0.02
+          },
+          accent2: {
+            font: "Poppins",
+            size: 0.096,
+            weight: 800,
+            bold: true,
+            italic: false,
+            upper: false,
+            lower: true,
+            color: "#FFFFFF",
+            outline: 0,
+            shadow: 8,
+            shadowColor: "rgba(0, 0, 0, 0.65)",
+            track: -0.03
+          },
+          filler: {
+            font: "Poppins",
+            size: 0.044,
+            weight: 700,
+            bold: true,
+            italic: false,
+            upper: false,
+            lower: true,
+            color: "#FFFFFF",
+            outline: 0,
+            shadow: 6,
+            shadowColor: "rgba(0, 0, 0, 0.65)",
+            track: -0.01
+          },
+          roles: {
+            base: {
+              font: "Poppins",
+              size: 48.0,
+              weight: 700,
+              bold: true,
+              italic: false,
+              upper: false,
+              lower: true,
+              color: "#FFFFFF",
+              outline: 0,
+              shadow: 6,
+              shadowColor: "rgba(0, 0, 0, 0.65)",
+              track: -0.01,
+              enter: "slide-up",
+              layer: "front"
+            },
+            accent: {
+              font: "Montserrat",
+              size: 95.0,
+              weight: 900,
+              bold: true,
+              italic: false,
+              upper: true,
+              color: "#FFC72C",
+              outline: 0,
+              shadow: 8,
+              shadowColor: "rgba(0, 0, 0, 0.65)",
+              track: -0.02,
+              enter: "slide-up",
+              layer: "front",
+              fill: {
+                type: "solid",
+                colors: ["#FFC72C"],
+                angle: 90
+              }
+            },
+            accent2: {
+              font: "Poppins",
+              size: 104.0,
+              weight: 800,
+              bold: true,
+              italic: false,
+              upper: false,
+              lower: true,
+              color: "#FFFFFF",
+              outline: 0,
+              shadow: 8,
+              shadowColor: "rgba(0, 0, 0, 0.68)",
+              track: -0.03,
+              enter: "slide-up",
+              layer: "front",
+              fill: {
+                type: "solid",
+                colors: ["#FFFFFF"],
+                angle: 90
+              }
+            }
+          }
+        },
+        { id: 'yellow_box', name: 'Yellow Box Pop', category: 'box', highlightColor: '#FFE600', key: { font: 'Poppins', color: '#FFE600', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0, pill: '#FFE600' },
+        { id: 'box_pop', name: 'Box Pop Classic', category: 'box', highlightColor: '#FFE600', key: { font: 'Poppins', color: '#FFE600', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
+        { id: 'duo_sunset', name: 'Duo Sunset Pop', isDuo: true, category: 'duo', highlightColor: '#FF6B00', key: { font: 'Poppins', color: '#FF6B00', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
+        { id: 'neon_cyan', name: 'Electric Cyan Glow', category: 'neon', highlightColor: '#00F0FF', key: { font: 'Poppins', color: '#00F0FF', bold: true, glow: '#00F0FF' }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
+        { id: 'special_03', name: 'Real Estate Clr', category: 'real-estate', highlightColor: '#2EE6A6', key: { font: 'Poppins', color: '#2EE6A6', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 }
       ];
+      renderFrontShowcasePresets('all');
+      setupFrontCategoryPills();
+      const initial = S.presets[0];
+      if (!S.style) applyPreset(initial, false);
+      renderPresetsTab('all');
     }
-    S.presets = ensureMoonshotInspiredPresets(S.presets);
+
     // 1. Instant cache load: render immediately so screen is never blank
     try {
       const cached = JSON.parse(localStorage.getItem('cs_presets_cache') || 'null');
       if (Array.isArray(cached) && cached.length > 0) {
-        S.presets = ensureMoonshotInspiredPresets(filterRemovedBuiltIns(cached));
+        S.presets = cached;
         renderFrontShowcasePresets('all');
         setupFrontCategoryPills();
-        const initial = S.presets.find(p => p.category === 'popular') || S.presets[0];
+        const initial = S.presets.find(p => p.isDuo) || S.presets[0];
         if (initial && !S.style) applyPreset(initial, false);
         renderPresetsTab('all');
       }
@@ -15708,7 +14490,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       const res = await fetch('/api/presets');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
-      const serverPresets = ensureMoonshotInspiredPresets(filterRemovedBuiltIns(data.presets || []));
+      const serverPresets = data.presets || [];
       if (serverPresets.length > 0) {
         S.presets = serverPresets;
         try { localStorage.setItem('cs_presets_cache', JSON.stringify(serverPresets)); } catch (_) {}
@@ -15728,13 +14510,74 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         }
       } catch(e) {}
 
-      S.presets = filterRemovedBuiltIns(S.presets);
+      // Register Special Real Estate Video Template preset
+      const hasRealEstatePreset = S.presets.some(p => p.videoTemplate === 'specialRealEstate' || p.id === 'special_real_estate');
+      if (!hasRealEstatePreset) {
+        S.presets.unshift({
+          id: 'special_real_estate',
+          name: 'Special Real Estate',
+          category: 'real-estate',
+          videoTemplate: 'specialRealEstate',
+          behindPerson: false,
+          highlightColor: '#fde047',
+          fontFamily: 'Montserrat',
+          fontScale: 1.0,
+          position: 0.50
+        });
+      }
+      S.presets.sort((a, b) => Number(Boolean(b.isDuo)) - Number(Boolean(a.isDuo)));
 
-      S.presets = filterRemovedBuiltIns(S.presets);
+      // Register 2 Multi-Frame Video Templates (Chrono Vault HUD + Atelier Zine Studio)
+      const videoTemplatePresets = [
+        {
+          id: 'chrono_vault_hud',
+          name: 'Chrono Vault HUD',
+          category: 'editorial',
+          badge: '🎬 4-FRAME HUD',
+          previewWord: 'CHRONO HUD',
+          videoTemplate: 'chronoVault',
+          chronoVault: true,
+          isSpecial: true,
+          behindPerson: false,
+          highlightColor: '#38BDF8',
+          baseColor: '#FFFFFF',
+          fontFamily: 'Montserrat',
+          glow: '#00F0FF',
+          fontScale: 1.0,
+          position: 0.78,
+          key: { font: 'Montserrat', color: '#38BDF8', keyGradient: 'linear-gradient(180deg, #FFFFFF 0%, #38BDF8 100%)', glow: '#00F0FF', bold: true },
+          filler: { font: 'Montserrat', color: '#E2E8F0' }
+        },
+        {
+          id: 'atelier_zine_studio',
+          name: 'Atelier Zine Studio',
+          category: 'editorial',
+          badge: '🎬 4-FRAME ZINE',
+          previewWord: 'ZINE CUT',
+          videoTemplate: 'atelierZine',
+          atelierZine: true,
+          isSpecial: true,
+          behindPerson: false,
+          highlightColor: '#E85D3F',
+          baseColor: '#FFFDF7',
+          fontFamily: 'Oswald',
+          pill: '#E85D3F',
+          fontScale: 1.0,
+          position: 0.78,
+          key: { font: 'Oswald', color: '#FFFDF7', bold: true },
+          filler: { font: 'Instrument Serif', color: '#FFFDF7' }
+        }
+      ];
+      for (let i = videoTemplatePresets.length - 1; i >= 0; i--) {
+        const vp = videoTemplatePresets[i];
+        if (!S.presets.some(p => p.id === vp.id || p.videoTemplate === vp.videoTemplate)) {
+          S.presets.unshift(vp);
+        }
+      }
       renderFrontShowcasePresets('all');
       setupFrontCategoryPills();
       if (S.presets.length > 0) {
-        const initial = S.presets.find(p => p.category === 'popular') || S.presets[0];
+        const initial = S.presets.find(p => p.isDuo) || S.presets[0];
         applyPreset(initial, false);
       }
       renderPresetsTab('all');
@@ -15743,6 +14586,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       if (!S.presets || S.presets.length === 0) {
         // Fallback core presets if network failed on first load
         S.presets = [
+          { id: 'yellow_box', name: 'Yellow Box Pop', category: 'box', highlightColor: '#FFE600', key: { font: 'Poppins', color: '#FFE600', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0, pill: '#FFE600' },
+          { id: 'box_pop', name: 'Box Pop Classic', category: 'box', highlightColor: '#FFE600', key: { font: 'Poppins', color: '#FFE600', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
           { id: 'duo_sunset', name: 'Duo Sunset Pop', isDuo: true, category: 'duo', highlightColor: '#FF6B00', key: { font: 'Poppins', color: '#FF6B00', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
           { id: 'neon_cyan', name: 'Electric Cyan Glow', category: 'neon', highlightColor: '#00F0FF', key: { font: 'Poppins', color: '#00F0FF', bold: true, glow: '#00F0FF' }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
           { id: 'special_03', name: 'Real Estate Clr', category: 'real-estate', highlightColor: '#2EE6A6', key: { font: 'Poppins', color: '#2EE6A6', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 }
@@ -15820,7 +14665,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       voiceoverAudio.classList.add('hidden');
       voiceoverStatus.textContent = 'Generated audio stays private to this video project.';
       S.captions = [];
-      resetHistoryToCurrentState('New project');
       fileInput.value = '';
       selectedMediaName.textContent = '';
       selectedMediaName.classList.add('hidden');
@@ -16245,157 +15089,11 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     xhr.send(formData);
   }
 
-  function transcriptWordParts(word) {
-    if (Array.isArray(word)) return { start: Number(word[0]) || 0, end: Number(word[1]) || 0, text: String(word[2] || '') };
-    return { start: Number(word?.start ?? word?.s) || 0, end: Number(word?.end ?? word?.e) || 0, text: String(word?.word ?? word?.t ?? '') };
-  }
-
-  function comparableTranscriptToken(text) {
-    return String(text || '').normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-  }
-
-  function compareTranscriptWords(primaryRaw, secondaryRaw) {
-    const primary = (primaryRaw || []).map(transcriptWordParts).filter(w => comparableTranscriptToken(w.text));
-    const secondary = (secondaryRaw || []).map(transcriptWordParts).filter(w => comparableTranscriptToken(w.text));
-    if (!primary.length || !secondary.length) return { words: [], count: 0, unavailable: true };
-
-    const reviewIndices = new Set();
-    const n = primary.length;
-    const m = secondary.length;
-    if (n <= 3000 && m <= 3000) {
-      const width = m + 1;
-      const size = (n + 1) * width;
-      const costs = new Uint16Array(size);
-      const ops = new Uint8Array(size); // 1=match/substitute, 2=delete primary, 3=insert secondary
-      for (let i = 1; i <= n; i++) { costs[i * width] = i; ops[i * width] = 2; }
-      for (let j = 1; j <= m; j++) { costs[j] = j; ops[j] = 3; }
-      for (let i = 1; i <= n; i++) {
-        const pToken = comparableTranscriptToken(primary[i - 1].text);
-        for (let j = 1; j <= m; j++) {
-          const index = i * width + j;
-          const sameCost = costs[(i - 1) * width + j - 1] + (pToken === comparableTranscriptToken(secondary[j - 1].text) ? 0 : 1);
-          const deleteCost = costs[(i - 1) * width + j] + 1;
-          const insertCost = costs[i * width + j - 1] + 1;
-          let best = sameCost;
-          let op = 1;
-          if (deleteCost < best) { best = deleteCost; op = 2; }
-          if (insertCost < best) { best = insertCost; op = 3; }
-          costs[index] = best;
-          ops[index] = op;
-        }
-      }
-      let i = n, j = m;
-      while (i > 0 || j > 0) {
-        const op = ops[i * width + j];
-        if (i > 0 && j > 0 && op === 1) {
-          if (comparableTranscriptToken(primary[i - 1].text) !== comparableTranscriptToken(secondary[j - 1].text)) reviewIndices.add(i - 1);
-          i--; j--;
-        } else if (i > 0 && (j === 0 || op === 2)) {
-          reviewIndices.add(i - 1);
-          i--;
-        } else if (j > 0) {
-          reviewIndices.add(Math.max(0, Math.min(n - 1, i > 0 ? i - 1 : 0)));
-          j--;
-        } else {
-          break;
-        }
-      }
-    } else {
-      // Guard memory on unusually long uploads; use ordered nearest-time matching instead.
-      const unused = new Set(secondary.map((_, index) => index));
-      primary.forEach((word, index) => {
-        let best = -1, bestDelta = Infinity;
-        for (const candidate of unused) {
-          const delta = Math.abs((word.start + word.end) / 2 - (secondary[candidate].start + secondary[candidate].end) / 2);
-          if (delta < bestDelta) { best = candidate; bestDelta = delta; }
-        }
-        if (best < 0 || bestDelta > 1.2 || comparableTranscriptToken(word.text) !== comparableTranscriptToken(secondary[best].text)) reviewIndices.add(index);
-        if (best >= 0 && bestDelta <= 1.2) unused.delete(best);
-      });
-      if (unused.size) reviewIndices.add(Math.max(0, n - 1));
-    }
-    return {
-      words: Array.from(reviewIndices).sort((a, b) => a - b).map(index => primary[index]),
-      count: reviewIndices.size,
-      unavailable: false
-    };
-  }
-
-  function applyTranscriptReviewFlags(captions, reviewWords) {
-    const flags = reviewWords || [];
-    return (captions || []).map(caption => ({
-      ...caption,
-      words: (caption.words || []).map(word => {
-        const start = Number(word.start ?? word.s) || 0;
-        const text = comparableTranscriptToken(word.word ?? word.t);
-        const match = flags.some(flag => Math.abs(flag.start - start) <= 0.06 && comparableTranscriptToken(flag.text) === text);
-        return { ...word, needsReview: match };
-      })
-    }));
-  }
-
-  async function compareWithOtherEngine(primaryData, primaryProvider, language, wordsPerCaption, maxKeys, statusNode = uploadStatusText, keyterms = '') {
-    if (!primaryData?.words?.length) return { data: primaryData, result: { count: 0, unavailable: true } };
-    const otherProvider = primaryProvider === 'elevenlabs' ? 'groq' : 'elevenlabs';
-    if (statusNode) statusNode.textContent = `Checking with ${otherProvider === 'elevenlabs' ? 'ElevenLabs' : 'Groq'}…`;
-    try {
-      const response = await fetch('/api/transcribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          filename: S.filename,
-          language,
-          lang: language,
-          transcription_provider: otherProvider,
-          keyterms,
-          wordsPerCaption,
-          maxKeys
-        })
-      });
-      const checked = await response.json();
-      if (!response.ok) throw new Error(checked.error || `HTTP ${response.status}`);
-      const comparison = compareTranscriptWords(primaryData.words, checked.words);
-      primaryData.captions = applyTranscriptReviewFlags(primaryData.captions, comparison.words);
-      primaryData.crossCheck = { engine: checked.engine || otherProvider, ...comparison };
-      primaryData.engine = `${primaryData.engine || primaryProvider} + checked with ${checked.engine || otherProvider}`;
-      return { data: primaryData, result: comparison };
-    } catch (error) {
-      console.warn('Transcription cross-check unavailable:', error?.message || error);
-      primaryData.crossCheck = { unavailable: true, error: error?.message || 'Cross-check unavailable' };
-      return { data: primaryData, result: primaryData.crossCheck };
-    }
-  }
-
-  function renderTranscriptionReviewSummary(crossCheck) {
-    if (!transcriptionReviewSummary) return;
-    if (!crossCheck) {
-      transcriptionReviewSummary.textContent = '';
-      transcriptionReviewSummary.classList.add('hidden');
-      return;
-    }
-    transcriptionReviewSummary.classList.remove('hidden');
-    if (crossCheck.unavailable) {
-      transcriptionReviewSummary.textContent = 'Second engine could not check this transcript. The selected engine’s transcript is kept.';
-      transcriptionReviewSummary.classList.add('is-warning');
-    } else if (crossCheck.count) {
-      transcriptionReviewSummary.textContent = `${crossCheck.count} word${crossCheck.count === 1 ? '' : 's'} differ between engines. The selected engine’s words are highlighted for review.`;
-      transcriptionReviewSummary.classList.remove('is-warning');
-    } else {
-      transcriptionReviewSummary.textContent = 'Both engines agree on the words. Agreement does not guarantee every word is correct.';
-      transcriptionReviewSummary.classList.remove('is-warning');
-    }
-  }
-
   async function startTranscription() {
     if (S.isTranscribing) return;
     S.isTranscribing = true;
     const lang = langSelect.value;
-    const provider = transcriptionProviderSelect?.value || 'groq';
-    const crossCheckEnabled = !scriptInput.value.trim() && Boolean(transcriptionCrossCheck?.checked);
-    const requestedEngine = provider === 'elevenlabs' ? 'ElevenLabs Scribe v3' : 'Groq Whisper';
     const pastedScript = scriptInput.value.trim();
-    if (transcriptLanguageLabel) transcriptLanguageLabel.textContent = 'Detecting…';
-    if (transcriptionEngineLabel) transcriptionEngineLabel.textContent = pastedScript ? 'Script sync' : requestedEngine;
 
     let transcribePct = 50;
     const progressInterval = setInterval(() => {
@@ -16408,16 +15106,12 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     try {
       let endpoint = '/api/transcribe';
-      uploadStatusText.textContent = pastedScript
-        ? 'Syncing your written script to the audio…'
-        : `Transcribing with ${requestedEngine}…`;
+      uploadStatusText.textContent = 'Transcribing with Whisper speech recognition...';
 
       let payload = {
         filename: S.filename,
         language: lang,
         lang: lang,
-        transcription_provider: provider,
-        keyterms: transcriptionHintsInput?.value.trim() || '',
         wordsPerCaption: Number(S.style?.wordsPerCaption) || 3,
         maxKeys: Number(S.style?.maxKeys) || 1,
       };
@@ -16442,41 +15136,43 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           if (errData.error) errMsg = errData.error;
         } catch (e) {}
 
-        console.warn('Transcription failed:', errMsg);
-        showUploadError(errMsg);
+        console.warn('Transcription notice:', errMsg);
+        const dur = S.probe.duration || 5.0;
+        const segDur = Math.min(dur, 3.0);
+        S.captions = [{
+          id: 'cap_1',
+          start: 0.0,
+          end: segDur,
+          text: 'Add your captions here',
+          words: [
+            { word: 'Add', start: 0.0, end: round(segDur * 0.25, 2) },
+            { word: 'your', start: round(segDur * 0.25, 2), end: round(segDur * 0.5, 2) },
+            { word: 'captions', start: round(segDur * 0.5, 2), end: round(segDur * 0.75, 2) },
+            { word: 'here', start: round(segDur * 0.75, 2), end: round(segDur, 2) }
+          ]
+        }];
+
+        if (!vid.src || !vid.src.startsWith('blob:')) {
+          vid.src = '/video/' + S.filename;
+          vid.load();
+        }
+        setTimeout(() => showView('viewEditor'), 300);
         return;
       }
 
-      let data = await res.json();
-      if (crossCheckEnabled) {
-        const checked = await compareWithOtherEngine(
-          data, provider, lang, Number(S.style?.wordsPerCaption) || 3,
-          Number(S.style?.maxKeys) || 1, uploadStatusText, transcriptionHintsInput?.value.trim() || ''
-        );
-        data = checked.data;
-        renderTranscriptionReviewSummary(checked.result);
-      } else {
-        renderTranscriptionReviewSummary(null);
-      }
+      const data = await res.json();
       uploadProgressBar.style.width = '100%';
       uploadPercent.textContent = '100%';
       uploadStatusText.textContent = 'Captions generated successfully!';
-      if (transcriptLanguageLabel) {
-        transcriptLanguageLabel.textContent = data.language || (lang === 'auto' ? 'Auto-detected' : langSelect.selectedOptions?.[0]?.textContent || lang);
-      }
-      if (transcriptionEngineLabel) {
-        transcriptionEngineLabel.textContent = data.engine || (pastedScript ? 'Script sync' : requestedEngine);
-      }
 
       S.captions = normalizeCaptions(data.captions || []);
-      resetHistoryToCurrentState('Generated captions');
 
       if (!vid.src || !vid.src.startsWith('blob:')) {
         vid.src = '/video/' + S.filename;
         vid.load();
       }
 
-      showToast('✨ Captions ready · ' + (data.engine || 'Speech AI'));
+      showToast('✨ Captions ready!');
       setTimeout(() => {
         showView('viewEditor');
         showPreviewQualityNoticeBanner();
@@ -16494,72 +15190,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       S.isTranscribing = false;
     }
   }
-
-  async function retranscribeFromEditor() {
-    if (S.isTranscribing || !S.filename) return;
-    const provider = editorTranscriptionProvider?.value || transcriptionProviderSelect?.value || 'groq';
-    const language = langSelect?.value || 'auto';
-    const crossCheckEnabled = Boolean(editorTranscriptionCrossCheck?.checked);
-    const oldLabel = btnRetranscribe?.textContent || 'Transcribe again';
-    S.isTranscribing = true;
-    if (btnRetranscribe) {
-      btnRetranscribe.disabled = true;
-      btnRetranscribe.textContent = 'Transcribing…';
-    }
-    if (transcriptionReviewSummary) {
-      transcriptionReviewSummary.textContent = 'Generating a fresh transcript. Your current captions remain until it succeeds.';
-      transcriptionReviewSummary.classList.remove('hidden', 'is-warning');
-    }
-    try {
-      const response = await fetch('/api/transcribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          filename: S.filename,
-          language,
-          lang: language,
-          transcription_provider: provider,
-          keyterms: editorTranscriptionHintsInput?.value.trim() || transcriptionHintsInput?.value.trim() || '',
-          wordsPerCaption: Number(S.style?.wordsPerCaption) || 3,
-          maxKeys: Number(S.style?.maxKeys) || 1
-        })
-      });
-      let data = await response.json();
-      if (!response.ok) throw new Error(data.error || `Transcription failed (${response.status})`);
-      if (crossCheckEnabled) {
-        const checked = await compareWithOtherEngine(
-          data, provider, language, Number(S.style?.wordsPerCaption) || 3,
-          Number(S.style?.maxKeys) || 1, null, editorTranscriptionHintsInput?.value.trim() || transcriptionHintsInput?.value.trim() || ''
-        );
-        data = checked.data;
-        renderTranscriptionReviewSummary(checked.result);
-      } else {
-        renderTranscriptionReviewSummary(null);
-      }
-      S.captions = normalizeCaptions(data.captions || []);
-      pushHistoryState(`Re-transcribed with ${data.engine || provider}`);
-      if (transcriptLanguageLabel) transcriptLanguageLabel.textContent = data.language || 'Auto-detected';
-      if (transcriptionEngineLabel) transcriptionEngineLabel.textContent = data.engine || provider;
-      renderCaptionsList();
-      renderTimeline();
-      renderCanvas();
-      showToast(`Transcript updated with ${data.engine || provider}. Use Undo to restore your previous captions.`);
-    } catch (error) {
-      if (transcriptionReviewSummary) {
-        transcriptionReviewSummary.textContent = `Could not re-transcribe: ${error.message}. Your current captions were kept.`;
-        transcriptionReviewSummary.classList.remove('hidden');
-        transcriptionReviewSummary.classList.add('is-warning');
-      }
-    } finally {
-      S.isTranscribing = false;
-      if (btnRetranscribe) {
-        btnRetranscribe.disabled = false;
-        btnRetranscribe.textContent = oldLabel;
-      }
-    }
-  }
-
-  if (btnRetranscribe) btnRetranscribe.addEventListener('click', retranscribeFromEditor);
 
   function showUploadError(msg) {
     uploadError.textContent = msg;
@@ -16595,8 +15225,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           start: parseFloat(Array.isArray(w) ? w[0] : (w.start || w.s || 0)),
           e: parseFloat(Array.isArray(w) ? w[1] : (w.end || w.e || 0)),
           end: parseFloat(Array.isArray(w) ? w[1] : (w.end || w.e || 0)),
-          key: Boolean(w.key || markedKey),
-          needsReview: Boolean(w.needsReview)
+          key: Boolean(w.key || markedKey)
         };
       }).filter(w => w.t);
 
@@ -16834,29 +15463,12 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   // ==========================================================================
   function updateCaptionWordTimings(cap) {
     if (!cap || !cap.words || !cap.words.length) return;
-    const capStart = Number(cap.start);
-    const capEnd = Number(cap.end);
-    const dur = capEnd - capStart;
-    if (!Number.isFinite(capStart) || !Number.isFinite(capEnd) || dur <= 0) return;
-
-    const original = cap.words.map(w => ({
-      start: Number(w.s ?? w.start),
-      end: Number(w.e ?? w.end)
-    }));
-    const valid = original.filter(w => Number.isFinite(w.start) && Number.isFinite(w.end) && w.end > w.start);
-    const oldStart = valid.length ? Math.min(...valid.map(w => w.start)) : NaN;
-    const oldEnd = valid.length ? Math.max(...valid.map(w => w.end)) : NaN;
-    const oldDur = oldEnd - oldStart;
-
+    const dur = Math.max(0.1, cap.end - cap.start);
+    const wDur = dur / cap.words.length;
     cap.words.forEach((w, i) => {
-      const prev = original[i];
-      const hasTiming = Number.isFinite(prev.start) && Number.isFinite(prev.end) && prev.end > prev.start && oldDur > 0;
-      const startRatio = hasTiming ? Math.max(0, Math.min(1, (prev.start - oldStart) / oldDur)) : i / cap.words.length;
-      const endRatio = hasTiming ? Math.max(startRatio, Math.min(1, (prev.end - oldStart) / oldDur)) : (i + 1) / cap.words.length;
-      const minWordDur = Math.min(0.01, dur / cap.words.length);
-      w.s = Math.min(capEnd - minWordDur, Math.round((capStart + startRatio * dur) * 100) / 100);
+      w.s = Math.round((cap.start + i * wDur) * 100) / 100;
       w.start = w.s;
-      w.e = Math.min(capEnd, Math.max(w.s + minWordDur, Math.round((capStart + endRatio * dur) * 100) / 100));
+      w.e = Math.round((cap.start + (i + 1) * wDur) * 100) / 100;
       w.end = w.e;
     });
   }
@@ -16869,70 +15481,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   const MAX_HISTORY = 40;
   let isApplyingHistory = false;
 
-  // ==========================================================================
-  // CAPTION SYNCHRONIZATION & OVERLAP FIX
-  // ==========================================================================
-  function validateAndFixCaptions(captions) {
-    if (!Array.isArray(captions) || captions.length === 0) return captions;
-
-    // 1. Sort by start time
-    captions.sort((a, b) => (Number(a.start) || 0) - (Number(b.start) || 0));
-
-    // 2. Fix overlaps: if caption[i] overlaps caption[i+1], adjust boundaries
-    for (let i = 0; i < captions.length - 1; i++) {
-      const curr = captions[i];
-      const next = captions[i + 1];
-      const currStart = Number(curr.start) || 0;
-      const currEnd = Number.isFinite(Number(curr.end)) ? Number(curr.end) : currStart + 1;
-      const nextStart = Number(next.start) || 0;
-
-      if (currEnd > nextStart) {
-        // Overlap detected - adjust current end to next start (minimum 0.1s duration)
-        const newEnd = Math.max(currStart + 0.1, nextStart);
-        curr.end = Math.round(newEnd * 100) / 100;
-        
-        // Update word timings in current caption if words exist
-        if (curr.words && curr.words.length) {
-          updateCaptionWordTimings(curr);
-        }
-      }
-    }
-
-    // 3. Fix any zero/negative durations
-    captions.forEach(cap => {
-      const start = Number.isFinite(Number(cap.start)) ? Number(cap.start) : 0;
-      const end = Number(cap.end);
-      if (!Number.isFinite(end) || end <= start) {
-        cap.start = start;
-        cap.end = Math.round((start + 0.5) * 100) / 100;
-        if (cap.words && cap.words.length) {
-          updateCaptionWordTimings(cap);
-        }
-      }
-    });
-
-    // 4. Re-sync word text with caption text if they diverged
-    captions.forEach(cap => {
-      if (cap.words && cap.words.length) {
-        const wordTexts = cap.words.map(w => w.t || w.word || '').filter(Boolean).join(' ');
-        if (wordTexts && wordTexts !== cap.text) {
-          cap.text = wordTexts;
-        }
-      }
-    });
-
-    return captions;
-  }
-
   function pushHistoryState(desc = '') {
     if (isApplyingHistory) return;
-    
-    // Validate and fix before saving to history
-    const fixedCaptions = validateAndFixCaptions(S.captions || []);
-    S.captions = fixedCaptions;
-    
     const snapshot = {
-      captions: JSON.parse(JSON.stringify(fixedCaptions)),
+      captions: JSON.parse(JSON.stringify(S.captions || [])),
       style: JSON.parse(JSON.stringify(S.style || {})),
       desc: desc || 'Change'
     };
@@ -16944,19 +15496,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       historyStack.shift();
     }
     historyIndex = historyStack.length - 1;
-    updateUndoRedoUI();
-  }
-
-  function resetHistoryToCurrentState(desc = 'Current captions') {
-    const captions = validateAndFixCaptions(S.captions || []);
-    S.captions = captions;
-    historyStack.length = 0;
-    historyStack.push({
-      captions: JSON.parse(JSON.stringify(captions)),
-      style: JSON.parse(JSON.stringify(S.style || {})),
-      desc
-    });
-    historyIndex = 0;
     updateUndoRedoUI();
   }
 
@@ -17432,34 +15971,24 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       });
     }
 
-    const bottomNavBtns = $$('.bottom-nav-btn[data-tab]');
-    if (bottomNavBtns && bottomNavBtns.length) {
-      bottomNavBtns.forEach(btn => {
-        if (!btn) return;
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const targetId = btn.getAttribute('data-tab');
-          if (!targetId) return;
-          // Keep in sync with the editor CSS desktop breakpoint (960px).
-          const isDesktop = window.innerWidth >= 960;
-          const isVisiblyOpen = S.drawerOpen && drawerPanel && !drawerPanel.classList.contains('collapsed') && !drawerPanel.hasAttribute('hidden');
-          if (!isDesktop && isVisiblyOpen && S.activeTab === targetId) {
-            closeDrawer();
-          } else {
-            openDrawerTab(targetId);
-          }
-        });
+    $$('.bottom-nav-btn[data-tab]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const targetId = btn.getAttribute('data-tab');
+        const isDesktop = window.innerWidth >= 900;
+        const isVisiblyOpen = S.drawerOpen && !drawerPanel.classList.contains('collapsed') && !drawerPanel.hasAttribute('hidden');
+        if (!isDesktop && isVisiblyOpen && S.activeTab === targetId) {
+          closeDrawer();
+        } else {
+          openDrawerTab(targetId);
+        }
       });
-    }
+    });
 
-    const btnToggleTimeline = $('btnToggleTimeline');
-    if (btnToggleTimeline) {
-      btnToggleTimeline.addEventListener('click', () => {
-        toggleTimelineView();
-      });
-    }
+    btnToggleTimeline.addEventListener('click', () => {
+      toggleTimelineView();
+    });
 
-    const btnDrawerClose = $('btnDrawerClose');
     if (btnDrawerClose) {
       const handleClose = (e) => {
         if (e) {
@@ -17471,35 +16000,25 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       btnDrawerClose.addEventListener('click', handleClose);
     }
 
-    const btnDrawerExpand = $('btnDrawerExpand');
-    if (btnDrawerExpand) {
-      btnDrawerExpand.addEventListener('click', () => {
-        toggleDrawerFullscreen();
-      });
-    }
+    btnDrawerExpand.addEventListener('click', () => {
+      toggleDrawerFullscreen();
+    });
 
-    const btnGenerateTemplate = $('btnGenerateTemplate');
-    if (btnGenerateTemplate) {
-      btnGenerateTemplate.addEventListener('click', () => {
-        triggerGenerateActiveTemplate();
-      });
-    }
+    btnGenerateTemplate.addEventListener('click', () => {
+      triggerGenerateActiveTemplate();
+    });
 
-    const categoryPills = $$('#categoryPills .cat-pill');
-    if (categoryPills && categoryPills.length) {
-      categoryPills.forEach(pill => {
-        if (!pill) return;
-        pill.addEventListener('click', (e) => {
-          e.preventDefault();
-          const cat = pill.getAttribute('data-cat');
-          if (!cat) return;
-          _activePresetCat = cat;
-          categoryPills.forEach(p => p.classList.toggle('active', p === pill));
-          try { pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
-          scrollToPresetCategory(cat);
-        });
+    $$('#categoryPills .cat-pill').forEach(pill => {
+      pill.addEventListener('click', (e) => {
+        e.preventDefault();
+        const cat = pill.getAttribute('data-cat');
+        if (!cat) return;
+        _activePresetCat = cat;
+        $$('#categoryPills .cat-pill').forEach(p => p.classList.toggle('active', p === pill));
+        try { pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
+        scrollToPresetCategory(cat);
       });
-    }
+    });
 
     setupDrawerDragHandler();
   }
@@ -17563,32 +16082,9 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       drawerPanel.style.setProperty('--sheet-h', targetPx);
       fitCanvas();
     });
-
-    // Moonshot drag handle (pill above transport bar) — click to toggle drawer open/closed
-    const moonshotHandle = $('moonshotDragHandle');
-    if (moonshotHandle) {
-      moonshotHandle.addEventListener('click', () => {
-        toggleTimelineView();
-      });
-      // Visual hint: change cursor to pointer
-      moonshotHandle.style.cursor = 'pointer';
-      moonshotHandle.title = 'Click to open/close panels';
-    }
   }
 
-  // Map traditional tabs to moonshot tabs for sync
-  const TRADITIONAL_TO_MOONSHOT = {
-    'tabTemplates': 'templates',
-    'tabCaptions': 'transcript',
-    'tabStyle': 'customize',
-    'tabAudio': 'voice',
-    'tabBroll': 'broll',
-  };
-
   function openDrawerTab(targetId, opts = {}) {
-    // Special case: moonshot tabs call this with '__moonshot__' to just open drawer
-    const isMoonshotTrigger = (targetId === '__moonshot__');
-    
     if (targetId === 'tabTimeline') {
       closeDrawer();
       const btnNavTimeline = $('btnNavTimeline');
@@ -17600,7 +16096,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       syncTimelinePlayhead();
       return;
     }
-
     const prevTab = S.activeTab;
     const iconChevron = $('iconDrawerChevron');
     if (iconChevron) iconChevron.style.transform = 'rotate(0deg)';
@@ -17618,78 +16113,61 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       eb.style.setProperty('--sheet-h', targetSheetH);
     }
 
-    // Sync bottom nav buttons
     $$('.bottom-nav-btn').forEach(btn => {
       const tabAttr = btn.getAttribute('data-tab');
       btn.classList.toggle('active', tabAttr === targetId);
     });
 
-    // Sync moonshot dock tabs
-    const moonshotKey = TRADITIONAL_TO_MOONSHOT[targetId];
-    if (moonshotKey) {
-      document.querySelectorAll('.ms-dock-tab').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-ms-tab') === moonshotKey);
-      });
+    $$('.tab-pane').forEach(p => {
+      const isActive = (p.id === targetId);
+      p.classList.toggle('active', isActive);
+      p.classList.toggle('hidden', !isActive);
+      if (!isActive) {
+        p.setAttribute('hidden', '');
+        p.style.setProperty('display', 'none', 'important');
+      } else {
+        p.removeAttribute('hidden');
+        p.style.setProperty('display', 'flex', 'important');
+      }
+    });
+
+    const dc = drawerPanel.querySelector('.drawer-content');
+    if (dc && (prevTab !== targetId || isInstant)) {
+      dc.scrollTop = 0;
     }
 
-    if (!isMoonshotTrigger) {
-      // Traditional tab: show/hide tab-panes
-      $$('.tab-pane').forEach(p => {
-        const isActive = (p.id === targetId);
-        p.classList.toggle('active', isActive);
-        p.classList.toggle('hidden', !isActive);
-        if (!isActive) {
-          p.setAttribute('hidden', '');
-          p.style.setProperty('display', 'none', 'important');
-        } else {
-          p.removeAttribute('hidden');
-          p.style.setProperty('display', 'flex', 'important');
-        }
-      });
+    const titles = {
+      tabTemplates: '🎨 Templates',
+      tabCaptions: '📝 Captions',
+      tabBroll: '✨ Auto Edit & B-Roll',
+      tabStyle: '⚙️ Settings (Style & B-Rolls)',
+      tabAudio: '🎵 Voice & Audio'
+    };
+    drawerTitle.textContent = titles[targetId] || 'Editor Options';
 
-      const dc = drawerPanel.querySelector('.drawer-content');
-      if (dc && (prevTab !== targetId || isInstant)) {
-        dc.scrollTop = 0;
-      }
-
-      const titles = {
-        tabTemplates: '🎨 Templates',
-        tabCaptions: '📝 Captions',
-        tabBroll: '✨ Auto Edit & B-Roll',
-        tabStyle: '⚙️ Settings (Style & B-Rolls)',
-        tabAudio: '🎵 Voice & Audio'
-      };
-      drawerTitle.textContent = titles[targetId] || 'Editor Options';
-
-      if (targetId === 'tabCaptions') {
-        renderCaptionsList();
-        if (typeof syncTypographyUI === 'function') syncTypographyUI();
-      } else if (targetId === 'tabBroll') {
-        renderBrollTab();
-      } else if (targetId === 'tabStyle') {
-        if (typeof syncHeroLookUI === 'function') syncHeroLookUI();
-        if (typeof syncTypographyUI === 'function') syncTypographyUI();
-        renderBrollTab();
-        const chkProgressLine = $('chkBottomProgressLine');
-        if (chkProgressLine) {
-          chkProgressLine.checked = Boolean(S.progressBar && S.progressBar.enabled === true);
-        }
+    if (targetId === 'tabCaptions') {
+      renderCaptionsList();
+      if (typeof syncTypographyUI === 'function') syncTypographyUI();
+    } else if (targetId === 'tabBroll') {
+      renderBrollTab();
+    } else if (targetId === 'tabStyle') {
+      if (typeof syncHeroLookUI === 'function') syncHeroLookUI();
+      if (typeof syncTypographyUI === 'function') syncTypographyUI();
+      renderBrollTab();
+      const chkProgressLine = $('chkBottomProgressLine');
+      if (chkProgressLine) {
+        chkProgressLine.checked = Boolean(S.progressBar && S.progressBar.enabled === true);
       }
     }
-    // For moonshot trigger, the unified dock handler already showed the right panels
-
     requestAnimationFrame(() => {
       fitCanvas();
       try { renderCanvas(true); } catch (_) {}
     });
   }
-  // Expose globally for unified dock system (different IIFE scope)
-  window.openDrawerTab = openDrawerTab;
 
   function closeDrawer() {
     // On desktop side-by-side layout, inspector panel stays docked on the right
-    // At 960px and up the drawer is docked and the close control is hidden.
-    if (window.innerWidth >= 960) return;
+    if (window.innerWidth >= 900) return;
     const iconChevron = $('iconDrawerChevron');
     if (iconChevron) iconChevron.style.transform = 'rotate(180deg)';
     S.drawerOpen = false;
@@ -17787,19 +16265,94 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   // ==========================================================================
   // TAB 1: UNIFIED PRESETS DRAWER (Sticky Category Nav & Auto-Shift Scrollspy)
   // ==========================================================================
-  let _activePresetCat = 'popular';
+  let _activePresetCat = 'behind';
   let _activePresetSearch = '';
   let _isProgrammaticPresetScroll = false;
   let _programmaticScrollTimer = null;
   let _presetScrollSpyRaf = null;
 
   const PRESET_DRAWER_CATEGORIES = [
-    { id: 'popular', name: 'Cinematic', badge: 'CINEMA', match: p => p.category === 'popular' },
-    { id: 'behind', name: 'Behind the Person', badge: 'DEPTH', match: p => p.category === 'behind' },
-    { id: 'editorial', name: 'Editorial', badge: 'TYPE', match: p => p.category === 'editorial' },
-    { id: 'neon', name: 'Holo', badge: 'LIGHT', match: p => p.category === 'neon' },
-    { id: 'desi', name: 'Desi', badge: 'HINGLISH', match: p => p.category === 'desi' },
-    { id: 'special', name: 'More styles', badge: 'OTHER', match: () => true }
+    {
+      id: 'behind',
+      name: '👑 Behind The Person',
+      badge: 'DEPTH 3D',
+      match: (p) => {
+        const name = (p.name || '').toLowerCase();
+        return Boolean(
+          p.depthAccent ||
+          p.behindPerson ||
+          (p.roles && p.roles.accent && p.roles.accent.layer === 'behind') ||
+          name.includes('(behind)')
+        );
+      }
+    },
+    {
+      id: 'box',
+      name: '📦 Box & Highlight',
+      badge: 'PILL / BOX',
+      match: (p) => {
+        const name = (p.name || '').toLowerCase();
+        const cat = (p.category || '').toLowerCase();
+        return name.includes('box') || name.includes('capsule') || name.includes('pill') || cat.includes('box') || p.layout === 'white_pill' || p.id === 'white_pill_karaoke' || Boolean(p.pill) || Boolean(p.box);
+      }
+    },
+    {
+      id: 'duo',
+      name: '⚡ Duo Stack',
+      badge: '2-WORD PUNCH',
+      match: (p) => {
+        const name = (p.name || '').toLowerCase();
+        const cat = (p.category || '').toLowerCase();
+        return Boolean(p.isDuo) || cat === 'duo' || p.layout === 'sky_kinetic' || p.id === 'sky_kinetic_duo' || name.startsWith('duo ·') || name.startsWith('duo');
+      }
+    },
+    {
+      id: 'colourful',
+      name: '🌈 Color & Gradients',
+      badge: 'VIBRANT',
+      match: (p) => {
+        const name = (p.name || '').toLowerCase();
+        const cat = (p.category || '').toLowerCase();
+        return cat.includes('colourful') || cat.includes('color') || name.includes('sunset') || name.includes('aurora') || name.includes('fire') || name.includes('rainbow');
+      }
+    },
+    {
+      id: 'neon',
+      name: '✨ Neon & Glow',
+      badge: 'CYBER GLOW',
+      match: (p) => {
+        const name = (p.name || '').toLowerCase();
+        const cat = (p.category || '').toLowerCase();
+        return cat.includes('neon') || name.includes('neon') || name.includes('electric') || name.includes('ice') || name.includes('glow');
+      }
+    },
+    {
+      id: 'minimal',
+      name: '🖤 Minimal & Clean',
+      badge: 'EDITORIAL',
+      match: (p) => {
+        const name = (p.name || '').toLowerCase();
+        const cat = (p.category || '').toLowerCase();
+        return cat.includes('minimal') || cat.includes('classic') || name.includes('clean') || name.includes('mono');
+      }
+    },
+    {
+      id: 'real-estate',
+      name: '🏠 Real Estate',
+      badge: 'LOWER THIRD',
+      match: (p) => {
+        const name = (p.name || '').toLowerCase();
+        const cat = (p.category || '').toLowerCase();
+        const id = (p.id || '').toLowerCase();
+        return cat.includes('real-estate') || id.includes('estate') || name.includes('estate');
+      }
+    },
+    {
+      id: 'special',
+      name: '🎨 Special & Creative',
+      badge: 'EXCLUSIVE',
+      match: () => true
+    }
   ];
 
   function getPresetCategoryId(preset) {
@@ -17896,19 +16449,16 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     const toolbar = document.querySelector('.templates-toolbar');
     const toolbarH = toolbar ? toolbar.offsetHeight : 44;
-    // offsetTop is relative to #presetsGrid, while scrollBody is the outer
-    // drawer scroller. Convert the target into scrollBody coordinates or the
-    // category jump can land a section or two away (especially on mobile).
-    // Let the browser find the actual scrollable ancestor. This drawer uses
-    // nested flex panels, so manually scrolling the wrapper can update the
-    // active pill without moving the preset list on mobile layouts.
-    const firstCards = targetSec.querySelector('.preset-section-cards') || targetSec;
-    firstCards.style.scrollMarginTop = `${toolbarH + 6}px`;
-    firstCards.scrollIntoView({ behavior: 'auto', block: 'start' });
+    const targetTop = targetSec.offsetTop - toolbarH - 6;
+
+    scrollBody.scrollTo({
+      top: Math.max(0, targetTop),
+      behavior: 'smooth'
+    });
 
     _programmaticScrollTimer = setTimeout(() => {
       _isProgrammaticPresetScroll = false;
-    }, 300);
+    }, 700);
   }
 
   function renderPresetsTab(targetCat, searchQuery) {
@@ -18016,7 +16566,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     setupPresetDrawerScrollspy();
 
-    const activeCat = (targetCat && targetCat !== 'all') ? targetCat : 'popular';
+    const activeCat = (targetCat && targetCat !== 'all') ? targetCat : 'behind';
     _activePresetCat = activeCat;
     const pills = Array.from(document.querySelectorAll('#categoryPills .cat-pill'));
     pills.forEach(p => {
@@ -18061,9 +16611,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     ctx.lineWidth = 1;
     ctx.strokeRect(0.5, 0.5, 159, 119);
 
-    const kRole = preset.key || preset.roles?.accent || preset.accent || {};
-    const color = getPresetCardAccent(preset, kRole);
-    card.style.setProperty('--preset-accent', color);
+    const kRole = preset.key || preset.roles?.accent || {};
+    const color = preset.highlightColor || kRole.color || '#FFE600';
     const font = kRole.font || 'Poppins';
     const isItalic = Boolean(kRole.italic);
     const weight = kRole.bold !== false ? '900' : '700';
@@ -18192,9 +16741,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     card.style.overflow = 'hidden';
     card.style.boxSizing = 'border-box';
 
-    const kRole = preset.key || preset.roles?.accent || preset.accent || {};
-    const color = getPresetCardAccent(preset, kRole);
-    card.style.setProperty('--preset-accent', color);
+    const kRole = preset.key || preset.roles?.accent || {};
+    const color = preset.highlightColor || kRole.color || '#FFE600';
     const font = kRole.font || 'Poppins';
     const isItalic = kRole.italic ? 'italic' : 'normal';
     const weight = kRole.bold !== false ? '900' : '700';
@@ -18235,10 +16783,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     // Visual Art Container
     const art = document.createElement('div');
     art.className = 'preset-card-art';
-    art.dataset.presetId = preset.id || '';
-    art.dataset.captionAnimation = preset.animation || preset.anim || 'pop';
-    art.style.setProperty('--preset-accent', color);
-    const previewCopy = getPresetPreviewCopy(preset);
 
     const tagSpan = document.createElement('span');
     tagSpan.className = 'preset-card-tag';
@@ -18283,8 +16827,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       subSmall.style.marginTop = '4px';
       subSmall.style.zIndex = '3';
       art.appendChild(subSmall);
-    } else if (_renderLuxurySpecialCardArt(art, preset)) {
-      // Rendered bespoke Luxury Special-Font card art
     } else if (preset.id === 'white_pill_karaoke' || preset.layout === 'white_pill') {
       const pillBox = document.createElement('div');
       pillBox.style.display = 'inline-flex';
@@ -18339,16 +16881,16 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       stackBox.append(line1, line2);
       art.appendChild(stackBox);
     } else {
-      if (preset.isDuo && previewCopy.lead) {
+      if (preset.isDuo) {
         const small = document.createElement('span');
         small.className = 'preset-card-small';
-        small.textContent = previewCopy.lead;
+        small.textContent = 'SOME MOMENTS';
         art.appendChild(small);
       }
 
       const big = document.createElement('strong');
       big.className = 'preset-card-big';
-      big.textContent = previewCopy.hero || previewWord;
+      big.textContent = previewWord;
       big.style.fontFamily = `'${font}', sans-serif`;
       big.style.fontStyle = isItalic;
       big.style.fontWeight = weight;
@@ -18551,7 +17093,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     const clonedRoles = preset.roles ? JSON.parse(JSON.stringify(preset.roles)) : undefined;
     const defaultPos = Number.isFinite(Number(preset.position)) ? Number(preset.position) : 0.75;
     const defaultFont = preset.roles?.accent?.font || preset.key?.font || preset.fontFamily || 'Poppins';
-    const defaultHi = preset.highlightColor || preset.roles?.accent?.color || preset.accent?.color || preset.key?.color || '#38BDF8';
+    const defaultHi = preset.highlightColor || preset.roles?.accent?.color || preset.key?.color || '#FFE600';
     const defaultBase = preset.baseColor || preset.roles?.base?.color || '#FFFFFF';
     S.style = Object.assign({}, preset, {
       roles: clonedRoles || preset.roles,
@@ -18566,8 +17108,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       fontFamily: defaultFont,
       textCase: S.textCase || preset.textCase || 'upper',
       heroLook: S.heroLook || S.style?.heroLook || 'solid',
-      lineSpacing: Number.isFinite(Number(preset.lineSpacing)) ? Number(preset.lineSpacing) : 1.2,
-      letterSpacing: Number.isFinite(Number(preset.letterSpacing)) ? Number(preset.letterSpacing) : 0,
+      lineSpacing: 1.2,
+      letterSpacing: 0,
       _customColorActive: false,
       _customBaseColorActive: false,
       _customGlowActive: false,
@@ -18591,30 +17133,18 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     }
     const frontSelectedName = $('frontSelectedName') || $('duoSelectedName');
     if (frontSelectedName) frontSelectedName.textContent = preset.name.replace(/^Duo\s*[·-]\s*/i, '');
-    const presetCards = $$('.preset-card');
-    if (presetCards && presetCards.length) {
-      presetCards.forEach(c => {
-        if (!c) return;
-        const isMatch = c.getAttribute('data-id') === preset.id;
-        c.classList.toggle('active', isMatch);
-      });
-    }
-    const frontPresetCards = $$('.front-preset-card');
-    if (frontPresetCards && frontPresetCards.length) {
-      frontPresetCards.forEach(card => {
-        if (!card) return;
-        const isMatch = card.getAttribute('data-id') === preset.id || card.getAttribute('aria-label') === `Choose ${preset.name}`;
-        card.classList.toggle('active', isMatch);
-        card.setAttribute('aria-pressed', String(isMatch));
-      });
-    }
-    const duoFrontCards = $$('.duo-front-card');
-    if (duoFrontCards && duoFrontCards.length) {
-      duoFrontCards.forEach(card => {
-        if (!card) return;
-        card.setAttribute('aria-pressed', String(card.getAttribute('aria-label') === `Choose ${preset.name}`));
-      });
-    }
+    $$('.preset-card').forEach(c => {
+      const isMatch = c.getAttribute('data-id') === preset.id;
+      c.classList.toggle('active', isMatch);
+    });
+    $$('.front-preset-card').forEach(card => {
+      const isMatch = card.getAttribute('data-id') === preset.id || card.getAttribute('aria-label') === `Choose ${preset.name}`;
+      card.classList.toggle('active', isMatch);
+      card.setAttribute('aria-pressed', String(isMatch));
+    });
+    $$('.duo-front-card').forEach(card => {
+      card.setAttribute('aria-pressed', String(card.getAttribute('aria-label') === `Choose ${preset.name}`));
+    });
 
     if (selectFont && preset.key?.font) {
       selectFont.value = preset.key.font;
@@ -18633,46 +17163,33 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       const headTop = (typeof window._editorialHeadTopRatio === 'number') ? window._editorialHeadTopRatio : 0.16;
       window.checkAutoHeadroom(headTop);
     }
-    const chkWhiteSplash = $('chkWhiteSplash');
     if (chkWhiteSplash) {
       chkWhiteSplash.checked = (preset.whiteSplash !== false);
     }
-    const chkWhiteBloom = $('chkWhiteBloom');
     if (chkWhiteBloom) {
       chkWhiteBloom.checked = (preset.whiteBloom !== false);
     }
-    const cardDubaiEffects = $('cardDubaiEffects');
     if (cardDubaiEffects) {
       const isDubai = (preset.id === 'dubai_luxury_stack' || preset.dubaiLuxuryStack);
       cardDubaiEffects.style.display = isDubai ? 'block' : 'none';
     }
-    const valHighlightColor = $('valHighlightColor');
     if (valHighlightColor && S.style.highlightColor) {
       valHighlightColor.textContent = S.style.highlightColor;
       valHighlightColor.style.background = S.style.highlightColor;
       valHighlightColor.style.color = '#000';
     }
-    const inputCustomHighlight = $('inputCustomHighlight');
     if (inputCustomHighlight && S.style.highlightColor) {
       inputCustomHighlight.value = S.style.highlightColor.startsWith('#') && S.style.highlightColor.length === 7 ? S.style.highlightColor : '#FFC72C';
     }
     if (typeof $$ === 'function') {
-      const colorSwatches = $$('#colorSwatches .swatch');
-      if (colorSwatches && colorSwatches.length) {
-        colorSwatches.forEach(sw => {
-          if (!sw) return;
-          const c = sw.getAttribute('data-color');
-          sw.classList.toggle('active', c && c.toLowerCase() === (S.style.highlightColor || '').toLowerCase());
-        });
-      }
-      const baseColorSwatches = $$('#baseColorSwatches .swatch');
-      if (baseColorSwatches && baseColorSwatches.length) {
-        baseColorSwatches.forEach(sw => {
-          if (!sw) return;
-          const c = sw.getAttribute('data-color');
-          sw.classList.toggle('active', c && c.toLowerCase() === (S.style.baseColor || '#FFFFFF').toLowerCase());
-        });
-      }
+      $$('#colorSwatches .swatch').forEach(sw => {
+        const c = sw.getAttribute('data-color');
+        sw.classList.toggle('active', c && c.toLowerCase() === (S.style.highlightColor || '').toLowerCase());
+      });
+      $$('#baseColorSwatches .swatch').forEach(sw => {
+        const c = sw.getAttribute('data-color');
+        sw.classList.toggle('active', c && c.toLowerCase() === (S.style.baseColor || '#FFFFFF').toLowerCase());
+      });
     }
     const vBase = $('valBaseColor');
     if (vBase && S.style.baseColor) {
@@ -18703,11 +17220,11 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   // TAB 2: CAPTIONS LIST
   // ==========================================================================
   function renderCaptionsList() {
-    if (captionsList) captionsList.innerHTML = '';
-    if (captionCountBadge) captionCountBadge.textContent = S.captions.length + ' lines';
+    captionsList.innerHTML = '';
+    captionCountBadge.textContent = S.captions.length + ' lines';
 
     if (!S.captions.length) {
-      if (captionsList) captionsList.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:20px; font-size:13px;">No captions found. Tap "Add Line" to create one.</div>';
+      captionsList.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:20px; font-size:13px;">No captions found. Tap "Add Line" to create one.</div>';
       return;
     }
 
@@ -18729,7 +17246,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           e.stopPropagation();
           cap.end = Math.max(cap.start + 0.25, Math.round((cap.end - 0.2) * 100) / 100);
           updateCaptionWordTimings(cap);
-          pushHistoryState('Shorten caption');
           renderCaptionsList();
           renderTimeline();
           renderCanvas();
@@ -18739,14 +17255,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         btnPlus.addEventListener('click', (e) => {
           e.stopPropagation();
           const dur = vid.duration || S.probe.duration || 10;
-          const capIdx = S.captions.indexOf(cap);
-          const nextCap = capIdx >= 0 ? S.captions[capIdx + 1] : null;
-          const maxEnd = nextCap ? Math.min(dur, Number(nextCap.start)) : dur;
-          if (Number.isFinite(maxEnd) && maxEnd >= cap.start + 0.25) {
-            cap.end = Math.min(maxEnd, Math.max(cap.start + 0.25, Math.round((cap.end + 0.2) * 100) / 100));
-          }
+          cap.end = Math.min(dur, Math.round((cap.end + 0.2) * 100) / 100);
           updateCaptionWordTimings(cap);
-          pushHistoryState('Extend caption');
           renderCaptionsList();
           renderTimeline();
           renderCanvas();
@@ -18757,15 +17267,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       captionInput.className = 'caption-text-input';
       captionInput.rows = 1;
       captionInput.value = cleanCaptionText(cap.text);
-      let lastSavedCaptionText = cap.text;
-      let captionTextHistoryTimer = null;
-      const saveCaptionTextHistory = () => {
-        clearTimeout(captionTextHistoryTimer);
-        if (cap.text !== lastSavedCaptionText) {
-          lastSavedCaptionText = cap.text;
-          pushHistoryState('Edit caption text');
-        }
-      };
       captionCenter.appendChild(captionInput);
 
       // 1-Click Word Chips for instant 👑 Hero Highlight
@@ -18801,10 +17302,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           const isHero = Boolean(wo.key);
           const chip = document.createElement('button');
           chip.type = 'button';
-          chip.className = 'caption-word-chip' + (isHero ? ' is-key' : '') + (wo.needsReview ? ' needs-review' : '');
-          chip.title = wo.needsReview
-            ? 'The two speech engines heard different words here. Replay this moment and check the transcript.'
-            : 'Click to toggle 👑 Gold Hero Highlight on this word';
+          chip.className = 'caption-word-chip' + (isHero ? ' is-key' : '');
+          chip.title = 'Click to toggle 👑 Gold Hero Highlight on this word';
           chip.innerHTML = (isHero ? '👑 ' : '') + (wo.t || wo.word || '');
           chip.style.cssText = isHero
             ? 'font-size:11px; padding:2px 8px; border-radius:4px; background:linear-gradient(135deg,#FFC72C,#D99000); color:#000; font-weight:800; border:none; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.3);'
@@ -18969,12 +17468,9 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         }
         renderCanvas();
         renderTimeline();
-        clearTimeout(captionTextHistoryTimer);
-        captionTextHistoryTimer = setTimeout(saveCaptionTextHistory, 500);
       });
 
       textarea.addEventListener('blur', () => {
-        saveCaptionTextHistory();
         renderCaptionsList();
       });
 
@@ -18982,14 +17478,12 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         e.stopPropagation();
         if (S.selectedCaptionId === cap.id) deselectCaption();
         S.captions.splice(idx, 1);
-        validateAndFixCaptions(S.captions);
-        pushHistoryState('Delete caption');
         renderCaptionsList();
         renderTimeline();
         renderCanvas();
       });
 
-      if (captionsList) captionsList.appendChild(row);
+      captionsList.appendChild(row);
     });
   }
 
@@ -19008,8 +17502,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     };
     S.captions.push(newCap);
     S.captions.sort((a, b) => a.start - b.start);
-    validateAndFixCaptions(S.captions);
-    pushHistoryState('Add caption');
     renderCaptionsList();
     renderTimeline();
     renderCanvas();
@@ -19021,22 +17513,18 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   function setupStyleHandlers() {
     // Quick section filter chips at top of Customize Style tab
     const styleGroupPills = $$('#styleSectionPills .cat-pill');
-    if (styleGroupPills && styleGroupPills.length) {
+    if (styleGroupPills.length) {
       styleGroupPills.forEach(pill => {
-        if (!pill || pill._groupBound) return;
+        if (pill._groupBound) return;
         pill._groupBound = true;
         pill.addEventListener('click', () => {
           const group = pill.getAttribute('data-style-group') || 'all';
           styleGroupPills.forEach(p => p.classList.toggle('active', p === pill));
-          const styleCards = $$('#tabStyle .style-options-grid > [data-style-group]');
-          if (styleCards && styleCards.length) {
-            styleCards.forEach(card => {
-              if (!card) return;
-              const cardGroups = (card.getAttribute('data-style-group') || '').split(/\s+/);
-              const matches = (group === 'all') || cardGroups.includes(group);
-              card.classList.toggle('style-filter-hidden', !matches);
-            });
-          }
+          $$('#tabStyle .style-options-grid > [data-style-group]').forEach(card => {
+            const cardGroups = (card.getAttribute('data-style-group') || '').split(/\s+/);
+            const matches = (group === 'all') || cardGroups.includes(group);
+            card.classList.toggle('style-filter-hidden', !matches);
+          });
           const sc = document.querySelector('#drawerPanel .drawer-content');
           if (sc) sc.scrollTop = 0;
         });
@@ -19288,15 +17776,13 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       });
     }
 
-    if (inputFontSize) {
-      inputFontSize.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        if (valFontSize) valFontSize.textContent = val + '%';
-        if (!S.style) S.style = {};
-        S.style.fontScale = val / 100;
-        renderCanvas();
-      });
-    }
+    inputFontSize.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      valFontSize.textContent = val + '%';
+      if (!S.style) S.style = {};
+      S.style.fontScale = val / 100;
+      renderCanvas();
+    });
 
     const inputCustomPos = $('inputCustomPos');
     const valPosition = $('valPosition');
@@ -19322,14 +17808,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       if (valPosition) valPosition.textContent = desc;
       if (inputCustomPos) inputCustomPos.value = String(pct);
 
-      const posBtns = $$('#posButtonGroup .btn-toggle');
-      if (posBtns && posBtns.length) {
-        posBtns.forEach(b => {
-          if (!b) return;
-          const bPos = parseFloat(b.getAttribute('data-pos'));
-          b.classList.toggle('active', Math.abs(bPos - posVal) < 0.06);
-        });
-      }
+      $$('#posButtonGroup .btn-toggle').forEach(b => {
+        const bPos = parseFloat(b.getAttribute('data-pos'));
+        b.classList.toggle('active', Math.abs(bPos - posVal) < 0.06);
+      });
       renderCanvas();
     }
     window.updatePositionUI = updatePositionUI;
@@ -19567,22 +18049,30 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     }
 
     // Editorial Depth Stack Controls Event Listeners
-    const editorialPosBtns = $$('#groupEditorialPosition .btn-toggle');
-    if (editorialPosBtns && editorialPosBtns.length) {
-      editorialPosBtns.forEach(btn => {
-        if (!btn) return;
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          editorialPosBtns.forEach(b => b.classList.toggle('active', b === btn));
-          const pos = btn.getAttribute('data-pos') || 'alternate';
-          if (!S.style) S.style = {};
-          S.style.editorialSlotMode = pos;
-          S.style.editorialPosition = pos;
-          showToast('📍 Editorial Position: ' + (pos === 'top' ? 'Above Head' : (pos === 'below' ? 'Behind Torso' : 'Alternate')));
-          renderCanvas(true);
-        });
+    $$('#groupEditorialPosition .btn-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $$('#groupEditorialPosition .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
+        const pos = btn.getAttribute('data-pos') || 'alternate';
+        if (!S.style) S.style = {};
+        S.style.editorialSlotMode = pos;
+        S.style.editorialPosition = pos;
+        showToast('📍 Editorial Position: ' + (pos === 'top' ? 'Above Head' : (pos === 'below' ? 'Behind Torso' : 'Alternate')));
+        renderCanvas();
       });
-    }
+    });
+
+    $$('#groupEditorialPosition .btn-toggle').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        $$('#groupEditorialPosition .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
+        const pos = btn.getAttribute('data-pos') || 'alternate';
+        if (!S.style) S.style = {};
+        S.style.editorialSlotMode = pos;
+        S.style.editorialPosition = pos;
+        showToast('📍 Editorial Position: ' + pos);
+        renderCanvas(true);
+      });
+    });
 
     const selectEditorialBlend = $('selectEditorialBlend');
     const valEditorialBlend = $('valEditorialBlend');
@@ -19626,25 +18116,21 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     // 1. Text Motion & Animation Chooser
     const valAnimName = $('valAnimName');
-    const animBtns = $$('#animGrid .btn-anim-choice');
-    if (animBtns && animBtns.length) {
-      animBtns.forEach(btn => {
-        if (!btn) return;
-        btn.addEventListener('click', () => {
-          animBtns.forEach(b => b.classList.toggle('active', b === btn));
-          const anim = btn.getAttribute('data-anim') || 'pop';
-          if (!S.style) S.style = {};
-          S.style.animation = anim;
-          S.style.anim = anim;
-          if (S.style.roles?.accent) S.style.roles.accent.enter = anim;
-          if (S.style.roles?.base) S.style.roles.base.enter = anim;
-          const label = btn.querySelector('.anim-label')?.textContent || anim;
-          if (valAnimName) valAnimName.textContent = label;
-          showToast('🎬 Animation: ' + label + ' applied');
-          renderCanvas();
-        });
+    $$('#animGrid .btn-anim-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $$('#animGrid .btn-anim-choice').forEach(b => b.classList.toggle('active', b === btn));
+        const anim = btn.getAttribute('data-anim') || 'pop';
+        if (!S.style) S.style = {};
+        S.style.animation = anim;
+        S.style.anim = anim;
+        if (S.style.roles?.accent) S.style.roles.accent.enter = anim;
+        if (S.style.roles?.base) S.style.roles.base.enter = anim;
+        const label = btn.querySelector('.anim-label')?.textContent || anim;
+        if (valAnimName) valAnimName.textContent = label;
+        showToast('🎬 Animation: ' + label + ' applied');
+        renderCanvas();
       });
-    }
+    });
 
     // 2. Highlight Word Color (Swatches + Custom Picker)
     const valHighlightColor = $('valHighlightColor');
@@ -19685,22 +18171,16 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       renderCanvas();
     }
 
-    const colorSwatches = $$('#colorSwatches .swatch');
-    if (colorSwatches && colorSwatches.length) {
-      colorSwatches.forEach(swatch => {
-        if (!swatch) return;
-        swatch.addEventListener('click', () => {
-          colorSwatches.forEach(s => s.classList.toggle('active', s === swatch));
-          setHighlightColor(swatch.getAttribute('data-color'));
-        });
+    $$('#colorSwatches .swatch').forEach(swatch => {
+      swatch.addEventListener('click', () => {
+        $$('#colorSwatches .swatch').forEach(s => s.classList.toggle('active', s === swatch));
+        setHighlightColor(swatch.getAttribute('data-color'));
       });
-    }
+    });
 
     if (inputCustomHighlight) {
       inputCustomHighlight.addEventListener('input', (e) => {
-        if (colorSwatches && colorSwatches.length) {
-          colorSwatches.forEach(s => s.classList.remove('active'));
-        }
+        $$('#colorSwatches .swatch').forEach(s => s.classList.remove('active'));
         setHighlightColor(e.target.value);
       });
     }
@@ -19727,44 +18207,34 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       renderCanvas();
     }
 
-    const baseColorSwatches = $$('#baseColorSwatches .swatch');
-    if (baseColorSwatches && baseColorSwatches.length) {
-      baseColorSwatches.forEach(swatch => {
-        if (!swatch) return;
-        swatch.addEventListener('click', () => {
-          baseColorSwatches.forEach(s => s.classList.toggle('active', s === swatch));
-          setBaseColor(swatch.getAttribute('data-color'));
-        });
+    $$('#baseColorSwatches .swatch').forEach(swatch => {
+      swatch.addEventListener('click', () => {
+        $$('#baseColorSwatches .swatch').forEach(s => s.classList.toggle('active', s === swatch));
+        setBaseColor(swatch.getAttribute('data-color'));
       });
-    }
+    });
 
     if (inputCustomBaseColor) {
       inputCustomBaseColor.addEventListener('input', (e) => {
-        if (baseColorSwatches && baseColorSwatches.length) {
-          baseColorSwatches.forEach(s => s.classList.remove('active'));
-        }
+        $$('#baseColorSwatches .swatch').forEach(s => s.classList.remove('active'));
         setBaseColor(e.target.value);
       });
     }
 
     // 4. Text Outline / Stroke
     const valOutlineBadge = $('valOutlineBadge');
-    const outlineBtns = $$('#outlineButtonGroup .btn-toggle');
-    if (outlineBtns && outlineBtns.length) {
-      outlineBtns.forEach(btn => {
-        if (!btn) return;
-        btn.addEventListener('click', () => {
-          outlineBtns.forEach(b => b.classList.toggle('active', b === btn));
-          const mode = btn.getAttribute('data-outline') || 'black';
-          if (!S.style) S.style = {};
-          S.style.outlineMode = mode;
-          if (valOutlineBadge) {
-            valOutlineBadge.textContent = mode === 'glow' ? 'Colored Glow' : (mode === 'none' ? 'No Outline' : 'Solid Black');
-          }
-          renderCanvas();
-        });
+    $$('#outlineButtonGroup .btn-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $$('#outlineButtonGroup .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
+        const mode = btn.getAttribute('data-outline') || 'black';
+        if (!S.style) S.style = {};
+        S.style.outlineMode = mode;
+        if (valOutlineBadge) {
+          valOutlineBadge.textContent = mode === 'glow' ? 'Colored Glow' : (mode === 'none' ? 'No Outline' : 'Solid Black');
+        }
+        renderCanvas();
       });
-    }
+    });
 
     // -------------------------------------------------------------------------
     // CAPTION TYPOGRAPHY & CASING SUITE
@@ -19774,14 +18244,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       const curCase = S.style?.textCase || S.textCase || 'upper';
 
       // 1. Sync Font Chips
-      const fontChips = $$('.font-chip[data-font]');
-      if (fontChips && fontChips.length) {
-        fontChips.forEach(chip => {
-          if (!chip) return;
-          const f = chip.getAttribute('data-font') || '';
-          chip.classList.toggle('active', f.toLowerCase() === curFont.toLowerCase());
-        });
-      }
+      $$('.font-chip[data-font]').forEach(chip => {
+        const f = chip.getAttribute('data-font') || '';
+        chip.classList.toggle('active', f.toLowerCase() === curFont.toLowerCase());
+      });
 
       // 2. Sync Font Dropdowns
       const selFont = $('selectFont');
@@ -19794,20 +18260,12 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       if (valFontBadge) valFontBadge.textContent = curFont.toUpperCase();
 
       // 4. Sync Casing Button Groups
-      const caseBtns = $$('#caseButtonGroup .btn-toggle');
-      if (caseBtns && caseBtns.length) {
-        caseBtns.forEach(b => {
-          if (!b) return;
-          b.classList.toggle('active', b.getAttribute('data-case') === curCase);
-        });
-      }
-      const quickCaseBtns = $$('#quickCaseGroup .btn-mini');
-      if (quickCaseBtns && quickCaseBtns.length) {
-        quickCaseBtns.forEach(b => {
-          if (!b) return;
-          b.classList.toggle('active', b.getAttribute('data-case') === curCase);
-        });
-      }
+      $$('#caseButtonGroup .btn-toggle').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-case') === curCase);
+      });
+      $$('#quickCaseGroup .btn-mini').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-case') === curCase);
+      });
 
       // 5. Sync Casing Badge
       const valCasingBadge = $('valCasingBadge');
@@ -19823,14 +18281,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
       // 6. Sync Caption Size Presets
       const curScale = S.style?.fontScale || 1.0;
-      const sizePresets = $$('.btn-size-preset');
-      if (sizePresets && sizePresets.length) {
-        sizePresets.forEach(b => {
-          if (!b) return;
-          const s = parseFloat(b.getAttribute('data-scale')) || 1.0;
-          b.classList.toggle('active', Math.abs(s - curScale) < 0.05);
-        });
-      }
+      $$('.btn-size-preset').forEach(b => {
+        const s = parseFloat(b.getAttribute('data-scale')) || 1.0;
+        b.classList.toggle('active', Math.abs(s - curScale) < 0.05);
+      });
     }
     window.syncTypographyUI = syncTypographyUI;
 
@@ -19955,7 +18409,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     const valGlowColor = $('valGlowColor');
     const glowOptionsBox = $('glowOptionsBox');
     const inputCustomGlow = $('inputCustomGlow');
-    const inputGlowBlur = $('inputGlowBlur');
+    const inputGlowSlider = $('inputGlowBlur');
 
     function setGlowColor(color) {
       if (!S.style) S.style = {};
@@ -20212,31 +18666,27 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           fitDropdownMenu.classList.add('hidden');
         }
       });
-      const fitOptions = $$('.fit-option');
-      if (fitOptions && fitOptions.length) {
-        fitOptions.forEach(opt => {
-          if (!opt) return;
-          opt.addEventListener('click', () => {
-            fitOptions.forEach(o => o.classList.toggle('active', o === opt));
-            const aspect = opt.getAttribute('data-aspect') || 'original';
-            if (fitLabelText) {
-              fitLabelText.textContent = aspect === '9:16' ? '9:16' : (aspect === '1:1' ? '1:1' : 'Fit');
-            }
-            fitDropdownMenu.classList.add('hidden');
-            const stage = $('stage');
-            if (stage) {
-              stage.classList.remove('aspect-9-16', 'aspect-1-1', 'aspect-16-9');
-              if (aspect === '9:16') stage.classList.add('aspect-9-16');
-              else if (aspect === '1:1') stage.classList.add('aspect-1-1');
-              else if (aspect === '16:9') stage.classList.add('aspect-16-9');
-            }
-            S.aspect = aspect;
-            setupCanvasSizing();
-            renderCanvas();
-            showToast(`📐 Ratio: ${fitLabelText ? fitLabelText.textContent : aspect}`);
-          });
+      $$('.fit-option').forEach(opt => {
+        opt.addEventListener('click', () => {
+          $$('.fit-option').forEach(o => o.classList.toggle('active', o === opt));
+          const aspect = opt.getAttribute('data-aspect') || 'original';
+          if (fitLabelText) {
+            fitLabelText.textContent = aspect === '9:16' ? '9:16' : (aspect === '1:1' ? '1:1' : 'Fit');
+          }
+          fitDropdownMenu.classList.add('hidden');
+          const stage = $('stage');
+          if (stage) {
+            stage.classList.remove('aspect-9-16', 'aspect-1-1', 'aspect-16-9');
+            if (aspect === '9:16') stage.classList.add('aspect-9-16');
+            else if (aspect === '1:1') stage.classList.add('aspect-1-1');
+            else if (aspect === '16:9') stage.classList.add('aspect-16-9');
+          }
+          S.aspect = aspect;
+          setupCanvasSizing();
+          renderCanvas();
+          showToast(`📐 Ratio: ${fitLabelText ? fitLabelText.textContent : aspect}`);
         });
-      }
+      });
     }
 
     const btnStageSettings = $('btnStageSettings');
@@ -20268,36 +18718,28 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     }
 
     // Reel Progress Bar Handlers
-    const progressToggleBtns = $$('#progressBarToggleGroup .btn-toggle');
-    if (progressToggleBtns && progressToggleBtns.length) {
-      progressToggleBtns.forEach(btn => {
-        if (!btn) return;
-        btn.addEventListener('click', () => {
-          progressToggleBtns.forEach(b => b.classList.toggle('active', b === btn));
-          if (!S.progressBar) S.progressBar = { enabled: true, position: 'bottom' };
-          S.progressBar.enabled = (btn.getAttribute('data-progress') === 'on');
-          const badge = $('valProgressBarBadge');
-          if (badge) {
-            badge.textContent = S.progressBar.enabled ? 'Active' : 'Hidden';
-            badge.className = S.progressBar.enabled ? 'val-badge badge-green' : 'val-badge';
-          }
-          syncReelProgressBar();
-        });
+    $$('#progressBarToggleGroup .btn-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $$('#progressBarToggleGroup .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
+        if (!S.progressBar) S.progressBar = { enabled: true, position: 'bottom' };
+        S.progressBar.enabled = (btn.getAttribute('data-progress') === 'on');
+        const badge = $('valProgressBarBadge');
+        if (badge) {
+          badge.textContent = S.progressBar.enabled ? 'Active' : 'Hidden';
+          badge.className = S.progressBar.enabled ? 'val-badge badge-green' : 'val-badge';
+        }
+        syncReelProgressBar();
       });
-    }
+    });
 
-    const progressPosBtns = $$('#progressBarPosGroup .btn-toggle');
-    if (progressPosBtns && progressPosBtns.length) {
-      progressPosBtns.forEach(btn => {
-        if (!btn) return;
-        btn.addEventListener('click', () => {
-          progressPosBtns.forEach(b => b.classList.toggle('active', b === btn));
-          if (!S.progressBar) S.progressBar = { enabled: false, position: 'bottom' };
-          S.progressBar.position = btn.getAttribute('data-pos') || 'bottom';
-          syncReelProgressBar();
-        });
+    $$('#progressBarPosGroup .btn-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $$('#progressBarPosGroup .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
+        if (!S.progressBar) S.progressBar = { enabled: false, position: 'bottom' };
+        S.progressBar.position = btn.getAttribute('data-pos') || 'bottom';
+        syncReelProgressBar();
       });
-    }
+    });
 
     // Quick Bottom Progress Line switch
     const chkProgressLine = $('chkBottomProgressLine');
@@ -20312,12 +18754,9 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           badge.textContent = S.progressBar.enabled ? 'Active' : 'Hidden';
           badge.className = S.progressBar.enabled ? 'val-badge badge-green' : 'val-badge';
         }
-        if (progressToggleBtns && progressToggleBtns.length) {
-          progressToggleBtns.forEach(b => {
-            if (!b) return;
-            b.classList.toggle('active', (b.getAttribute('data-progress') === 'on') === S.progressBar.enabled);
-          });
-        }
+        $$('#progressBarToggleGroup .btn-toggle').forEach(b => {
+          b.classList.toggle('active', (b.getAttribute('data-progress') === 'on') === S.progressBar.enabled);
+        });
         showToast('Bottom Progress Line: ' + (S.progressBar.enabled ? 'ON' : 'OFF'));
       });
     }
@@ -20329,40 +18768,24 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   // TAB 4: AUDIO CONTROLS
   // ==========================================================================
   function setupAudioHandlers() {
-    const voiceoverVoice = $('voiceoverVoice');
-    const voiceoverText = $('voiceoverText');
-    const btnVoiceGenerate = $('btnVoiceGenerate');
-    const voicePacksList = $('voicePacksList');
-    if (!voiceoverVoice && !voiceoverText && !btnVoiceGenerate && !voicePacksList) {
-      console.warn('[setupAudioHandlers] Audio elements not found, skipping');
-      return;
-    }
     // SFX toggle
-    const sfxToggleBtns = $$('#sfxToggleGroup .btn-toggle');
-    if (sfxToggleBtns && sfxToggleBtns.length) {
-      sfxToggleBtns.forEach(btn => {
-        if (!btn) return;
-        btn.addEventListener('click', () => {
-          sfxToggleBtns.forEach(b => b.classList.toggle('active', b === btn));
-          S.autoSfx = (btn.getAttribute('data-sfx') === 'on');
-          const badge = $('valSfxBadge');
-          if (badge) badge.textContent = S.autoSfx ? 'Auto Synced' : 'Muted';
-          showToast(S.autoSfx ? '🔊 Auto SFX enabled' : '🔇 Auto SFX muted');
-        });
+    $$('#sfxToggleGroup .btn-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $$('#sfxToggleGroup .btn-toggle').forEach(b => b.classList.toggle('active', b === btn));
+        S.autoSfx = (btn.getAttribute('data-sfx') === 'on');
+        const badge = $('valSfxBadge');
+        if (badge) badge.textContent = S.autoSfx ? 'Auto Synced' : 'Muted';
+        showToast(S.autoSfx ? '🔊 Auto SFX enabled' : '🔇 Auto SFX muted');
       });
-    }
+    });
 
     // SFX sound buttons
-    const sfxSoundBtns = $$('.btn-sfx-sound');
-    if (sfxSoundBtns && sfxSoundBtns.length) {
-      sfxSoundBtns.forEach(btn => {
-        if (!btn) return;
-        btn.addEventListener('click', () => {
-          const snd = btn.getAttribute('data-sound');
-          playSfx(snd);
-        });
+    $$('.btn-sfx-sound').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const snd = btn.getAttribute('data-sound');
+        playSfx(snd);
       });
-    }
+    });
 
     // SFX volume slider
     const inputSfxVol = $('inputSfxVol');
@@ -20375,30 +18798,20 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       });
     }
 
-    const inputVidVol = $('inputVidVol');
-    const valVidVol = $('valVidVol');
-    if (inputVidVol && valVidVol) {
-      inputVidVol.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        valVidVol.textContent = val + '%';
-        S.vidVolume = val / 100;
-        if (vid) vid.volume = Math.min(1.0, S.vidVolume);
-      });
-    }
+    inputVidVol.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      valVidVol.textContent = val + '%';
+      S.vidVolume = val / 100;
+      vid.volume = Math.min(1.0, S.vidVolume);
+    });
 
-    const btnAddBgm = $('btnAddBgm');
-    const bgmFileInput = $('bgmFileInput');
-    if (btnAddBgm && bgmFileInput) {
-      btnAddBgm.addEventListener('click', () => bgmFileInput.click());
-    }
+    btnAddBgm.addEventListener('click', () => bgmFileInput.click());
 
-    if (bgmFileInput) {
-      bgmFileInput.addEventListener('change', async (e) => {
+    bgmFileInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
 
-      const bgmFilename = $('bgmFilename');
-      if (bgmFilename) bgmFilename.textContent = 'Uploading ' + file.name + '...';
+      bgmFilename.textContent = 'Uploading ' + file.name + '...';
       const fd = new FormData();
       fd.append('file', file);
 
@@ -20408,28 +18821,20 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Audio upload failed');
         S.bgmFilename = data.filename || file.name;
-        if (bgmFilename) bgmFilename.textContent = file.name;
+        bgmFilename.textContent = file.name;
         showToast('🎵 Audio added!');
       } catch (err) {
-        if (bgmFilename) bgmFilename.textContent = 'Upload failed: ' + err.message;
+        bgmFilename.textContent = 'Upload failed: ' + err.message;
       }
-      });
-    }
+    });
 
-    const inputBgmVol = $('inputBgmVol');
-    const valBgmVol = $('valBgmVol');
-    if (inputBgmVol && valBgmVol) {
-      inputBgmVol.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        valBgmVol.textContent = val + '%';
-        S.bgmVolume = val / 100;
-      });
-    }
+    inputBgmVol.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      valBgmVol.textContent = val + '%';
+      S.bgmVolume = val / 100;
+    });
 
-    const voiceoverVoiceEl = $('voiceoverVoice');
-    if (voiceoverVoiceEl) {
-      voiceoverVoiceEl.addEventListener('change', () => { S.voiceoverVoice = voiceoverVoiceEl.value; });
-    }
+    voiceoverVoice.addEventListener('change', () => { S.voiceoverVoice = voiceoverVoice.value; });
     let lastVoiceoverData = null;
 
     async function generateVoiceoverAction() {
@@ -20472,36 +18877,27 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         }
 
         // Reload video player with the new voiceover!
-        if (S.filename && vid) {
+        if (S.filename) {
           vid.src = '/video/' + encodeURIComponent(S.filename) + '?t=' + Date.now();
           vid.load();
         }
 
-        const voiceoverAudio = $('voiceoverAudio');
-        if (voiceoverAudio) {
-          voiceoverAudio.src = '/video/' + encodeURIComponent(data.filename);
-          voiceoverAudio.classList.remove('hidden');
-        }
+        voiceoverAudio.src = '/video/' + encodeURIComponent(data.filename);
+        voiceoverAudio.classList.remove('hidden');
 
-        const btnReplaceVoiceover = $('btnReplaceVoiceover');
-        if (btnReplaceVoiceover) {
-          btnReplaceVoiceover.classList.add('active');
-          btnReplaceVoiceover.textContent = '✓ Voiceover Active';
-          btnReplaceVoiceover.disabled = false;
-        }
+        btnReplaceVoiceover.classList.add('active');
+        btnReplaceVoiceover.textContent = '✓ Voiceover Active';
+        btnReplaceVoiceover.disabled = false;
 
-        const voiceoverStatus = $('voiceoverStatus');
-        if (voiceoverStatus) {
-          voiceoverStatus.textContent = '🎉 Voiceover generated & applied to your video!';
-        }
+        voiceoverStatus.textContent = '🎉 Voiceover generated & applied to your video!';
         showToast('🎉 Voiceover generated & applied to your video!');
 
         // Start playback so user immediately hears the new voice!
         setTimeout(() => {
-          if (S.filename && vid) {
+          if (S.filename) {
             vid.currentTime = 0;
             vid.play().catch(() => {});
-          } else if (voiceoverAudio) {
+          } else {
             voiceoverAudio.currentTime = 0;
             voiceoverAudio.play().catch(() => {});
           }
@@ -20509,16 +18905,12 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
         return data;
       } catch (err) {
-        const voiceoverStatus = $('voiceoverStatus');
-        if (voiceoverStatus) voiceoverStatus.textContent = 'Error: ' + err.message;
+        voiceoverStatus.textContent = 'Error: ' + err.message;
         showToast('Voiceover error: ' + err.message);
         throw err;
       } finally {
-        const btnGenerateVoiceover = $('btnGenerateVoiceover');
-        if (btnGenerateVoiceover) {
-          btnGenerateVoiceover.disabled = false;
-          btnGenerateVoiceover.textContent = '🔊 Generate Voiceover';
-        }
+        btnGenerateVoiceover.disabled = false;
+        btnGenerateVoiceover.textContent = '🔊 Generate Voiceover';
       }
     }
 
@@ -20567,8 +18959,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Failed to clean captions');
           S.captions = normalizeCaptions(data.captions);
-          validateAndFixCaptions(S.captions);
-          pushHistoryState('Clean captions');
           renderCaptionsList();
           renderTimeline();
           const fCount = data.removed_fillers || 0;
@@ -20601,8 +18991,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to convert captions');
           S.captions = normalizeCaptions(data.captions);
           if (data.words && data.words.length > 0) S.words = data.words;
-          validateAndFixCaptions(S.captions);
-          pushHistoryState('Convert to Hinglish');
           renderCaptionsList();
           renderTimeline();
           renderCanvas();
@@ -20672,14 +19060,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     });
     document.addEventListener('fullscreenchange', fitCanvas);
     window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 150));
-    if (drawerPanel) drawerPanel.addEventListener('transitionend', () => {
-      fitCanvas();
-      if (S.selectedCaptionId) updateVideoEditOverlay();
-    });
+    if (drawerPanel) drawerPanel.addEventListener('transitionend', fitCanvas);
     if (window.ResizeObserver && stage) {
       const ro = new ResizeObserver(() => {
         fitCanvas();
-        if (S.selectedCaptionId) updateVideoEditOverlay();
       });
       ro.observe(stage);
     }
@@ -21731,11 +20115,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     renderCanvas();
     showToast(`⚡ Chunks: ${mode === '1' ? '1 Word' : (mode === 'sentence' ? 'Sentence' : '2-3 Words')} applied!`);
   }
-  window.setStudioCaptionGrouping = function (mode) {
-    if (!['1', '3', 'sentence'].includes(String(mode))) return false;
-    setChunkMode(String(mode));
-    return true;
-  };
 
   function generateViralHooks() {
     const fullText = S.captions.map(c => c.text).join(' ');
@@ -22642,9 +21021,6 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
 
   function renderCanvas(isPreview = true) {
     const drawStart = performance.now();
-    // Hit testing must use the layout drawn in this preview frame. Keeping old
-    // boxes across preset or drawer-size changes makes selection handles drift.
-    if (isPreview && Array.isArray(S.cachedLayoutBoxes)) S.cachedLayoutBoxes.length = 0;
     let dpr = 1;
     let w = 360;
     let h = 640;
@@ -22854,16 +21230,8 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
               personCtx.scale(dpr, dpr);
             }
 
-            // Dimension Story's caption stays fully above the subject, so it can
-            // render safely while the person cutout mask is still initializing.
-            // Other behind-person presets keep the scanner hold to avoid showing
-            // typography in front of the subject before their mask is ready.
-            const isDimensionStory = S.style?.id === 'dimension_story';
-            if (isDimensionStory && activeCap) {
-              drawCanvasTypography(ctx, null, activeCap, words, t, S.style || {}, w, h, false, isShowAll, isPreview);
-            } else {
-              drawAiCutoutLaserScanner(ctx, w, h, performance.now());
-            }
+            // 2. Render AI Laser Scanner Cutout Overlay
+            drawAiCutoutLaserScanner(ctx, w, h, performance.now());
 
             // 3. Keep animation frame looping on paused video so the laser scanner sweeps smoothly
             if (vid.paused && !window._aiCutoutScannerRaf) {
@@ -23069,8 +21437,6 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
     }
 
     S.captions = newCaptions;
-    validateAndFixCaptions(S.captions);
-    pushHistoryState('Remove filler words');
     renderCaptionsList();
     renderTimeline();
     renderCanvas();
@@ -24163,13 +22529,6 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
   }
 
   function setupModalHandlers() {
-    const modalTemplates = $('modalTemplates');
-    const modalScript = $('modalScript');
-    const modalExport = $('modalExport');
-    if (!modalTemplates && !modalScript && !modalExport) {
-      console.warn('[setupModalHandlers] Modal elements not found, skipping');
-      return;
-    }
     const btnViralHooks = $('btnViralHooks');
     const modalHooks = $('modalHooks');
     const btnCloseHooksModal = $('btnCloseHooksModal');
@@ -24184,28 +22543,20 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
       });
     }
 
-    const btnOpenFullTemplates = $('btnOpenFullTemplates');
-    if (btnOpenFullTemplates && modalTemplates) {
-      btnOpenFullTemplates.addEventListener('click', () => {
-        modalTemplates.classList.remove('hidden');
-        renderFullTemplatesGrid('');
-      });
-    }
+    btnOpenFullTemplates.addEventListener('click', () => {
+      modalTemplates.classList.remove('hidden');
+      renderFullTemplatesGrid('');
+    });
 
-    const btnCloseTemplatesModal = $('btnCloseTemplatesModal');
-    if (btnCloseTemplatesModal && modalTemplates) {
-      btnCloseTemplatesModal.addEventListener('click', () => {
+    btnCloseTemplatesModal.addEventListener('click', () => {
+      modalTemplates.classList.add('hidden');
+    });
+
+    modalTemplates.addEventListener('click', (e) => {
+      if (e.target === modalTemplates) {
         modalTemplates.classList.add('hidden');
-      });
-    }
-
-    if (modalTemplates) {
-      modalTemplates.addEventListener('click', (e) => {
-        if (e.target === modalTemplates) {
-          modalTemplates.classList.add('hidden');
-        }
-      });
-    }
+      }
+    });
 
     const modalSearch = $('modalTemplateSearchInput');
     if (modalSearch) {
@@ -24214,68 +22565,49 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
       });
     }
 
-    const btnSyncScriptModal = $('btnSyncScriptModal');
-    if (btnSyncScriptModal && modalScript) {
-      btnSyncScriptModal.addEventListener('click', () => {
-        modalScript.classList.remove('hidden');
-      });
-    }
+    btnSyncScriptModal.addEventListener('click', () => {
+      modalScript.classList.remove('hidden');
+    });
 
-    const btnCloseScriptModal = $('btnCloseScriptModal');
-    if (btnCloseScriptModal && modalScript) {
-      btnCloseScriptModal.addEventListener('click', () => {
-        modalScript.classList.add('hidden');
-      });
-    }
+    btnCloseScriptModal.addEventListener('click', () => {
+      modalScript.classList.add('hidden');
+    });
 
-    const btnCancelScript = $('btnCancelScript');
-    if (btnCancelScript && modalScript) {
-      btnCancelScript.addEventListener('click', () => {
-        modalScript.classList.add('hidden');
-      });
-    }
+    btnCancelScript.addEventListener('click', () => {
+      modalScript.classList.add('hidden');
+    });
 
-    const btnApplyScript = $('btnApplyScript');
-    const modalScriptText = $('modalScriptText');
-    const langSelect = $('langSelect');
-    if (btnApplyScript && modalScriptText && modalScript && langSelect) {
-      btnApplyScript.addEventListener('click', async () => {
-        const text = modalScriptText.value.trim();
-        if (!text) return;
+    btnApplyScript.addEventListener('click', async () => {
+      const text = modalScriptText.value.trim();
+      if (!text) return;
 
-        btnApplyScript.disabled = true;
-        btnApplyScript.textContent = 'Syncing...';
+      btnApplyScript.disabled = true;
+      btnApplyScript.textContent = 'Syncing...';
 
-        try {
-          const res = await fetch('/api/sync_script', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ filename: S.filename, script: text, lang: langSelect.value })
-          });
-          const data = await res.json();
-          if (data.captions) {
-            S.captions = normalizeCaptions(data.captions);
-            validateAndFixCaptions(S.captions);
-            pushHistoryState('Sync script');
-            renderCaptionsList();
-            renderTimeline();
-            renderCanvas();
-          }
-          modalScript.classList.add('hidden');
-          showToast('✍️ Script synced with audio!');
-        } catch (e) {
-          alert('Script sync error: ' + e.message);
-        } finally {
-          btnApplyScript.disabled = false;
-          btnApplyScript.textContent = 'Apply & Sync Script';
+      try {
+        const res = await fetch('/api/sync_script', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename: S.filename, script: text, lang: langSelect.value })
+        });
+        const data = await res.json();
+        if (data.captions) {
+          S.captions = normalizeCaptions(data.captions);
+          renderCaptionsList();
+          renderTimeline();
+          renderCanvas();
         }
-      });
-    }
+        modalScript.classList.add('hidden');
+        showToast('✍️ Script synced with audio!');
+      } catch (e) {
+        alert('Script sync error: ' + e.message);
+      } finally {
+        btnApplyScript.disabled = false;
+        btnApplyScript.textContent = 'Apply & Sync Script';
+      }
+    });
 
-    const btnExport = $('btnExport');
-    if (btnExport) {
-      btnExport.addEventListener('click', () => { updateQualityPillsUI(); startExport(); });
-    }
+    btnExport.addEventListener('click', () => { updateQualityPillsUI(); startExport(); });
 
   function restoreEditorAfterExport() {
     try {
@@ -25163,7 +23495,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
         // Binary/fast caption lookup by time (for Editorial Depth Stack, linger up to +0.55s in pauses so short captions sit longer)
         const exportCaps = S.captions.filter(c => t >= c.start && t <= c.end);
         let activeCap = exportCaps.length > 0 ? exportCaps[exportCaps.length - 1] : null;
-        if (!activeCap && S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne' || S.style.id === 'dimension_story')) {
+        if (!activeCap && S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne')) {
           activeCap = findLatestLingerCaption(S.captions, t, 0.85);
         }
 
@@ -26484,7 +24816,7 @@ function recordCaptionLayoutBox(cap, words, st, W, H, capDx = 0, capDy = 0, capS
 /**
  * Select a caption for editing
  */
-function selectCaption(capId, wordIndex = -1, options = {}) {
+function selectCaption(capId, wordIndex = -1) {
   // Always pause video when selecting a caption for editing, and suppress trailing click play
   window._suppressVideoClickUntil = performance.now() + 600;
   if (vid && !vid.paused) {
@@ -26517,19 +24849,15 @@ function selectCaption(capId, wordIndex = -1, options = {}) {
     }
   });
 
-  // Keep caption-specific controls in the Transcript drawer.
+  // Switch downwards bottom toolbar into contextual caption controls (Back, Edit, Impact, Text, Colour, Style)
+  const standardNav = $('bottomNavBar');
   const capContextNav = $('captionContextNavBar');
-  if (capContextNav) capContextNav.classList.add('hidden');
-
-  // Selecting a caption always opens the transcript drawer so its text and
-  // the compact line controls are available together.
-  const transcriptTab = document.querySelector('#moonshotStudioDock [data-ms-tab="transcript"]');
-  if (transcriptTab) transcriptTab.click();
-  else if (typeof openDrawerTab === 'function') openDrawerTab('tabCaptions', { instant: true });
+  if (standardNav) standardNav.classList.add('hidden');
+  if (capContextNav) capContextNav.classList.remove('hidden');
 
   // Show timeline action bar
   const actionBar = $('timelineClipActionBar');
-  if (actionBar) actionBar.classList.toggle('hidden', options.source === 'stage');
+  if (actionBar) actionBar.classList.remove('hidden');
 
   // Sync playhead to start of clip only if currentTime is strictly outside clip time range
   const curT = vid ? (vid.currentTime || 0) : 0;
@@ -26541,17 +24869,10 @@ function selectCaption(capId, wordIndex = -1, options = {}) {
   updateVideoEditOverlay();
   if (typeof updateFontScaleUI === 'function') updateFontScaleUI();
 
-  requestAnimationFrame(() => {
-    const selectedRow = Array.from(document.querySelectorAll('.caption-row')).find(row => row.dataset.id === String(capId));
-    selectedRow?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    renderCanvas(true);
-    updateVideoEditOverlay();
-  });
-
   // Show first-time hint
   if (!window._hasShownTapEditHint) {
     window._hasShownTapEditHint = true;
-    showToast('💡 Caption selected. Drag it on the preview, or adjust size and style in the drawer.');
+    showToast('💡 Tap a caption to move it. Switch to One word to move a single word.');
   }
 
   renderCanvas();
@@ -26578,8 +24899,6 @@ function deselectCaption() {
   if (actionBar) actionBar.classList.add('hidden');
 
   const overlay = $('videoEditOverlayContainer');
-  const miniToolbar = $('videoEditMiniToolbar');
-  if (miniToolbar) miniToolbar.classList.add('hidden');
   if (overlay) {
     overlay.classList.add('hidden');
     overlay.classList.remove('is-active');
@@ -26717,6 +25036,11 @@ function updateVideoEditOverlay() {
     handleSe.style.display = 'flex';
   }
 
+  // Dock control pill cleanly at the bottom edge of the player (Moonshot Style: Never covers faces or captions)
+  miniToolbar.style.left = '50%';
+  miniToolbar.style.bottom = '12px';
+  miniToolbar.style.top = 'auto';
+  miniToolbar.style.transform = 'translateX(-50%)';
 }
 
 /**
@@ -26796,7 +25120,7 @@ function handleStageTapToEdit(e) {
       }
       if (matchedWord) matchedWordIdx = matchedWord.wordIndex;
     }
-    selectCaption(activeCap.id, matchedWordIdx, { source: 'stage' });
+    selectCaption(activeCap.id, matchedWordIdx);
   } else {
     deselectCaption();
   }
@@ -27295,9 +25619,7 @@ function setupVideoOverlayInteractions() {
   if (btnMiniStyle) {
     btnMiniStyle.addEventListener('click', (e) => {
       e.stopPropagation();
-      const customizeTab = document.querySelector('#moonshotStudioDock [data-ms-tab="customize"]');
-      if (customizeTab) customizeTab.click();
-      else openDrawerTab('tabStyle', { instant: true });
+      openDrawerTab('tabStyle', { instant: true });
       const dc = document.querySelector('#drawerPanel .drawer-content');
       if (dc) dc.scrollTop = 0;
     });
@@ -27452,7 +25774,6 @@ function setupTimelineActionBar() {
       };
 
       S.captions.splice(capIdx + 1, 0, newCap);
-      validateAndFixCaptions(S.captions);
       pushHistoryState('Split caption');
       console.log('[EDIT]', 'split', capIdx, -1, curT);
       renderTimeline();
@@ -27488,7 +25809,6 @@ function setupTimelineActionBar() {
       newCap.end = Math.round((newCap.start + newDur) * 100) / 100;
 
       S.captions.splice(capIdx + 1, 0, newCap);
-      validateAndFixCaptions(S.captions);
       pushHistoryState('Duplicate caption');
       console.log('[EDIT]', 'duplicate', capIdx, -1, newCap.start);
       renderTimeline();
@@ -27514,8 +25834,7 @@ function setupTimelineActionBar() {
       cap.text = (cap.text + ' ' + nextCap.text).trim();
       cap.words = (cap.words || []).concat(nextCap.words || []);
       S.captions.splice(capIdx + 1, 1);
-      updateCaptionWordTimings(cap);
-      validateAndFixCaptions(S.captions);
+
       pushHistoryState('Merge with next caption');
       console.log('[EDIT]', 'merge', capIdx, -1, cap.end);
       renderTimeline();
@@ -27541,7 +25860,6 @@ function setupTimelineActionBar() {
       cap.start = Math.round(newStart * 100) / 100;
       cap.end = Math.round((cap.end + delta) * 100) / 100;
       updateCaptionWordTimings(cap);
-      validateAndFixCaptions(S.captions);
 
       pushHistoryState('Nudge caption -0.1s');
       console.log('[EDIT]', 'nudge_minus', capIdx, -1, delta);
@@ -27566,7 +25884,6 @@ function setupTimelineActionBar() {
       cap.start = Math.round((cap.start + delta) * 100) / 100;
       cap.end = Math.round(newEnd * 100) / 100;
       updateCaptionWordTimings(cap);
-      validateAndFixCaptions(S.captions);
 
       pushHistoryState('Nudge caption +0.1s');
       console.log('[EDIT]', 'nudge_plus', capIdx, -1, delta);
@@ -27583,7 +25900,6 @@ function setupTimelineActionBar() {
       if (capIdx === -1) return;
       S.captions.splice(capIdx, 1);
       deselectCaption();
-      validateAndFixCaptions(S.captions);
       pushHistoryState('Delete caption');
       console.log('[EDIT]', 'delete', capIdx, -1, 0);
       renderTimeline();
@@ -27888,7 +26204,6 @@ function setupCaptionEditSheet() {
         });
       }
 
-      validateAndFixCaptions(S.captions);
       pushHistoryState('Edit caption text & word timings');
       console.log('[EDIT]', 'save_text_sheet', capIdx, -1, cap.text);
       closeSheet();
@@ -30687,344 +29002,3 @@ document.addEventListener('touchend', function(e) {
   }
 }, true);
 /* cs_delegated_quality */
-
-
-/* === Phase 1: Safe Zone, Undo/Redo & Per-Word Role Controller === */
-(function initPhase1StudioControls() {
-  const safeBtn = document.getElementById('btnSafeZone');
-  const safeOverlay = document.getElementById('safeZoneOverlay');
-  if (safeBtn && safeOverlay) {
-    safeBtn.addEventListener('click', () => {
-      const on = safeOverlay.classList.toggle('hidden') === false;
-      safeBtn.classList.toggle('active', on);
-    });
-  }
-
-  // Undo / Redo snapshot stack for captions
-  const undoStack = [];
-  const redoStack = [];
-  const btnUndo = document.getElementById('btnUndo');
-  const btnRedo = document.getElementById('btnRedo');
-
-  function refreshHistoryButtons() {
-    if (btnUndo) btnUndo.disabled = undoStack.length === 0;
-    if (btnRedo) btnRedo.disabled = redoStack.length === 0;
-  }
-
-  function snapshotCaptions() {
-    try {
-      if (typeof captions !== 'undefined' && Array.isArray(captions)) {
-        return JSON.stringify(captions);
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  function restoreCaptions(jsonStr) {
-    if (!jsonStr) return;
-    try {
-      const parsed = JSON.parse(jsonStr);
-      if (typeof captions !== 'undefined' && Array.isArray(captions)) {
-        captions.length = 0;
-        parsed.forEach((c) => captions.push(c));
-        if (typeof renderTimeline === 'function') renderTimeline();
-        if (typeof drawFrame === 'function') drawFrame();
-        if (typeof renderCaptionsList === 'function') renderCaptionsList();
-      }
-    } catch (_) {}
-  }
-
-  window.pushStudioHistory = function pushStudioHistory() {
-    const snap = snapshotCaptions();
-    if (!snap) return;
-    if (undoStack.length && undoStack[undoStack.length - 1] === snap) return;
-    undoStack.push(snap);
-    if (undoStack.length > 40) undoStack.shift();
-    redoStack.length = 0;
-    refreshHistoryButtons();
-  };
-
-  function doUndo() {
-    if (!undoStack.length) return;
-    const cur = snapshotCaptions();
-    if (cur) redoStack.push(cur);
-    restoreCaptions(undoStack.pop());
-    refreshHistoryButtons();
-  }
-
-  function doRedo() {
-    if (!redoStack.length) return;
-    const cur = snapshotCaptions();
-    if (cur) undoStack.push(cur);
-    restoreCaptions(redoStack.pop());
-    refreshHistoryButtons();
-  }
-
-  if (btnUndo) btnUndo.addEventListener('click', doUndo);
-  if (btnRedo) btnRedo.addEventListener('click', doRedo);
-  document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
-      if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-      e.preventDefault();
-      doUndo();
-    } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
-      if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-      e.preventDefault();
-      doRedo();
-    }
-  });
-  refreshHistoryButtons();
-
-})();
-
-
-/* === Phase 2: Entrance Animations & Letter Styles Controller === */
-(function initPhase2StyleControls() {
-  const animSel = document.getElementById('selectEntranceAnim');
-  if (animSel) {
-    animSel.addEventListener('change', () => {
-      window.studioEntranceAnim = animSel.value;
-      if (typeof window.pushStudioHistory === 'function') window.pushStudioHistory();
-      try {
-        if (typeof captions !== 'undefined' && typeof activeIdx === 'number' && captions[activeIdx]) {
-          captions[activeIdx].entranceAnim = animSel.value;
-        }
-        if (typeof drawFrame === 'function') drawFrame();
-      } catch (_) {}
-    });
-  }
-
-  const lstyleBtns = document.querySelectorAll('#letterStylePills [data-lstyle]');
-  lstyleBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const lstyle = btn.getAttribute('data-lstyle');
-      lstyleBtns.forEach((b) => b.classList.toggle('active', b === btn));
-      window.studioLetterStyle = lstyle;
-      if (typeof window.pushStudioHistory === 'function') window.pushStudioHistory();
-      try {
-        if (typeof captions !== 'undefined' && typeof activeIdx === 'number' && captions[activeIdx]) {
-          captions[activeIdx].letterStyle = lstyle;
-        }
-        if (typeof drawFrame === 'function') drawFrame();
-      } catch (_) {}
-    });
-  });
-})();
-
-
-/* === Phase 3 & 4: Pro B-Roll Layouts, Effects, Auto Edit & Motion Graphics === */
-(function initPhase3And4Controls() {
-  const layoutSel = document.getElementById('selectBrollLayout');
-  const motionSel = document.getElementById('selectBrollMotion');
-  const brollLayer = document.getElementById('brollStageLayer');
-
-  if (layoutSel) {
-    layoutSel.addEventListener('change', () => {
-      window.studioBrollLayout = layoutSel.value;
-      if (brollLayer) brollLayer.dataset.layout = layoutSel.value;
-    });
-  }
-  if (motionSel) {
-    motionSel.addEventListener('change', () => {
-      window.studioBrollMotion = motionSel.value;
-      if (brollLayer) brollLayer.dataset.motion = motionSel.value;
-    });
-  }
-
-  document.querySelectorAll('#phase3FxPills [data-fx]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const active = btn.classList.toggle('active');
-      window.studioActiveFx = Array.from(document.querySelectorAll('#phase3FxPills [data-fx].active')).map((b) => b.getAttribute('data-fx'));
-      const stage = document.getElementById('stage');
-      if (stage) stage.dataset.fx = window.studioActiveFx.join(' ');
-    });
-  });
-
-  document.querySelectorAll('#phase4MgPills [data-mg]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const mgType = btn.getAttribute('data-mg');
-      window.studioMotionGraphics = window.studioMotionGraphics || [];
-      const t = (document.getElementById('vid') && document.getElementById('vid').currentTime) || 0;
-      window.studioMotionGraphics.push({ type: mgType, time: Number(t.toFixed(2)) });
-      btn.classList.add('active');
-      setTimeout(() => btn.classList.remove('active'), 450);
-    });
-  });
-
-  const btnAuto = document.getElementById('btnApplyAutoEdit');
-  if (btnAuto) {
-    btnAuto.addEventListener('click', async () => {
-      const payload = {
-        purpose: document.getElementById('selectAutoPurpose')?.value || 'auto',
-        style: document.getElementById('selectAutoStyle')?.value || 'balanced',
-        visualFx: !!document.getElementById('chkAutoVisualFx')?.checked,
-        sfx: !!document.getElementById('chkAutoSfx')?.checked,
-        cleanVoice: !!document.getElementById('chkCleanVoice')?.checked,
-        removeSilence: !!document.getElementById('chkRemoveSilence')?.checked,
-      };
-      btnAuto.disabled = true;
-      btnAuto.textContent = '⏳ Applying Auto Edit...';
-      try {
-        const res = await fetch('/api/auto_edit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-        if (data && data.plan) {
-          window.studioAutoEditConfig = data.plan;
-          if (layoutSel && data.plan.brollLayout) {
-            layoutSel.value = data.plan.brollLayout;
-            layoutSel.dispatchEvent(new Event('change'));
-          }
-          if (motionSel && data.plan.brollMotion) {
-            motionSel.value = data.plan.brollMotion;
-            motionSel.dispatchEvent(new Event('change'));
-          }
-          document.querySelectorAll('#phase3FxPills [data-fx]').forEach((b) => {
-            b.classList.toggle('active', (data.plan.fx || []).includes(b.getAttribute('data-fx')));
-          });
-        }
-        btnAuto.textContent = '✓ Auto Edit Applied';
-      } catch (_) {
-        btnAuto.textContent = '⚠️ Auto Edit Failed';
-      } finally {
-        btnAuto.disabled = false;
-        setTimeout(() => { btnAuto.textContent = '⚡ Apply Auto Edit'; }, 1800);
-      }
-    });
-  }
-})();
-
-
-/* === Unified four-step studio dock === */
-/* Maps each moonshot tab to its panel(s) and handles unified show/hide */
-(function initUnifiedStudioDock() {
-  const dock = document.getElementById('moonshotStudioDock');
-  if (!dock) return;
-
-  // Only expose the four common editing steps in the public editor.
-  const PANEL_MAP = {
-    'transcript':   ['panelTranscript'],
-    'style':        ['panelTemplates'],
-    'customize':    ['panelCustomize'],
-    'voice':        ['panelVoice'],
-  };
-
-  // Map moonshot tabs to traditional tab IDs for proper sync
-  const MOONSHOT_TO_TRADITIONAL = {
-    'transcript':   '__moonshot__',
-    'style':        '__moonshot__',
-    'customize':    '__moonshot__',
-    'voice':        '__moonshot__',
-  };
-
-  // All panel selectors that can be shown/hidden
-  const ALL_PANEL_SELECTORS = [
-    '.tab-pane',
-    '#drawerContent > .ms-panel',
-  ];
-
-  function hideAllPanels() {
-    ALL_PANEL_SELECTORS.forEach(sel => {
-      document.querySelectorAll(sel).forEach(el => {
-        el.classList.add('hidden');
-        el.setAttribute('hidden', '');
-        el.style.setProperty('display', 'none', 'important');
-      });
-    });
-  }
-
-  function showPanels(panelIds) {
-    panelIds.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) {
-        const show = (panel) => {
-          panel.classList.remove('hidden');
-          panel.removeAttribute('hidden');
-          panel.style.setProperty('display', '', 'important'); // reset to CSS default
-        };
-        show(el);
-
-      }
-    });
-  }
-
-  function setDrawerTitle(tabName) {
-    const titleEl = document.getElementById('drawerTitle');
-    if (titleEl) titleEl.textContent = tabName.replace(/^[^\w]+/, '').trim();
-  }
-
-  // Click handler for all dock tabs
-  dock.querySelectorAll('.ms-dock-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      // Update active tab styling
-      dock.querySelectorAll('.ms-dock-tab').forEach((b) => b.classList.toggle('active', b === btn));
-
-      const key = btn.getAttribute('data-ms-tab');
-      const panelIds = PANEL_MAP[key] || [];
-
-      // Unified: hide everything, show only mapped panels
-      hideAllPanels();
-      showPanels(panelIds);
-      setDrawerTitle(btn.textContent);
-
-      // Special handling for tabs that need extra initialization
-      if (key === 'transcript') {
-        if (typeof renderCaptionsList === 'function') renderCaptionsList();
-        if (typeof syncTypographyUI === 'function') syncTypographyUI();
-      } else if (key === 'customize') {
-        if (typeof syncHeroLookUI === 'function') syncHeroLookUI();
-        if (typeof syncTypographyUI === 'function') syncTypographyUI();
-      } else if (key === 'style') {
-        // Ensure category pills are visible
-        const pills = document.getElementById('categoryPills');
-        if (pills) pills.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-
-      // Ensure drawer is open AND sync traditional tabs
-      if (typeof openDrawerTab === 'function') {
-        const traditionalTab = MOONSHOT_TO_TRADITIONAL[key] || '__moonshot__';
-        openDrawerTab(traditionalTab, { instant: true });
-      }
-    });
-  });
-
-  // Initialize: show default tab (templates)
-  const defaultTab = dock.querySelector('.ms-dock-tab.active') || dock.querySelector('[data-ms-tab="style"]');
-  if (defaultTab) defaultTab.click();
-})();
-
-
-/* === Wire Voice Panel Buttons to /api/enhance_voice === */
-(function initMsVoiceButtons() {
-  async function runVoiceEnhance(btn, denoise, clarity) {
-    const fn = window.currentFilename || window.uploadedFilename || '';
-    if (!fn) {
-      btn.textContent = '⚠️ Upload video first';
-      setTimeout(() => { btn.textContent = denoise && !clarity ? 'Remove Noise' : 'Enhance Voice'; }, 1500);
-      return;
-    }
-    const orig = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = '⏳ Processing...';
-    try {
-      const res = await fetch('/api/enhance_voice', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: fn, denoise, clarity, boost: 1.2 }),
-      });
-      const data = await res.json();
-      btn.textContent = data && data.ok !== false ? '✓ Done' : '⚠️ Failed';
-    } catch (_) {
-      btn.textContent = '⚠️ Error';
-    } finally {
-      btn.disabled = false;
-      setTimeout(() => { btn.textContent = orig; }, 1600);
-    }
-  }
-  const btnClean = document.getElementById('btnMsCleanVoice');
-  const btnEnh = document.getElementById('btnMsEnhanceVoice');
-  if (btnClean) btnClean.addEventListener('click', () => runVoiceEnhance(btnClean, true, false));
-  if (btnEnh) btnEnh.addEventListener('click', () => runVoiceEnhance(btnEnh, true, true));
-})();

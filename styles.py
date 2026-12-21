@@ -103,73 +103,36 @@ def pick_keys(tokens, max_keys=1):
     return keys
 
 
-def build_captions(words, per=3, max_keys=1, max_gap=0.85, max_len=5.0):
+def build_captions(words, per=3, max_keys=1, max_gap=0.85, max_len=3.4):
     """Group timed words into plain-text captions with seamless gap-closing and no misplaced words."""
     caps, cur = [], []
 
-    # ──────────────────────────────────────────────────────────────
-    # 1. Normalize & validate raw word timestamps (preserve true durations)
-    # ──────────────────────────────────────────────────────────────
-    raw_words = []
-    for w in words:
+    # Sanitize and clamp all word durations: no single spoken word ever exceeds 0.85s or overlaps next word
+    clamped_input_words = []
+    for idx_w, w in enumerate(words):
         ws = float(w[0])
         we = float(w[1])
         wt = str(w[2]).strip()
         if not wt:
             continue
-        # Ensure minimum duration of 0.1s
+        next_s = float(words[idx_w + 1][0]) if (idx_w + 1 < len(words)) else (ws + 0.85)
+        max_allowed_e = min(ws + 0.85, max(ws + 0.1, next_s))
+        we = min(we, max_allowed_e)
         if we <= ws:
-            we = ws + 0.1
-        raw_words.append([ws, we, wt])
+            we = ws + 0.2
+        clamped_input_words.append((round(ws, 3), round(we, 3), wt))
 
-    if not raw_words:
-        return []
-
-    # ──────────────────────────────────────────────────────────────
-    # 2. Resolve overlaps intelligently (preserve long words, prevent collision)
-    #    Strategy: if word[i] overlaps word[i+1], shrink word[i] end to word[i+1] start
-    #    But never shrink below 0.1s. If still overlapping, shift word[i+1] start.
-    # ──────────────────────────────────────────────────────────────
-    for i in range(len(raw_words) - 1):
-        curr = raw_words[i]
-        next_w = raw_words[i + 1]
-        if curr[1] > next_w[0]:  # overlap detected
-            overlap = curr[1] - next_w[0]
-            # Try to shrink current word's end
-            new_end = max(curr[0] + 0.1, next_w[0])
-            if new_end < curr[1]:
-                curr[1] = round(new_end, 3)
-            else:
-                # Current word too short to shrink; shift next word start instead
-                next_w[0] = round(curr[1], 3)
-                # Ensure next word has minimum duration
-                if next_w[1] <= next_w[0]:
-                    next_w[1] = next_w[0] + 0.1
-
-    # ──────────────────────────────────────────────────────────────
-    # 3. Filter immediate duplicate stutters (e.g. "tum tum", "the the")
-    #    Merge identical words within 1.0s window
-    # ──────────────────────────────────────────────────────────────
+    # Filter out immediate duplicate stutters (e.g. "tum tum", "the the")
     clean_words = []
-    for w in raw_words:
-        wt = w[2]
+    for w in clamped_input_words:
+        wt = str(w[2]).strip()
         if clean_words:
-            prev_wt = clean_words[-1][2]
-            if wt.lower() == prev_wt.lower() and (w[0] - clean_words[-1][1]) <= 1.0:
-                # Merge: extend previous word's end to cover both
-                clean_words[-1][1] = max(clean_words[-1][1], w[1])
+            prev_wt = str(clean_words[-1][2]).strip()
+            # If identical word spoken within 0.7s of each other, merge into one
+            if wt.lower() == prev_wt.lower() and (w[0] - clean_words[-1][1]) <= 0.7:
+                clean_words[-1] = (clean_words[-1][0], min(clean_words[-1][0] + 0.85, max(clean_words[-1][1], w[1])), clean_words[-1][2])
                 continue
         clean_words.append(w)
-
-    # ──────────────────────────────────────────────────────────────
-    # 4. Final safety: ensure strictly increasing, non-overlapping times
-    # ──────────────────────────────────────────────────────────────
-    for i in range(len(clean_words) - 1):
-        if clean_words[i][1] > clean_words[i + 1][0]:
-            # Hard boundary: current ends exactly when next starts
-            clean_words[i][1] = round(clean_words[i + 1][0], 3)
-            if clean_words[i][1] <= clean_words[i][0]:
-                clean_words[i][1] = clean_words[i][0] + 0.1
 
     def flush():
         if not cur:
@@ -252,7 +215,7 @@ def clean_captions_data(captions, remove_fillers=True, remove_repeats=True, clos
 
         if remove_repeats and cleaned_words:
             prev_tok = re.sub(r"[^\w\s]", "", cleaned_words[-1][2].lower()).strip()
-            if clean_tok and clean_tok == prev_tok and (w[0] - cleaned_words[-1][1]) <= 1.0:
+            if clean_tok and clean_tok == prev_tok and (w[0] - cleaned_words[-1][1]) <= 0.85:
                 repeats_count += 1
                 cleaned_words[-1] = (cleaned_words[-1][0], max(cleaned_words[-1][1], w[1]), cleaned_words[-1][2])
                 continue
@@ -439,7 +402,7 @@ def load_presets():
                 raw_colors = fill.get("colors")
                 if not raw_colors:
                     if fill.get("type") == "holo":
-                        colors = ["#FF5EDF", "#5EFFD2", "#5EFFB1", "#5EC8FF", "#B65EFF"]
+                        colors = ["#FF5EDF", "#FFE45E", "#5EFFB1", "#5EC8FF", "#B65EFF"]
                     else:
                         colors = [accent.get("color") or "#FFFFFF"]
                 else:
@@ -570,7 +533,6 @@ def load_presets():
             print("Warning: could not load special_presets.json:", se)
 
     # Load 31 Duo Presets Pack
-    duo_data = []
     duo_json = os.path.join(os.path.dirname(__file__), "static", "duo_presets", "duo_presets.json")
     if os.path.exists(duo_json):
         try:
@@ -820,7 +782,7 @@ def load_presets():
         "behindPerson": True,
         "depthAccent": True,
         "sideBySideDepth": True,
-        "highlightColor": "#35D6FF",
+        "highlightColor": "#FFE600",
         "textColor": "#FFFFFF",
         "baseColor": "#FFFFFF",
         "fontFamily": "Montserrat",
@@ -830,11 +792,11 @@ def load_presets():
         "hollowRight": True,
         "previewWord": "BACHELORS DEGREE",
         "badge": "⚡ SIDE-BY-SIDE",
-        "badgeTextColor": "#35D6FF",
+        "badgeTextColor": "#FFE600",
         "roles": {
             "accent": {
                 "font": "Montserrat",
-                "color": "#35D6FF",
+                "color": "#FFE600",
                 "layer": "behind",
                 "bold": True,
                 "weight": 900,
@@ -854,7 +816,7 @@ def load_presets():
         "key": {
             "font": "Montserrat",
             "size": 0.13,
-            "color": "#35D6FF",
+            "color": "#FFE600",
             "bold": True,
             "weight": 900,
             "italic": False,
@@ -979,884 +941,12 @@ def load_presets():
             "shadowColor": "transparent"
         }
     }
-    kold_cinematic_item = {
-        "id": "kold_cinematic",
-        "name": "🎬 Kold Cinematic (Editorial Serif + Sans)",
-        "category": "aesthetic",
-        "badge": "CINEMATIC 🎬",
-        "previewWord": "THE BEST performing",
-        "layout": "kold_cinematic",
-        "animation": "pop",
-        "wordsPerCaption": 3,
-        "maxKeys": 1,
-        "position": 0.62,
-        "highlightColor": "#FFFFFF",
-        "baseColor": "#FFFFFF",
-        "fontFamily": "Playfair Display",
-        "sansFontFamily": "Poppins",
-        "fontScale": 1.05,
-        "koldCinematic": True,
-        "key": {
-            "font": "Playfair Display",
-            "size": 0.092,
-            "color": "#FFFFFF",
-            "bold": True,
-            "italic": False,
-            "weight": 700,
-            "shadow": 0.12,
-            "shadowColor": "rgba(0,0,0,0.85)"
-        },
-        "filler": {
-            "font": "Poppins",
-            "size": 0.065,
-            "color": "#FFFFFF",
-            "bold": True,
-            "italic": False,
-            "weight": 800,
-            "shadow": 0.08,
-            "shadowColor": "rgba(0,0,0,0.85)"
-        }
-    }
-    couture_signature_item = {
-        "id": "couture_signature",
-        "name": "✒️ Couture Calligraphy (Serif + Gold Script)",
-        "category": "aesthetic",
-        "badge": "LUXURY ✒️",
-        "previewWord": "TALENT never could",
-        "layout": "couture_signature",
-        "animation": "fade",
-        "wordsPerCaption": 4,
-        "maxKeys": 1,
-        "position": 0.64,
-        "highlightColor": "#F5D799",
-        "baseColor": "#FAF7F2",
-        "fontFamily": "Bodoni Moda",
-        "serifFontFamily": "Bodoni Moda",
-        "scriptFontFamily": "Great Vibes",
-        "sansFontFamily": "Poppins",
-        "fontScale": 1.04,
-        "coutureSignature": True,
-        "key": {
-            "font": "Great Vibes",
-            "size": 0.095,
-            "color": "#F5D799",
-            "bold": False,
-            "italic": False,
-            "weight": 400,
-            "shadow": 0.10,
-            "shadowColor": "rgba(0,0,0,0.88)"
-        },
-        "filler": {
-            "font": "Bodoni Moda",
-            "size": 0.072,
-            "color": "#FAF7F2",
-            "bold": True,
-            "italic": False,
-            "weight": 700,
-            "shadow": 0.08,
-            "shadowColor": "rgba(0,0,0,0.88)"
-        }
-    }
-    molten_brush_item = {
-        "id": "molten_brush_italic",
-        "name": "🖌️ Molten Brush Italic (Sans + Gold Stroke)",
-        "category": "aesthetic",
-        "badge": "EDITORIAL 🖌️",
-        "previewWord": "BUILT DIFFERENT",
-        "layout": "molten_brush_italic",
-        "animation": "fade",
-        "wordsPerCaption": 4,
-        "maxKeys": 1,
-        "position": 0.65,
-        "highlightColor": "#F5CE67",
-        "baseColor": "#FAF8F2",
-        "fontFamily": "Playfair Display",
-        "sansFontFamily": "Montserrat",
-        "fontScale": 1.04,
-        "moltenBrushItalic": True,
-        "key": {
-            "font": "Playfair Display",
-            "size": 0.086,
-            "color": "#F5CE67",
-            "bold": True,
-            "italic": True,
-            "weight": 700,
-            "shadow": 0.10,
-            "shadowColor": "rgba(0,0,0,0.88)"
-        },
-        "filler": {
-            "font": "Montserrat",
-            "size": 0.068,
-            "color": "#FAF8F2",
-            "bold": True,
-            "italic": False,
-            "weight": 900,
-            "shadow": 0.08,
-            "shadowColor": "rgba(0,0,0,0.88)"
-        }
-    }
-    directors_cut_item = {
-        "id": "directors_cut_oval",
-        "name": "⭕ Director's Cut (Golden Oval Pen Loop)",
-        "category": "aesthetic",
-        "badge": "DIRECTOR ⭕",
-        "previewWord": "TOTAL Silence",
-        "layout": "directors_cut_oval",
-        "animation": "fade",
-        "wordsPerCaption": 5,
-        "maxKeys": 1,
-        "position": 0.63,
-        "highlightColor": "#F4DFBA",
-        "baseColor": "#FAF8F2",
-        "fontFamily": "Playfair Display",
-        "sansFontFamily": "Montserrat",
-        "kickerFontFamily": "Poppins",
-        "fontScale": 1.04,
-        "directorsCutOval": True,
-        "key": {
-            "font": "Playfair Display",
-            "size": 0.088,
-            "color": "#F4DFBA",
-            "bold": True,
-            "italic": True,
-            "weight": 700,
-            "shadow": 0.10,
-            "shadowColor": "rgba(0,0,0,0.88)"
-        },
-        "filler": {
-            "font": "Montserrat",
-            "size": 0.068,
-            "color": "#FAF8F2",
-            "bold": True,
-            "italic": False,
-            "weight": 900,
-            "shadow": 0.08,
-            "shadowColor": "rgba(0,0,0,0.88)"
-        }
-    }
-    out.insert(0, couture_signature_item)
-    out.insert(1, molten_brush_item)
-    out.insert(2, directors_cut_item)
-    out.insert(3, kold_cinematic_item)
-    out.insert(4, white_pill_item)
-    out.insert(5, sky_kinetic_item)
-    out.insert(6, wealth_broll_item)
-    out.insert(7, side_by_side_item)
+    out.insert(0, white_pill_item)
+    out.insert(1, sky_kinetic_item)
+    out.insert(2, wealth_broll_item)
+    out.insert(3, side_by_side_item)
 
-    # 5 Signature Presets (Inspired by top short-form studio looks)
-    spatial_yellow_item = {
-        "id": "spatial_yellow",
-        "name": "⚡ Spatial Yellow",
-        "category": "dynamic",
-        "layout": "stack",
-        "animation": "pop",
-        "wordsPerCaption": 3,
-        "position": 0.72,
-        "behindPerson": False,
-        "accent": {"font": "Montserrat", "size": 0.085, "color": "#F2FF48", "bold": True, "weight": 900, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-        "filler": {"font": "Montserrat", "size": 0.072, "color": "#FFFFFF", "bold": True, "weight": 900, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-    }
-    golden_hour_item = {
-        "id": "golden_hour",
-        "name": "👑 Golden Hour (Behind)",
-        "category": "behind",
-        "layout": "stack",
-        "animation": "pop",
-        "wordsPerCaption": 3,
-        "position": 0.76,
-        "behindPerson": True,
-        "depthAccent": True,
-        "depthAccentY": 0.24,
-        "subtitlePosition": 0.72,
-        "accent": {"font": "CormorantGaramond", "size": 0.160, "color": "#FBE8A6", "bold": True, "italic": True, "weight": 700, "layer": "behind", "shadow": 0.09, "shadowColor": "rgba(0,0,0,0.85)"},
-        "filler": {"font": "Poppins", "size": 0.064, "color": "#FBE8A6", "bold": False, "weight": 500, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-    }
-    ghostline_item = {
-        "id": "ghostline",
-        "name": "👻 Ghostline (Behind)",
-        "category": "behind",
-        "layout": "stack",
-        "animation": "pop",
-        "wordsPerCaption": 3,
-        "position": 0.76,
-        "behindPerson": True,
-        "depthAccent": True,
-        "depthAccentY": 0.22,
-        "subtitlePosition": 0.72,
-        "accent": {"font": "ArchivoBlack", "size": 0.168, "color": "rgba(255,255,255,0.45)", "bold": True, "weight": 400, "layer": "behind", "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.8)"},
-        "filler": {"font": "Poppins", "size": 0.064, "color": "#FFFFFF", "bold": True, "weight": 600, "shadow": 0.07, "shadowColor": "rgba(0,0,0,0.85)"},
-    }
-    acid_lesson_item = {
-        "id": "acid_lesson",
-        "name": "🧪 Acid Lesson",
-        "category": "viral",
-        "layout": "line",
-        "animation": "none",
-        "wordsPerCaption": 5,
-        "position": 0.78,
-        "behindPerson": False,
-        "accent": {"font": "Poppins", "size": 0.068, "color": "#FFF7ED", "bold": True, "weight": 700, "bg": "#7F1D1D", "shadow": 0.06, "shadowColor": "rgba(15,8,10,0.85)"},
-        "filler": {"font": "Poppins", "size": 0.062, "color": "#E2FF32", "bold": False, "weight": 500, "shadow": 0.06, "shadowColor": "rgba(15,8,10,0.85)"},
-    }
-    slow_mornings_item = {
-        "id": "slow_mornings",
-        "name": "☕ Slow Mornings",
-        "category": "editorial",
-        "layout": "line",
-        "animation": "fade",
-        "wordsPerCaption": 4,
-        "position": 0.74,
-        "behindPerson": False,
-        "accent": {"font": "PlayfairDisplay", "size": 0.072, "color": "#FFF5D6", "bold": False, "italic": True, "weight": 700, "shadow": 0.0},
-        "filler": {"font": "PlayfairDisplay", "size": 0.072, "color": "#FFF5D6", "bold": False, "italic": True, "weight": 700, "shadow": 0.0},
-    }
-    for _idx, _item in enumerate([spatial_yellow_item, golden_hour_item, ghostline_item, acid_lesson_item, slow_mornings_item]):
-        out.insert(_idx, _item)
-
-    extra_moonshot_presets = [
-        {
-            "id": "ms_sketch_track",
-            "name": "✏️ Sketch Track",
-            "category": "editorial",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 4,
-            "position": 0.76,
-            "behindPerson": False,
-            "accent": {"font": "Kalam", "size": 0.072, "color": "#F8F5ED", "bold": True, "weight": 700, "stroke": "#493C31", "strokeWidth": 1},
-            "filler": {"font": "Kalam", "size": 0.066, "color": "#F8F5ED", "bold": False, "weight": 400, "stroke": "#493C31", "strokeWidth": 1},
-        },
-        {
-            "id": "ms_eight_bit",
-            "name": "👾 8-Bit",
-            "category": "neon",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "PressStart2P", "size": 0.056, "color": "#9FFF6A", "bold": False, "weight": 400, "uppercase": True, "shadow": 0.06, "shadowColor": "#140C26"},
-            "filler": {"font": "PressStart2P", "size": 0.050, "color": "#FFFFFF", "bold": False, "weight": 400, "uppercase": True, "shadow": 0.06, "shadowColor": "#140C26"},
-        },
-        {
-            "id": "ms_glitch_pop",
-            "name": "📺 Glitch Pop",
-            "category": "neon",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "Inter", "size": 0.076, "color": "#FFFFFF", "bold": True, "weight": 900, "uppercase": True, "shadow": 0.06, "shadowColor": "#FF00C8"},
-            "filler": {"font": "Inter", "size": 0.068, "color": "#E5E7EB", "bold": True, "weight": 800, "uppercase": True, "shadow": 0.06, "shadowColor": "#00FFEA"},
-        },
-        {
-            "id": "ms_comic_burst",
-            "name": "💥 Comic Burst",
-            "category": "viral",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "Bangers", "size": 0.084, "color": "#FACC15", "bold": True, "weight": 400, "uppercase": True, "stroke": "#111827", "strokeWidth": 2},
-            "filler": {"font": "Bangers", "size": 0.074, "color": "#FFFFFF", "bold": False, "weight": 400, "uppercase": True, "stroke": "#111827", "strokeWidth": 2},
-        },
-        {
-            "id": "ms_social_3d",
-            "name": "🌀 Parallax",
-            "category": "viral",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "Montserrat", "size": 0.076, "color": "#2B6FFF", "bold": True, "italic": True, "weight": 800, "uppercase": True, "stroke": "#FFFFFF", "strokeWidth": 2, "shadow": 0.08, "shadowColor": "#0B2E7A"},
-            "filler": {"font": "Montserrat", "size": 0.068, "color": "#FFFFFF", "bold": True, "italic": True, "weight": 800, "uppercase": True, "stroke": "#0B2E7A", "strokeWidth": 2},
-        },
-        {
-            "id": "ms_ultraviolet",
-            "name": "⚡ Ultraviolet",
-            "category": "viral",
-            "layout": "line",
-            "animation": "glow",
-            "wordsPerCaption": 3,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "PassionOne", "size": 0.078, "color": "#FAF830", "bold": True, "weight": 700, "uppercase": True, "glow": "#FAF830", "shadow": 0.08, "shadowColor": "#FAF830"},
-            "filler": {"font": "PassionOne", "size": 0.068, "color": "#FFF7D6", "bold": True, "weight": 700, "uppercase": True, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.75)"},
-        },
-        {
-            "id": "ms_heatwave",
-            "name": "🔥 Heatwave",
-            "category": "viral",
-            "layout": "line",
-            "animation": "fade",
-            "wordsPerCaption": 4,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "Inter", "size": 0.064, "color": "#FFFFFF", "bold": False, "weight": 500, "uppercase": True, "glow": "#FFFFFF", "shadow": 0.06, "shadowColor": "rgba(255,255,255,0.6)"},
-            "filler": {"font": "Bitter", "size": 0.062, "color": "#E5E7EB", "bold": False, "weight": 400, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.7)"},
-        },
-        {
-            "id": "ms_red_editorial",
-            "name": "📰 Red Editorial",
-            "category": "editorial",
-            "layout": "line",
-            "animation": "fade",
-            "wordsPerCaption": 4,
-            "position": 0.76,
-            "behindPerson": False,
-            "accent": {"font": "PlayfairDisplay", "size": 0.074, "color": "#E50012", "bold": False, "italic": True, "weight": 400, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.35)"},
-            "filler": {"font": "PlayfairDisplay", "size": 0.068, "color": "#FFFFFF", "bold": False, "weight": 400, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.35)"},
-        },
-        {
-            "id": "ms_paper_cut",
-            "name": "📄 Paper Cut",
-            "category": "editorial",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 4,
-            "position": 0.76,
-            "behindPerson": False,
-            "accent": {"font": "PlayfairDisplay", "size": 0.068, "color": "#3E2723", "bg": "#E0E0E0", "bold": False, "weight": 500, "uppercase": True, "shadow": 0.05, "shadowColor": "rgba(0,0,0,0.35)"},
-            "filler": {"font": "PlayfairDisplay", "size": 0.064, "color": "#3E2723", "bg": "#E0E0E0", "bold": False, "weight": 500, "uppercase": True, "shadow": 0.05, "shadowColor": "rgba(0,0,0,0.35)"},
-        },
-        {
-            "id": "ms_candy_pop",
-            "name": "🍬 Candy Pop",
-            "category": "viral",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "Fredoka", "size": 0.076, "color": "#FFDAEC", "bold": True, "weight": 400, "stroke": "#594C52", "strokeWidth": 2},
-            "filler": {"font": "Fredoka", "size": 0.068, "color": "#FFFFFF", "bold": False, "weight": 400, "stroke": "#594C52", "strokeWidth": 2},
-        },
-        {
-            "id": "ms_footage_blend",
-            "name": "🌗 Footage Blend",
-            "category": "viral",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 4,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "Montserrat", "size": 0.076, "color": "#3A88FE", "gradient": "linear-gradient(90deg, #EBEBEB 0%, #EBEBEB 46%, #3A88FE 54%, #3A88FE 100%)", "bold": True, "weight": 900},
-            "filler": {"font": "Inter", "size": 0.064, "color": "#FFFFFF", "bold": False, "weight": 400, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.75)"},
-        },
-        {
-            "id": "ms_magenta_rise",
-            "name": "🟣 Magenta Rise",
-            "category": "viral",
-            "layout": "line",
-            "animation": "rise",
-            "wordsPerCaption": 4,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "Montserrat", "size": 0.076, "color": "#E00EFB", "gradient": "linear-gradient(90deg, #E00EFB 0%, #E00EFB 46%, #4B0452 54%, #4B0452 100%)", "bold": True, "weight": 900},
-            "filler": {"font": "Inter", "size": 0.064, "color": "#FFFFFF", "bold": False, "weight": 400, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.75)"},
-        },
-        {
-            "id": "ms_amber_cross",
-            "name": "🟠 Amber Cross",
-            "category": "viral",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 4,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "Montserrat", "size": 0.076, "color": "#FFD877", "gradient": "linear-gradient(90deg, #FFD877 0%, #FFD877 46%, #A64F00 54%, #A64F00 100%)", "bold": True, "weight": 900},
-            "filler": {"font": "Inter", "size": 0.064, "color": "#FFFFFF", "bold": True, "weight": 800, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.75)"},
-        },
-        {
-            "id": "ca_sprayline",
-            "name": "🎨 Sprayline (Behind)",
-            "category": "behind",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.55,
-            "behindPerson": True,
-            "accent": {"font": "Anton", "size": 0.095, "color": "#EF4444", "bold": True, "weight": 800, "uppercase": True, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "PlayfairDisplay", "size": 0.058, "color": "#FFFFFF", "bold": False, "weight": 500, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.75)"},
-        },
-        {
-            "id": "ca_crimson",
-            "name": "🌹 Crimson (Behind)",
-            "category": "behind",
-            "layout": "stack",
-            "animation": "fade",
-            "wordsPerCaption": 3,
-            "position": 0.55,
-            "behindPerson": True,
-            "accent": {"font": "PlayfairDisplay", "size": 0.095, "color": "#DC2626", "bold": True, "weight": 700, "shadow": 0.05, "shadowColor": "rgba(0,0,0,0.8)"},
-            "filler": {"font": "PlayfairDisplay", "size": 0.058, "color": "#F9FAFB", "bold": False, "weight": 400, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.7)"},
-        },
-        {
-            "id": "ca_sunburst",
-            "name": "☀️ Sunburst (Behind)",
-            "category": "behind",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.55,
-            "behindPerson": True,
-            "accent": {"font": "Anton", "size": 0.098, "color": "#FACC15", "bold": True, "weight": 800, "uppercase": True, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "PlayfairDisplay", "size": 0.056, "color": "#FFFFFF", "bold": False, "weight": 400, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.7)"},
-        },
-        {
-            "id": "ca_acid_slide",
-            "name": "⚡ Lime Swipe (Behind)",
-            "category": "behind",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 4,
-            "position": 0.58,
-            "behindPerson": True,
-            "accent": {"font": "Montserrat", "size": 0.088, "color": "#D9FF4D", "bold": True, "weight": 900, "uppercase": True, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "Inter", "size": 0.060, "color": "#FFFFFF", "bold": True, "weight": 600, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.7)"},
-        },
-        {
-            "id": "ca_monument",
-            "name": "🏛️ Monument (Behind)",
-            "category": "behind",
-            "layout": "stack",
-            "animation": "fade",
-            "wordsPerCaption": 3,
-            "position": 0.55,
-            "behindPerson": True,
-            "accent": {"font": "Anton", "size": 0.105, "color": "#FFFFFF", "bold": True, "weight": 800, "uppercase": True, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "Inter", "size": 0.056, "color": "#D1D5DB", "bold": False, "weight": 500, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.7)"},
-        },
-        {
-            "id": "ca_red_gatekeep",
-            "name": "🔥 Gatekeep (Behind)",
-            "category": "behind",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.55,
-            "behindPerson": True,
-            "accent": {"font": "Montserrat", "size": 0.090, "color": "#EF4444", "bold": True, "weight": 800, "uppercase": True, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "Pacifico", "size": 0.062, "color": "#FFFFFF", "bold": False, "weight": 400, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.7)"},
-        },
-        {
-            "id": "ca_tall_bevel",
-            "name": "📐 Tall Bevel (Behind)",
-            "category": "behind",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.55,
-            "behindPerson": True,
-            "accent": {"font": "Anton", "size": 0.102, "color": "#F3F4F6", "bold": True, "weight": 800, "uppercase": True, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.9)"},
-            "filler": {"font": "Inter", "size": 0.058, "color": "#E5E7EB", "bold": True, "weight": 600, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.7)"},
-        },
-        {
-            "id": "ca_purple_stack",
-            "name": "🟣 Purple Stack (Behind)",
-            "category": "behind",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.55,
-            "behindPerson": True,
-            "accent": {"font": "Montserrat", "size": 0.092, "color": "#A855F7", "bold": True, "weight": 900, "uppercase": True, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "Montserrat", "size": 0.062, "color": "#FFFFFF", "bold": True, "weight": 700, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.75)"},
-        },
-        {
-            "id": "ca_lime_depth",
-            "name": "🟢 Lime Depth (Behind)",
-            "category": "behind",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.55,
-            "behindPerson": True,
-            "accent": {"font": "Anton", "size": 0.096, "color": "#84CC16", "bold": True, "weight": 800, "uppercase": True, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "Inter", "size": 0.058, "color": "#FFFFFF", "bold": True, "weight": 600, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.75)"},
-        },
-        {
-            "id": "ms_ruby_rise",
-            "name": "💎 Ruby Rise",
-            "category": "editorial",
-            "layout": "stack",
-            "animation": "rise",
-            "wordsPerCaption": 3,
-            "position": 0.76,
-            "behindPerson": False,
-            "accent": {"font": "Anton", "size": 0.082, "color": "#EF4444", "bold": True, "weight": 800, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "InstrumentSerif", "size": 0.064, "color": "#FFFFF0", "bold": False, "italic": True, "weight": 400, "shadow": 0.04, "shadowColor": "rgba(0,0,0,0.7)"},
-        },
-        {
-            "id": "ms_lime_drop",
-            "name": "⚡ Lime Drop",
-            "category": "viral",
-            "layout": "line",
-            "animation": "pop",
-            "wordsPerCaption": 4,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "Inter", "size": 0.072, "color": "#E8FC06", "bold": True, "italic": True, "weight": 700, "uppercase": True, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.8)"},
-            "filler": {"font": "Inter", "size": 0.064, "color": "#FFFFFF", "bold": False, "italic": True, "weight": 500, "uppercase": True, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.7)"},
-        },
-        {
-            "id": "ms_deep_glow",
-            "name": "✨ Deep Glow",
-            "category": "neon",
-            "layout": "line",
-            "animation": "glow",
-            "wordsPerCaption": 3,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "BlackHanSans", "size": 0.074, "color": "#FF4FF0", "bold": True, "weight": 400, "uppercase": True, "glow": "#FF4FF0", "shadow": 0.1, "shadowColor": "#FF4FF0"},
-            "filler": {"font": "BlackHanSans", "size": 0.066, "color": "#FFFFFF", "bold": False, "weight": 400, "uppercase": True, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.8)"},
-        },
-        {
-            "id": "ms_serif_super",
-            "name": "🎬 Serif Super",
-            "category": "editorial",
-            "layout": "line",
-            "animation": "fade",
-            "wordsPerCaption": 5,
-            "position": 0.78,
-            "behindPerson": False,
-            "accent": {"font": "PlayfairDisplay", "size": 0.066, "color": "#FFFFFF", "bold": False, "weight": 500, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.6)"},
-            "filler": {"font": "PlayfairDisplay", "size": 0.066, "color": "#E5E7EB", "bold": False, "weight": 500, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.6)"},
-        },
-        {
-            "id": "hormozi_bold",
-            "name": "🔥 Hormozi Bold",
-            "category": "viral",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.74,
-            "behindPerson": False,
-            "accent": {"font": "Montserrat", "size": 0.088, "color": "#FACC15", "bold": True, "weight": 900, "shadow": 0.09, "shadowColor": "rgba(0,0,0,0.9)"},
-            "filler": {"font": "Montserrat", "size": 0.074, "color": "#FFFFFF", "bold": True, "weight": 900, "shadow": 0.09, "shadowColor": "rgba(0,0,0,0.9)"},
-        },
-        {
-            "id": "desi_bold",
-            "name": "🇮🇳 Desi Bold (Hinglish)",
-            "category": "desi",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.75,
-            "behindPerson": False,
-            "accent": {"font": "Poppins", "size": 0.082, "color": "#FF9933", "bold": True, "weight": 800, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.88)"},
-            "filler": {"font": "Poppins", "size": 0.070, "color": "#FFFFFF", "bold": True, "weight": 700, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.88)"},
-        },
-        {
-            "id": "retro_vhs",
-            "name": "🎞️ Retro VHS",
-            "category": "retro",
-            "layout": "line",
-            "animation": "fade",
-            "wordsPerCaption": 4,
-            "position": 0.78,
-            "behindPerson": False,
-            "accent": {"font": "Montserrat", "size": 0.074, "color": "#FDE047", "bold": True, "weight": 900, "shadow": 0.07, "shadowColor": "rgba(190,18,60,0.75)"},
-            "filler": {"font": "Montserrat", "size": 0.068, "color": "#FFF1F2", "bold": True, "weight": 700, "shadow": 0.07, "shadowColor": "rgba(0,0,0,0.85)"},
-        },
-        {
-            "id": "liquid_glass",
-            "name": "💎 Liquid Glass",
-            "category": "neon",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.74,
-            "behindPerson": False,
-            "accent": {"font": "Poppins", "size": 0.080, "color": "#38BDF8", "bold": True, "weight": 800, "shadow": 0.10, "shadowColor": "rgba(56,189,248,0.65)"},
-            "filler": {"font": "Poppins", "size": 0.068, "color": "#E2E8F0", "bold": True, "weight": 700, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-        },
-        {
-            "id": "newsroom_lower",
-            "name": "📰 Newsroom Lower",
-            "category": "editorial",
-            "layout": "line",
-            "animation": "slide",
-            "wordsPerCaption": 4,
-            "position": 0.80,
-            "behindPerson": False,
-            "accent": {"font": "Poppins", "size": 0.066, "color": "#F2D27A", "bold": True, "weight": 700, "bg": "#0F172A", "shadow": 0.05},
-            "filler": {"font": "Poppins", "size": 0.062, "color": "#FFFFFF", "bold": True, "weight": 600, "bg": "#0F172A", "shadow": 0.05},
-        },
-        {
-            "id": "aura_glow",
-            "name": "✨ Aura Glow",
-            "category": "dynamic",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.74,
-            "behindPerson": False,
-            "accent": {"font": "PlayfairDisplay", "size": 0.082, "color": "#E879F9", "bold": True, "italic": True, "weight": 700, "shadow": 0.10, "shadowColor": "rgba(232,121,249,0.6)"},
-            "filler": {"font": "Poppins", "size": 0.066, "color": "#FAF8F2", "bold": True, "weight": 600, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-        },
-    ]
-    for _item in extra_moonshot_presets:
-        out.insert(5, _item)
-
-    more_moonshot_presets = [
-        {
-            "id": "sunset_wave",
-            "name": "🌅 Sunset Wave",
-            "category": "dynamic",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.74,
-            "behindPerson": False,
-            "accent": {"font": "Poppins", "size": 0.082, "color": "#FB7185", "bold": True, "weight": 800, "shadow": 0.09, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "Poppins", "size": 0.068, "color": "#FDE047", "bold": True, "weight": 700, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-        },
-        {
-            "id": "old_money",
-            "name": "🕶️ Old Money",
-            "category": "editorial",
-            "layout": "line",
-            "animation": "fade",
-            "wordsPerCaption": 4,
-            "position": 0.76,
-            "behindPerson": False,
-            "accent": {"font": "CormorantGaramond", "size": 0.080, "color": "#D4AF37", "bold": True, "italic": True, "weight": 700, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.8)"},
-            "filler": {"font": "CormorantGaramond", "size": 0.072, "color": "#F5EFE6", "bold": False, "italic": True, "weight": 700, "shadow": 0.06, "shadowColor": "rgba(0,0,0,0.8)"},
-        },
-        {
-            "id": "neon_circuit",
-            "name": "⚡ Neon Circuit",
-            "category": "neon",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.74,
-            "behindPerson": False,
-            "accent": {"font": "Montserrat", "size": 0.084, "color": "#22D3EE", "bold": True, "weight": 900, "shadow": 0.11, "shadowColor": "rgba(168,85,247,0.75)"},
-            "filler": {"font": "Poppins", "size": 0.068, "color": "#F8FAFC", "bold": True, "weight": 700, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-        },
-        {
-            "id": "estate_stack",
-            "name": "🏠 Estate Stack (Behind)",
-            "category": "real-estate",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.76,
-            "behindPerson": True,
-            "depthAccent": True,
-            "depthAccentY": 0.22,
-            "subtitlePosition": 0.72,
-            "accent": {"font": "Montserrat", "size": 0.155, "color": "#10B981", "bold": True, "weight": 900, "layer": "behind", "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "Poppins", "size": 0.066, "color": "#FFFFFF", "bold": True, "weight": 700, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-        },
-        {
-            "id": "movie_trailer",
-            "name": "🎬 Movie Trailer",
-            "category": "retro",
-            "layout": "line",
-            "animation": "fade",
-            "wordsPerCaption": 4,
-            "position": 0.78,
-            "behindPerson": False,
-            "accent": {"font": "Cinzel", "size": 0.076, "color": "#F59E0B", "bold": True, "weight": 700, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.9)"},
-            "filler": {"font": "Cinzel", "size": 0.068, "color": "#F8FAFC", "bold": True, "weight": 700, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.9)"},
-        },
-        {
-            "id": "red_editorial",
-            "name": "🔥 Red Editorial",
-            "category": "viral",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.74,
-            "behindPerson": False,
-            "accent": {"font": "Poppins", "size": 0.084, "color": "#EF4444", "bold": True, "weight": 800, "shadow": 0.09, "shadowColor": "rgba(0,0,0,0.9)"},
-            "filler": {"font": "Poppins", "size": 0.070, "color": "#FFFFFF", "bold": True, "weight": 700, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.9)"},
-        },
-        {
-            "id": "mint_bounce",
-            "name": "🌿 Mint Bounce",
-            "category": "dynamic",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.74,
-            "behindPerson": False,
-            "accent": {"font": "Poppins", "size": 0.082, "color": "#34D399", "bold": True, "weight": 800, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "Poppins", "size": 0.068, "color": "#ECFDF5", "bold": True, "weight": 600, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-        },
-        {
-            "id": "black_ink",
-            "name": "🖤 Black Ink",
-            "category": "minimal",
-            "layout": "line",
-            "animation": "none",
-            "wordsPerCaption": 4,
-            "position": 0.78,
-            "behindPerson": False,
-            "accent": {"font": "Poppins", "size": 0.066, "color": "#0F172A", "bold": True, "weight": 800, "bg": "#F8FAFC", "shadow": 0.04},
-            "filler": {"font": "Poppins", "size": 0.064, "color": "#0F172A", "bold": False, "weight": 600, "bg": "#F8FAFC", "shadow": 0.04},
-        },
-        {
-            "id": "tabahi_hinglish",
-            "name": "🎭 Tabahi (Hinglish)",
-            "category": "desi",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.74,
-            "behindPerson": False,
-            "accent": {"font": "Montserrat", "size": 0.086, "color": "#F43F5E", "bold": True, "weight": 900, "shadow": 0.09, "shadowColor": "rgba(0,0,0,0.9)"},
-            "filler": {"font": "Montserrat", "size": 0.070, "color": "#FFFFFF", "bold": True, "weight": 800, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.9)"},
-        },
-        {
-            "id": "eclipse_behind",
-            "name": "🌟 Eclipse (Behind)",
-            "category": "behind",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "position": 0.76,
-            "behindPerson": True,
-            "depthAccent": True,
-            "depthAccentY": 0.22,
-            "subtitlePosition": 0.72,
-            "accent": {"font": "Cinzel", "size": 0.158, "color": "#FDE68A", "bold": True, "weight": 700, "layer": "behind", "shadow": 0.09, "shadowColor": "rgba(0,0,0,0.85)"},
-            "filler": {"font": "Poppins", "size": 0.064, "color": "#FFFFFF", "bold": True, "weight": 600, "shadow": 0.08, "shadowColor": "rgba(0,0,0,0.85)"},
-        },
-    ]
-    for _item in more_moonshot_presets:
-        out.insert(6, _item)
-
-    # Contrasting signature looks: quiet luxury editorial and luminous prism motion.
-    out.extend([
-        {
-            "id": "noir_atelier",
-            "name": "Noir Atelier",
-            "category": "aesthetic",
-            "badge": "NOIR • EDITORIAL",
-            "previewWord": "MADE IN SILENCE",
-            "layout": "stack",
-            "animation": "fade",
-            "wordsPerCaption": 3,
-            "maxKeys": 1,
-            "position": 0.75,
-            "highlightColor": "#C68B72",
-            "baseColor": "#F5EFE8",
-            "opacity": 0.98,
-            "key": role("Bodoni Moda", "Georgia", 0.086, "#D9A38D", bold=True, italic=True, weight=700,
-                         keyGradient="linear-gradient(180deg, #F4D7C8, #C68B72)", shadow=0.08,
-                         shadowColor="rgba(10, 7, 10, 0.9)"),
-            "filler": role("Inter", "Arial", 0.047, "#F5EFE8", bold=True, weight=600,
-                            shadow=0.055, shadowColor="rgba(10, 7, 10, 0.88)"),
-        },
-        {
-            "id": "prism_afterglow",
-            "name": "Prism Afterglow",
-            "category": "aesthetic",
-            "badge": "PRISM • MOTION",
-            "previewWord": "CHASE THE LIGHT",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 3,
-            "maxKeys": 1,
-            "position": 0.76,
-            "highlightColor": "#A78BFA",
-            "baseColor": "#F7F4FF",
-            "opacity": 0.97,
-            "key": role("Syne", "Arial", 0.082, "#A78BFA", bold=True, weight=800,
-                         upper=True, keyGradient="linear-gradient(110deg, #8BE9FF, #B69CFF, #FF8CCB)",
-                         glow="#8BE9FF", glowSize=0.025, shadow=0.06,
-                         shadowColor="rgba(14, 10, 35, 0.9)"),
-            "filler": role("Inter", "Arial", 0.046, "#F7F4FF", bold=True, weight=600,
-                            shadow=0.05, shadowColor="rgba(14, 10, 35, 0.9)"),
-        },
-        {
-            "id": "dimension_story",
-            "name": "Dimension Story",
-            "category": "aesthetic",
-            "badge": "DIMENSION • DEPTH",
-            "previewWord": "FEEL THE SPACE",
-            "layout": "stack",
-            "animation": "pop",
-            "wordsPerCaption": 4,
-            "maxKeys": 1,
-            "position": 0.20,
-            "depthAccentY": 0.56,
-            "subtitlePosition": 0.78,
-            "behindPerson": True,
-            "depthAccent": True,
-            "editorialSlotMode": "alternate",
-            "fontScale": 0.90,
-            "highlightColor": "#2563EB",
-            "baseColor": "#FFFFFF",
-            "key": role("Bowlby One", "Arial", 0.16, "#2563EB", bold=True, italic=True,
-                         weight=900, upper=False, shadow=0.07,
-                         shadowColor="rgba(8, 10, 18, 0.88)"),
-            "filler": role("Inter", "Arial", 0.052, "#FFFFFF", bold=True, weight=700,
-                            shadow=0.055, shadowColor="rgba(8, 10, 18, 0.88)"),
-        },
-    ])
-
-    # Keep the two dedicated stack renderers from the existing duo pack in the
-    # public catalog. They carry the complete role, fill, timing, and placement
-    # settings parsed above, so do not recreate them as reduced UI-only styles.
-    public_duo_by_id = {preset.get("id"): preset for preset in duo_data if preset.get("id")}
-
-    # A small public catalog backed by dedicated renderers, not minor color variants.
-    # Legacy style definitions above remain available to already-saved projects.
-    catalog = [
-        {"id": "torn_zine_cutout", "name": "Torn Zine", "category": "editorial", "badge": "PRINT • CUT",
-         "previewWord": "MAKE SOME NOISE", "layout": "stack", "animation": "pop", "wordsPerCaption": 4,
-         "position": 0.72, "highlightColor": "#E26D55", "baseColor": "#F3EBDD", "tornZine": True,
-         "key": role("Bowlby One", "Arial", 0.09, "#E26D55", bold=True, weight=900, upper=True,
-                      shadow=0.065, shadowColor="rgba(12, 10, 9, 0.88)"),
-         "filler": role("Space Mono", "monospace", 0.047, "#F3EBDD", bold=True, weight=700, upper=True,
-                        track=0.012, shadow=0.05, shadowColor="rgba(12, 10, 9, 0.9)")},
-        {"id": "porcelain_editorial_ribbon", "name": "Porcelain Ribbon", "category": "editorial", "badge": "QUIET LUXE",
-         "previewWord": "MADE TO LAST", "layout": "line", "animation": "fade", "wordsPerCaption": 4,
-         "position": 0.73, "highlightColor": "#C8AE8C", "baseColor": "#F2EEE7", "porcelainRibbon": True,
-         "key": role("Bodoni Moda", "Georgia", 0.083, "#D9C2A1", bold=True, weight=700, italic=True,
-                      shadow=0.06, shadowColor="rgba(5, 6, 9, 0.9)"),
-         "filler": role("Inter", "Arial", 0.047, "#F2EEE7", bold=True, weight=600,
-                        shadow=0.05, shadowColor="rgba(5, 6, 9, 0.9)")},
-        {"id": "holo_aura_pill", "name": "Holo Aura", "category": "neon", "badge": "IRIDESCENT",
-         "previewWord": "INTO THE FUTURE", "layout": "stack", "animation": "glow", "wordsPerCaption": 4,
-         "position": 0.73, "highlightColor": "#69D9E8", "baseColor": "#F3EDFF", "holoAuraPill": True,
-         "key": role("Syne", "Arial", 0.083, "#69D9E8", bold=True, weight=800, upper=True,
-                      glow="#69D9E8", glowSize=0.035, shadow=0.055, shadowColor="rgba(5, 7, 15, 0.9)"),
-         "filler": role("Inter", "Arial", 0.049, "#F3EDFF", bold=True, weight=650,
-                        shadow=0.05, shadowColor="rgba(5, 7, 15, 0.9)")},
-        {"id": "velvet_spotlight_line", "name": "Velvet Spotlight", "category": "popular", "badge": "CINEMATIC",
-         "previewWord": "OWN THE MOMENT", "layout": "line", "animation": "spotlight", "wordsPerCaption": 4,
-         "position": 0.74, "highlightColor": "#C7B6F2", "baseColor": "#F4EFFA", "velvetSpotlight": True,
-         "key": role("Poppins", "Arial", 0.074, "#C7B6F2", bold=True, weight=700,
-                      shadow=0.06, shadowColor="rgba(8, 5, 14, 0.92)"),
-         "filler": role("Poppins", "Arial", 0.058, "#F4EFFA", bold=True, weight=500,
-                        shadow=0.055, shadowColor="rgba(8, 5, 14, 0.92)")},
-    ]
-    catalog.extend(
-        public_duo_by_id[preset_id]
-        for preset_id in ("dubai_luxury_stack", "crazy_sunset_stack")
-        if preset_id in public_duo_by_id
-    )
-    catalog.append({
-        "id": "special_real_estate",
-        "name": "Special Real Estate",
-        "category": "real-estate",
-        "videoTemplate": "specialRealEstate",
-        "behindPerson": False,
-        "highlightColor": "#fde047",
-        "fontFamily": "Montserrat",
-        "fontScale": 1.0,
-        "position": 0.50,
-    })
-    return catalog
+    return out
 
 
 PRESETS = load_presets()
@@ -1920,14 +1010,12 @@ def clean_role(r, d):
 def clean_style(s):
     s = dict(s or {})
     d = DEFAULT_STYLE
-    default_key_role = d.get("key") or d.get("accent") or {}
-    default_filler_role = d.get("filler") or {}
     palette = [c for c in s.get("palette", []) if isinstance(c, str) and c.startswith("#")]
     is_special = bool(s.get("isSpecial"))
-    key_role = clean_role(s.get("key") or s.get("accent"), default_key_role)
-    filler_role = clean_role(s.get("filler"), default_filler_role)
-    active_role = clean_role(s.get("activeRole"), default_key_role)
-    accent2_role = clean_role(s.get("accent2"), default_key_role) if s.get("accent2") else None
+    key_role = clean_role(s.get("key"), d["key"])
+    filler_role = clean_role(s.get("filler"), d["filler"])
+    active_role = clean_role(s.get("activeRole"), d["key"])
+    accent2_role = clean_role(s.get("accent2"), d["key"]) if s.get("accent2") else None
     if is_special:
         for role in (key_role, filler_role, active_role, accent2_role):
             if role is not None:
@@ -1936,7 +1024,7 @@ def clean_style(s):
                 role["glowSize"] = 0
 
     anim = str(s.get("animation") or s.get("anim") or "pop").lower()
-    valid_anims = ("pop", "bounce", "flip", "glow", "slide-up", "slide-down", "slide-left", "slide-right", "zoom", "fade", "none", "static", "highlight", "slide-right-soft")
+    valid_anims = ("pop", "bounce", "slide-up", "slide-down", "zoom", "fade", "none", "static", "highlight", "slide-right-soft")
     if anim not in valid_anims:
         anim = "pop"
 
@@ -1950,7 +1038,7 @@ def clean_style(s):
         "estateVariant": s.get("estateVariant"),
         "wordGap": float(_num(s.get("wordGap"), 0.01, 0.30, 0.08)),
         "previewWord": _text(s.get("previewWord"), "CAPTIONS", 18),
-        "layout": s.get("layout") if s.get("layout") in ("stack", "line", "side_by_side", "sky_kinetic", "white_pill", "kold_cinematic", "couture_signature", "molten_brush_italic", "directors_cut_oval", "above", "scatter", "echo") else ("stack" if s.get("isDuo") else "line"),
+        "layout": s.get("layout") if s.get("layout") in ("stack", "line", "side_by_side", "sky_kinetic", "white_pill", "above", "scatter", "echo") else ("stack" if s.get("isDuo") else "line"),
         "animation": anim,
         "anim": anim,
         "mode": s.get("mode") if s.get("mode") in ("emphasis", "highlight") else "emphasis",
@@ -3139,22 +2227,13 @@ def build_stack_ass(captions, style, W, H, layer_filter="all"):
                 elif anim_name == "zoom":
                     pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
                     anim_tags = [r"\fscx50\fscy50\alpha&HFF&\t(0,40,\alpha&H00&)\t(0,200,0.4,\fscx100\fscy100)"]
-                elif anim_name == "flip":
-                    pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
-                    anim_tags = [r"\fscx8\fscy96\alpha&HFF&\t(0,65,\alpha&H00&)\t(0,160,\fscx100\fscy100)"]
-                elif anim_name == "glow":
-                    pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
-                    anim_tags = [r"\fscx92\fscy92\alpha&HFF&\t(0,150,\alpha&H00&)\t(0,200,\fscx100\fscy100)"]
                 elif anim_name == "fade":
                     pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
                     anim_tags = [r"\alpha&HFF&\t(0,200,\alpha&H00&)"]
                 elif anim_name in ("none", "static"):
                     pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
                     anim_tags = [r"\fscx100\fscy100"]
-                elif anim_name == "bounce":
-                    pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
-                    anim_tags = [r"\fscx78\fscy78\alpha&HFF&\t(0,40,\alpha&H00&)\t(0,110,\fscx112\fscy112)\t(110,210,\fscx100\fscy100)"]
-                else:  # pop
+                else:  # pop / bounce
                     pos_tag = f"\\pos({word_cx:.1f},{o['ass_y']:.1f})"
                     anim_tags = [r"\fscx84\fscy84\alpha&HFF&\t(0,40,\alpha&H00&)\t(0,200,0.4,\fscx100\fscy100)"]
 
@@ -3335,8 +2414,6 @@ def build_ass(captions, style, W, H):
     f_role = style.get("filler") or {}
     font_file = find_font_file(k_role if k_role.get("font") else f_role)
     font_name, ratio = get_ass_font_info(font_file)
-    f_font_file = find_font_file(f_role) if f_role.get("font") else font_file
-    f_font_name, f_ratio = get_ass_font_info(f_font_file)
 
     scale = max(260.0, min(W, H)) / 1080.0
     base_fs = float(style.get("fontSize") or f_role.get("size") or k_role.get("size") or 0.082)
@@ -3346,14 +2423,8 @@ def build_ass(captions, style, W, H):
         fs = max(18.0, round(base_fs * scale * float(style.get("fontScale", 1.0))))
 
     ass_fs = fs * ratio
-    f_base_fs = float(f_role.get("size") or base_fs)
-    f_fs = max(18.0, round((1080.0 * scale * f_base_fs if f_base_fs <= 1.0 else f_base_fs * scale) * float(style.get("fontScale", 1.0)))) if f_role.get("size") else fs
-    f_ass_fs = f_fs * f_ratio
-    k_base_fs = float(k_role.get("size") or base_fs)
-    k_fs = max(18.0, round((1080.0 * scale * k_base_fs if k_base_fs <= 1.0 else k_base_fs * scale) * float(style.get("fontScale", 1.0)))) if k_role.get("size") else fs
-    k_ass_fs = k_fs * ratio
     leading = 1.18
-    line_h = max(fs, k_fs, f_fs) * leading
+    line_h = fs * leading
 
     highlight_col = style.get("highlightColor") or k_role.get("color") or "#FFE600"
     base_col = style.get("baseColor") or f_role.get("color") or "#FFFFFF"
@@ -3438,22 +2509,16 @@ def build_ass(captions, style, W, H):
                 role = k_role if is_key else f_role
                 is_upper = role.get("upper", True if is_key else False)
                 txt = w["t"].upper() if is_upper else w["t"]
-                w_ff = font_file if is_key else f_font_file
-                w_fn = font_name if is_key else f_font_name
-                w_fs_val = k_fs if is_key else f_fs
-                w_ass_val = k_ass_fs if is_key else f_ass_fs
-                we = ink_layout.ink_extents(w_ff, txt, w_fs_val)
+                we = ink_layout.ink_extents(font_file, txt, fs)
                 measured.append({
                     "w": w,
                     "txt": txt,
                     "is_key": is_key,
-                    "width": we["width"],
-                    "font_name": w_fn,
-                    "ass_fs": w_ass_val,
+                    "width": we["width"]
                 })
 
-            space_extent = ink_layout.ink_extents(f_font_file, " ", f_fs)
-            space_w = max(f_fs * 0.28, space_extent["width"])
+            space_extent = ink_layout.ink_extents(font_file, " ", fs)
+            space_w = max(fs * 0.28, space_extent["width"])
             total_line_w = sum(m["width"] for m in measured) + max(0, len(measured) - 1) * space_w
 
             if style.get("align") == "left":
@@ -3530,8 +2595,8 @@ def build_ass(captions, style, W, H):
                 tags = [
                     r"\an5",
                     pos_tag,
-                    f"\\fn{m['font_name']}",
-                    f"\\fs{m['ass_fs']:.1f}",
+                    f"\\fn{font_name}",
+                    f"\\fs{ass_fs:.1f}",
                     f"\\b{bold}",
                     f"\\i{italic}",
                     f"\\1c{_c(col)}",

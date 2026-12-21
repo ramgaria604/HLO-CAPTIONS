@@ -184,10 +184,7 @@ COMMON_WORDS = {
     'अमेजिंग': 'amazing', 'ऑसम': 'awesome', 'परफेक्ट': 'perfect', 'सिंपल': 'simple',
     'स्टेप': 'step', 'स्टेप्स': 'steps', 'प्रोसेस': 'process',
     'फ्री': 'free', 'पेड': 'paid', 'प्राइस': 'price', 'ऑफर': 'offer',
-    'पैसा': 'paisa', 'पैसे': 'paise', 'रुपये': 'rupaye', 'रुपया': 'rupaya', 'मनी': 'money',
-    # Common proper nouns and words that lose a final schwa in mechanical transliteration
-    'अष्टावक्र': 'Ashtavakra', 'आश्चर्य': 'aashcharya', 'अहो': 'aho', 'जनक': 'Janak',
-    'नजरों': 'nazron', 'नज़रों': 'nazron', 'इज्जत': 'izzat', 'इज़्ज़त': 'izzat'
+    'पैसा': 'paisa', 'पैसे': 'paise', 'रुपये': 'rupaye', 'रुपया': 'rupaya', 'मनी': 'money'
 }
 
 # Phonetic character tables
@@ -321,7 +318,7 @@ def phonetic_word_to_hinglish(word):
 # High-frequency spelling standardization dictionary for creator Hinglish & English
 SPELLING_CORRECTIONS = {
     # Video / Creator / Tech terms
-    "vedio": "video", "vedios": "videos", "bideo": "video", "vidio": "video",
+    "vedio": "video", "vedios": "videos", "bideo": "video", "vidio": "video", "vid": "video",
     "channal": "channel", "chenal": "channel", "chenel": "channel", "chanel": "channel",
     "subcribe": "subscribe", "sabscribe": "subscribe", "subscrib": "subscribe", "subscibe": "subscribe",
     "subcribers": "subscribers", "sabscribers": "subscribers",
@@ -331,12 +328,12 @@ SPELLING_CORRECTIONS = {
     "kontent": "content", "kantent": "content",
     "fichar": "feature", "fichars": "features",
     "kaption": "caption", "kaptions": "captions", "captn": "caption",
-    "instgram": "Instagram", "utube": "YouTube",
+    "insta": "Instagram", "instgram": "Instagram", "yt": "YouTube", "utube": "YouTube",
     "bayral": "viral", "vairal": "viral", "virul": "viral",
     "aadio": "audio", "audeo": "audio",
     "seting": "settings", "setings": "settings",
     "scren": "screen", "skreen": "screen",
-    "aplication": "application",
+    "aplication": "application", "ap": "app",
     "notifaction": "notification", "notifactions": "notifications",
     "camra": "camera", "cemera": "camera",
     "phon": "phone", "mobail": "mobile", "smartphon": "smartphone",
@@ -365,13 +362,10 @@ SPELLING_CORRECTIONS = {
     "tols": "tools", "toolz": "tools", "tul": "tool", "tuls": "tools",
     "quallity": "quality", "kwality": "quality", "qualiti": "quality",
     "tutoral": "tutorial", "tutoreal": "tutorial", "tutrial": "tutorial",
-    "mesage": "message", "messege": "message",
+    "mesage": "message", "messege": "message", "massage": "message",
     "fotage": "footage", "broll": "B-roll",
 
     # Common Hindi/Hinglish colloquial words
-    "ashtavakr": "Ashtavakra", "ashtawakr": "Ashtavakra",
-    "aashchary": "aashcharya", "ashchary": "aashcharya",
-    "najron": "nazron", "ijjat": "izzat",
     "dostoon": "dosto", "dostoo": "dosto", "dsto": "dosto",
     "bataao": "batao", "btao": "batao", "btana": "batana", "batana": "batana",
     "dekhana": "dekhna", "dkhna": "dekhna", "dekhe": "dekhein", "dekho": "dekho",
@@ -408,20 +402,14 @@ def standardize_spelling(word):
     """Clean and standardize phonetic and colloquial spelling variations."""
     if not word or not isinstance(word, str):
         return word
-    leading = re.match(r"^[^\w\u0900-\u097F]*", word).group(0)
-    trailing = re.search(r"[^\w\u0900-\u097F]*$", word).group(0)
-    end = len(word) - len(trailing) if trailing else len(word)
-    core = word[len(leading):end]
-    if not core:
-        return word
-    clean_key = re.sub(r"[^\w]", "", core.lower())
+    clean_key = re.sub(r"[^\w]", "", word.lower())
     if clean_key in SPELLING_CORRECTIONS:
         corrected = SPELLING_CORRECTIONS[clean_key]
         if word.isupper():
-            corrected = corrected.upper()
-        elif core[0].isupper():
-            corrected = corrected.capitalize()
-        return leading + corrected + trailing
+            return corrected.upper()
+        if word[0].isupper():
+            return corrected.capitalize()
+        return corrected
     return word
 
 
