@@ -22774,8 +22774,16 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
               personCtx.scale(dpr, dpr);
             }
 
-            // 2. Render AI Laser Scanner Cutout Overlay
-            drawAiCutoutLaserScanner(ctx, w, h, performance.now());
+            // Dimension Story's caption stays fully above the subject, so it can
+            // render safely while the person cutout mask is still initializing.
+            // Other behind-person presets keep the scanner hold to avoid showing
+            // typography in front of the subject before their mask is ready.
+            const isDimensionStory = S.style?.id === 'dimension_story';
+            if (isDimensionStory && activeCap) {
+              drawCanvasTypography(ctx, null, activeCap, words, t, S.style || {}, w, h, false, isShowAll, isPreview);
+            } else {
+              drawAiCutoutLaserScanner(ctx, w, h, performance.now());
+            }
 
             // 3. Keep animation frame looping on paused video so the laser scanner sweeps smoothly
             if (vid.paused && !window._aiCutoutScannerRaf) {
