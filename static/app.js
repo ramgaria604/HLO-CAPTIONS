@@ -15451,7 +15451,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Refresh the curated catalog while preserving user-created presets.
-    const CURRENT_PRESET_VER = 'v9.0.0';
+    const CURRENT_PRESET_VER = 'v9.1.0';
     const excludedBuiltInPresetIds = new Set([
       'yellow_box', 'box_pop', 'golden_hour', 'gold_luxury', 'monument',
       'spatial_yellow', 'magenta_estate', 'electric_kinetic_stack',

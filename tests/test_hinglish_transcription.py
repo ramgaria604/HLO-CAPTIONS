@@ -27,6 +27,9 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
             self.assertTrue(preset.get("editorialDepthStack"), preset["id"])
             self.assertEqual(preset.get("depthWordStrategy"), "one-keyword-behind")
             self.assertEqual(preset.get("depthBehindWordRatio"), 0.25)
+        dimension_story = next(p for p in depth_styles if p["id"] == "dimension_story")
+        self.assertEqual(dimension_story.get("editorialOpacity"), 1.0)
+        self.assertNotIn("editorialPalette", dimension_story)
         for removed_id in (
             "adaptive_estate_flex", "aurora_spatial_depth",
             "spatial_sandwich_syne", "real_estate_depth_split",
