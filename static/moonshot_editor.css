@@ -497,6 +497,96 @@ body:has(#viewEditor:not(.hidden)) #app {
   }
 }
 
+@media (max-width: 959px) {
+  #viewEditor .editor-body.drawer-open #drawerPanel.fullscreen:not(.collapsed) {
+    height: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+    min-height: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+    flex-basis: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Mobile finish: keep the tab bar in layout, reserve safe-area space, and
+   leave enough of the preview visible above the editing sheet. */
+@media (max-width: 959px) {
+  #viewEditor {
+    --sheet-half: clamp(170px, 40dvh, 380px);
+  }
+
+  #viewEditor #bottomNavBar {
+    position: relative !important;
+    inset: auto !important;
+    z-index: var(--z-tabbar) !important;
+    flex: 0 0 auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    height: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: none !important;
+    box-sizing: border-box !important;
+    min-height: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  #viewEditor #bottomNavBar .bottom-nav-btn {
+    min-width: 0 !important;
+    min-height: 48px !important;
+    padding: 4px 2px !important;
+    border-radius: 9px !important;
+    justify-content: center !important;
+    touch-action: manipulation !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #viewEditor #bottomNavBar .bottom-nav-btn > span:first-child {
+    font-size: 17px !important;
+    line-height: 1.1 !important;
+  }
+
+  #viewEditor #bottomNavBar .bottom-nav-btn > span:last-child {
+    font-size: 10px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+
+  #viewEditor #bottomNavBar .bottom-nav-btn.active,
+  #viewEditor #bottomNavBar .bottom-nav-btn[aria-pressed="true"] {
+    background: rgba(108, 71, 255, 0.09) !important;
+    color: var(--ms-accent) !important;
+  }
+
+  #viewEditor #bottomNavBar .bottom-nav-btn:focus-visible {
+    outline: 2px solid var(--ms-accent) !important;
+    outline-offset: -2px !important;
+  }
+
+  #viewEditor #drawerContent,
+  #viewEditor .drawer-content {
+    padding-bottom: 12px !important;
+    scroll-padding-bottom: 12px !important;
+  }
+
+  #viewEditor .editor-body.drawer-open #drawerPanel.fullscreen:not(.collapsed) {
+    height: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+    min-height: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+    flex-basis: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  #viewEditor .transcription-hints-details {
+    margin: 6px 0;
+    padding: 8px 10px;
+    background: var(--ms-bg-surface);
+    border-color: var(--ms-border);
+    color: var(--ms-text-muted);
+  }
+
+  #viewEditor .transcription-hints-details summary,
+  #viewEditor .transcription-hints-details label {
+    color: var(--ms-text-main);
+  }
+}
+
 #subpanelTranscript .transcript-run-summary {
   display: flex;
   flex-wrap: wrap;
@@ -590,5 +680,14 @@ body:has(#viewEditor:not(.hidden)) #app {
     grid-row: 1 / 3 !important;
     height: 100% !important;
     max-height: 100% !important;
+  }
+}
+
+@media (max-width: 959px) {
+  #viewEditor .editor-body.drawer-open #drawerPanel.fullscreen:not(.collapsed) {
+    height: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+    min-height: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
+    flex-basis: calc(100dvh - 48px - 58px - env(safe-area-inset-bottom, 0px)) !important;
   }
 }

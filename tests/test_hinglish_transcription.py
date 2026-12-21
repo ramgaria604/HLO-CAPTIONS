@@ -13,7 +13,10 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         presets = app.stylelib.load_presets()
         ids = [preset["id"] for preset in presets]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), 12)
+        self.assertEqual(len(ids), 15)
+        self.assertIn("noir_atelier", ids)
+        self.assertIn("prism_afterglow", ids)
+        self.assertIn("dimension_story", ids)
         self.assertIn("chrome_liquid_mercury", ids)
         self.assertIn("side_by_side_depth", ids)
         for removed_id in (
@@ -38,12 +41,21 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
             )
 
         app_js = (Path(app.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("st.id === 'dimension_story'", app_js)
         self.assertGreaterEqual(app_js.count("preset.roles?.accent || preset.accent || {}"), 3)
         self.assertGreaterEqual(app_js.count("card.style.setProperty('--preset-accent', color);"), 2)
         self.assertNotIn("Yellow Box Pop", app_js)
         css = (Path(app.__file__).parent / "static" / "style.css").read_text(encoding="utf-8")
         self.assertIn("var(--preset-accent, #38BDF8)", css)
         self.assertIn("-webkit-line-clamp: 2", css)
+
+    def test_mobile_editor_tabs_route_through_the_canonical_dock_and_stay_visible(self):
+        root = Path(app.__file__).parent
+        app_js = (root / "static" / "app.js").read_text(encoding="utf-8")
+        studio_js = (root / "static" / "moonshot_studio.js").read_text(encoding="utf-8")
+        self.assertIn("if (dockTab) dockTab.click();", studio_js)
+        self.assertNotIn("#drawerContent > .ms-panel", studio_js)
+        self.assertNotIn("standardNav.classList.add('hidden')", app_js)
 
     def test_elevenlabs_key_accepts_lowercase_render_variable_without_exposing_it(self):
         with patch.dict("os.environ", {"elevenlabs_api_key": "test-key-not-a-secret"}, clear=True):

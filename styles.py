@@ -1732,6 +1732,76 @@ def load_presets():
     for _item in more_moonshot_presets:
         out.insert(6, _item)
 
+    # Contrasting signature looks: quiet luxury editorial and luminous prism motion.
+    out.extend([
+        {
+            "id": "noir_atelier",
+            "name": "Noir Atelier",
+            "category": "aesthetic",
+            "badge": "NOIR • EDITORIAL",
+            "previewWord": "MADE IN SILENCE",
+            "layout": "stack",
+            "animation": "fade",
+            "wordsPerCaption": 3,
+            "maxKeys": 1,
+            "position": 0.75,
+            "highlightColor": "#C68B72",
+            "baseColor": "#F5EFE8",
+            "opacity": 0.98,
+            "key": role("Bodoni Moda", "Georgia", 0.086, "#D9A38D", bold=True, italic=True, weight=700,
+                         keyGradient="linear-gradient(180deg, #F4D7C8, #C68B72)", shadow=0.08,
+                         shadowColor="rgba(10, 7, 10, 0.9)"),
+            "filler": role("Inter", "Arial", 0.047, "#F5EFE8", bold=True, weight=600,
+                            shadow=0.055, shadowColor="rgba(10, 7, 10, 0.88)"),
+        },
+        {
+            "id": "prism_afterglow",
+            "name": "Prism Afterglow",
+            "category": "aesthetic",
+            "badge": "PRISM • MOTION",
+            "previewWord": "CHASE THE LIGHT",
+            "layout": "stack",
+            "animation": "pop",
+            "wordsPerCaption": 3,
+            "maxKeys": 1,
+            "position": 0.76,
+            "highlightColor": "#A78BFA",
+            "baseColor": "#F7F4FF",
+            "opacity": 0.97,
+            "key": role("Syne", "Arial", 0.082, "#A78BFA", bold=True, weight=800,
+                         upper=True, keyGradient="linear-gradient(110deg, #8BE9FF, #B69CFF, #FF8CCB)",
+                         glow="#8BE9FF", glowSize=0.025, shadow=0.06,
+                         shadowColor="rgba(14, 10, 35, 0.9)"),
+            "filler": role("Inter", "Arial", 0.046, "#F7F4FF", bold=True, weight=600,
+                            shadow=0.05, shadowColor="rgba(14, 10, 35, 0.9)"),
+        },
+        {
+            "id": "dimension_story",
+            "name": "Dimension Story",
+            "category": "aesthetic",
+            "badge": "DIMENSION • DEPTH",
+            "previewWord": "FEEL THE SPACE",
+            "layout": "stack",
+            "animation": "pop",
+            "wordsPerCaption": 4,
+            "maxKeys": 1,
+            "position": 0.20,
+            "depthAccentY": 0.56,
+            "subtitlePosition": 0.78,
+            "behindPerson": True,
+            "depthAccent": True,
+            "editorialSlotMode": "alternate",
+            "fontScale": 0.90,
+            "highlightColor": "#2563EB",
+            "baseColor": "#FFFFFF",
+            "key": role("Bowlby One", "Arial", 0.16, "#2563EB", bold=True, italic=True,
+                         weight=900, upper=False, shadow=0.07,
+                         shadowColor="rgba(8, 10, 18, 0.88)"),
+            "filler": role("Inter", "Arial", 0.052, "#FFFFFF", bold=True, weight=700,
+                            shadow=0.055, shadowColor="rgba(8, 10, 18, 0.88)"),
+        },
+    ])
+
     # Curated picker: expose only distinct, signature designs with a clear visual
     # identity. Warm yellow/gold variants and near-duplicate basic styles stay out
     # of the picker; existing projects still carry their saved style data.
@@ -1742,6 +1812,7 @@ def load_presets():
         # estate/aurora/sandwich variants repeated the same stacked hero layout.
         "prism_glass_depth", "celestial_monolith", "editorial_depth_stack",
         "sky_kinetic_duo", "kold_cinematic", "side_by_side_depth",
+        "noir_atelier", "prism_afterglow", "dimension_story",
     ]
     by_id = {preset.get("id"): preset for preset in out}
     curated = [by_id[preset_id] for preset_id in curated_order if preset_id in by_id]
@@ -2457,7 +2528,7 @@ def build_stack_ass(captions, style, W, H, layer_filter="all"):
 
             continue
 
-        if style.get("id") in ("editorial_depth_stack", "spatial_sandwich_syne"):
+        if style.get("id") in ("editorial_depth_stack", "spatial_sandwich_syne", "dimension_story"):
             # Editorial Depth Stack: Big Anchor Word comes first (or user-marked key word),
             # starts immediately at card start so it never disappears fast,
             # and stays Top behind the speaker's head crown (matching reference video).

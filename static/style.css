@@ -11891,6 +11891,52 @@ button {
   box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.18);
 }
 
+.transcription-hints-details {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 7px 0;
+  padding: 9px 11px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.035);
+  color: #475569;
+  font-size: 12px;
+}
+
+.transcription-hints-details summary {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  color: #334155;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.transcription-hints-details label,
+.transcription-hints-details small {
+  display: block;
+  margin-top: 7px;
+  line-height: 1.45;
+}
+
+.transcription-hints-input {
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 9px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+}
+
+.transcription-hints-input:focus-visible {
+  outline: 2px solid #6c47ff;
+  outline-offset: 2px;
+}
+
 @media (max-width: 700px) {
   .transcription-check-option {
     flex-basis: 100%;

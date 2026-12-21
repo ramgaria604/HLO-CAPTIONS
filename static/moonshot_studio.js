@@ -162,90 +162,45 @@
     });
   });
 
-  // Wire #moonshotStudioDock .ms-dock-tab & #bottomNavBar to switch #drawerPanel .ms-panel cleanly
-  const dockMap = {
-    'auto-edit': 'panelAuto',
-    auto: 'panelAuto',
-    transcript: 'panelTranscript',
-    captions: 'panelTranscript',
-    templates: 'panelTemplates',
-    style: 'panelTemplates',
-    customize: 'panelCustomize',
-    look: 'panelLook',
-    voice: 'panelVoice',
-    audio: 'panelAudio',
-    broll: 'panelBroll',
-    effects: 'panelEffects',
-    graphics: 'panelGraphics',
-    hook: 'panelHook',
-    thumbnail: 'panelThumbnail',
-    settings: 'panelSettings'
-  };
-  function switchStudioTab(key) {
-    const targetId = dockMap[key];
-    if (!targetId) return;
+  // Keep one source of truth for tab changes: the main app's dock-tab handler.
+  // The phone navigation forwards taps to that handler instead of maintaining
+  // a second, competing panel visibility state.
+  function syncStudioNavigation(key) {
     document.querySelectorAll('#moonshotStudioDock .ms-dock-tab').forEach((b) => {
       b.classList.toggle('active', (b.getAttribute('data-ms-tab') || '').toLowerCase() === key);
     });
+    const phoneKey = key === 'style' ? 'templates' : key;
     document.querySelectorAll('#bottomNavBar button').forEach((b) => {
-      b.classList.toggle('active', (b.getAttribute('data-ms-tab') || '').toLowerCase() === key);
+      const selected = (b.getAttribute('data-ms-tab') || '').toLowerCase() === phoneKey;
+      b.classList.toggle('active', selected);
+      b.setAttribute('aria-pressed', String(selected));
     });
-    // Only switch top-level drawer panels. Some older markup used .ms-panel
-    // on the control card inside a panel, which hid its controls on every tab.
-    document.querySelectorAll('#drawerContent > .ms-panel').forEach((p) => {
-      const isTarget = p.id === targetId;
-      p.hidden = !isTarget;
-      if (isTarget) p.removeAttribute('hidden');
-      p.classList.toggle('hidden', !isTarget);
-      p.classList.toggle('active', isTarget);
-      p.style.setProperty('display', isTarget ? 'block' : 'none', 'important');
-    });
-    const genSet = document.getElementById('settingsGeneral');
-    if (genSet) {
-      genSet.style.setProperty('display', key === 'settings' ? 'block' : 'none', 'important');
-    }
-    const titleEl = document.getElementById('drawerTitle');
-    if (titleEl) {
-      const labels = {
-        transcript: '📝 Captions',
-        templates: 'Templates',
-        customize: '🎛️ Customize',
-        look: '✨ Look',
-        voice: '🎙️ Voice',
-        audio: '🎵 Audio',
-        broll: '🎬 B-roll',
-        effects: '⚡ Effects',
-        graphics: '🖼️ Graphics',
-        hook: '🪝 Hook',
-        thumbnail: '🖼️ Thumbnail',
-        settings: '⚙️ Settings'
-      };
-      if (labels[key]) titleEl.textContent = labels[key];
-    }
-    const edBody = document.getElementById('editorBody');
-    const drawer = document.getElementById('drawerPanel');
-    if (edBody) edBody.classList.add('drawer-open');
-    if (drawer) drawer.classList.remove('collapsed');
+  }
+
+  function activateStudioTab(key) {
+    const targetKey = key === 'templates' ? 'style' : key;
+    const dockTab = Array.from(document.querySelectorAll('#moonshotStudioDock .ms-dock-tab'))
+      .find((btn) => (btn.getAttribute('data-ms-tab') || '').toLowerCase() === targetKey);
+    if (dockTab) dockTab.click();
   }
 
   document.querySelectorAll('#moonshotStudioDock .ms-dock-tab').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      switchStudioTab((btn.getAttribute('data-ms-tab') || '').toLowerCase());
+    btn.addEventListener('click', () => {
+      syncStudioNavigation((btn.getAttribute('data-ms-tab') || '').toLowerCase());
     });
   });
 
-  // Ensure clicking any #bottomNavBar button reopens #drawerPanel and switches tab cleanly
+  // Forward phone-tab taps through the dock's canonical handler.
   document.querySelectorAll('#bottomNavBar button').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      switchStudioTab((btn.getAttribute('data-ms-tab') || '').toLowerCase());
+      activateStudioTab((btn.getAttribute('data-ms-tab') || '').toLowerCase());
     });
   });
 
   // Initialize Templates tab visibly on load so drawer body is never empty
   if (document.getElementById('panelTemplates')) {
-    switchStudioTab('templates');
+    activateStudioTab('templates');
   }
 
   // Standalone /editor-preview route: open #viewEditor immediately with sample state

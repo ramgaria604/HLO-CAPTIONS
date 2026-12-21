@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="google-site-verification" content="Vd25FK6PUAxoJyChm-qF8BtAg4fRE6gT7CHN5RqmQV8" />
   <title>Hlo Captions - AI Animated Video Caption Generator</title>
   <meta name="description" content="Generate viral animated subtitles and presets for Instagram Reels and YouTube Shorts online for free.">
@@ -13,10 +13,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Abril+Fatface&family=Alfa+Slab+One&family=Amita:wght@400;700&family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Bodoni+Moda:ital,opsz,wght@0,6..96,700;0,6..96,900;1,6..96,700&family=Bowlby+One&family=Bungee&family=Cinzel:wght@700;900&family=Cormorant+Garamond:ital,wght@0,700;1,600;1,700&family=DM+Serif+Display&family=Fredoka:wght@600;700&family=Great+Vibes&family=Inter:wght@400;500;600;700;800;900&family=Kalam:wght@700&family=Lobster&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Outfit:wght@700;800&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,700&family=Poppins:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Raleway:wght@700;800&family=Righteous&family=Rozha+One&family=Rubik:wght@700;800;900&family=Shrikhand&family=Space+Mono:wght@700&family=Syne:wght@700;800&family=Tillana:wght@600;700;800&family=Yatra+One&family=Yellowtail&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/fonts.css">
-  <link rel="stylesheet" href="/static/style.css?v=7.40.3">
+  <link rel="stylesheet" href="/static/style.css?v=7.40.4">
   <link rel="stylesheet" href="/static/layout.css?v=7.32.0">
   <link rel="stylesheet" href="/static/moonshot_home.css?v=1.0.2">
-  <link rel="stylesheet" href="/static/moonshot_editor.css?v=1.1.14">
+  <link rel="stylesheet" href="/static/moonshot_editor.css?v=1.1.16">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Razorpay Official Checkout SDK in Head (Matches Moonshot) -->
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -159,6 +159,12 @@
         <details class="script-details" style="margin-top: 8px; padding: 0 4px;">
           <summary style="font-size: 12.5px; color: #6b7280; cursor: pointer;">Have a written script? Paste it here for 100% precision</summary>
           <textarea id="scriptInput" class="script-textarea" placeholder="Paste your video's exact spoken words here..."></textarea>
+        </details>
+        <details class="transcription-hints-details">
+          <summary>Names or special words (optional)</summary>
+          <label for="transcriptionHints">Add likely names, brands, places, or lyrics, separated by commas.</label>
+          <input id="transcriptionHints" class="transcription-hints-input" type="text" maxlength="1000" autocomplete="off" placeholder="e.g. artist name, restaurant, local place">
+          <small>Hints help spelling; a term is used only when it sounds like it was spoken. ElevenLabs may charge extra when hints are sent.</small>
         </details>
 
         <div id="uploadError" class="error-msg hidden"></div>
@@ -862,6 +868,12 @@
                   </label>
                   <button type="button" id="btnRetranscribe" class="btn-subaction" title="Generate a fresh transcript with the selected engine">Transcribe again</button>
                 </div>
+                <details class="transcription-hints-details editor-transcription-hints">
+                  <summary>Names or special words (optional)</summary>
+                  <label for="editorTranscriptionHints">Add likely names, brands, places, or lyrics, separated by commas.</label>
+                  <input id="editorTranscriptionHints" class="transcription-hints-input" type="text" maxlength="1000" autocomplete="off" placeholder="e.g. artist name, restaurant, local place">
+                  <small>Hints help spelling; a term is used only when it sounds like it was spoken. ElevenLabs may charge extra when hints are sent.</small>
+                </details>
                 <div id="transcriptionReviewSummary" class="transcription-review-summary hidden" role="status" aria-live="polite"></div>
                 <div class="transcript-actions">
                   <button type="button" id="btnAddCaption" class="btn-subaction" title="Add caption line">
@@ -1322,16 +1334,16 @@
         </div>
     <!-- Mobile Bottom Navigation Bar -->
     <nav id="bottomNavBar" class="bottom-nav-bar" aria-label="Editor Navigation">
-      <button type="button" class="bottom-nav-btn" data-ms-tab="transcript">
+      <button type="button" class="bottom-nav-btn" data-ms-tab="transcript" aria-pressed="false">
         <span>📝</span><span>Captions</span>
       </button>
-      <button type="button" class="bottom-nav-btn active" data-ms-tab="templates">
+      <button type="button" class="bottom-nav-btn active" data-ms-tab="templates" aria-pressed="true">
         <span>🎨</span><span>Templates</span>
       </button>
-      <button type="button" class="bottom-nav-btn" data-ms-tab="customize">
+      <button type="button" class="bottom-nav-btn" data-ms-tab="customize" aria-pressed="false">
         <span>🎛️</span><span>Customize</span>
       </button>
-      <button type="button" class="bottom-nav-btn" data-ms-tab="voice">
+      <button type="button" class="bottom-nav-btn" data-ms-tab="voice" aria-pressed="false">
         <span>🎙️</span><span>Voice</span>
       </button>
     </nav>
@@ -1868,7 +1880,7 @@
     import { FilesetResolver, ImageSegmenter } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
     window.MediaPipeVision = { FilesetResolver, ImageSegmenter };
   </script>
-  <script src="/static/app.js?v=7.40.3"></script>
-  <script src="/static/moonshot_studio.js?v=1.0.8"></script>
+  <script src="/static/app.js?v=7.40.6"></script>
+  <script src="/static/moonshot_studio.js?v=1.0.10"></script>
 </body>
 </html>

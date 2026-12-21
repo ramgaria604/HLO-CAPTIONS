@@ -1699,6 +1699,28 @@ def elevenlabs_api_key():
     return (os.environ.get("ELEVENLABS_API_KEY") or os.environ.get("elevenlabs_api_key") or "").strip()
 
 
+def normalize_transcription_keyterms(value):
+    """Keep optional user vocabulary hints bounded before sending them to ASR providers."""
+    if isinstance(value, (list, tuple)):
+        candidates = value
+    else:
+        candidates = re.split(r"[,;\n]+", str(value or ""))
+    terms = []
+    seen = set()
+    total_chars = 0
+    for candidate in candidates:
+        term = re.sub(r"\s+", " ", str(candidate or "")).strip()[:50]
+        key = term.casefold()
+        if not term or key in seen:
+            continue
+        if len(terms) >= 20 or total_chars + len(term) > 300:
+            break
+        terms.append(term)
+        seen.add(key)
+        total_chars += len(term)
+    return terms
+
+
 def get_vosk_model(lang="en-us"):
     global _VOSK_MODEL
     if _VOSK_MODEL is None and module_ok("vosk"):
@@ -1727,7 +1749,7 @@ HINGLISH_WHISPER_PROMPT = (
 )
 
 
-def transcribe_with_elevenlabs(path, api_key, raw_lang, is_hinglish):
+def transcribe_with_elevenlabs(path, api_key, raw_lang, is_hinglish, keyterms=None):
     """Transcribe a media file with Scribe and return words plus timing quality."""
     import requests
 
@@ -1748,6 +1770,8 @@ def transcribe_with_elevenlabs(path, api_key, raw_lang, is_hinglish):
         form_data.append(("language_code", language_code))
     if is_hinglish:
         form_data.append(("secondary_language_codes", "eng"))
+    for term in keyterms or []:
+        form_data.append(("keyterms", term))
 
     with open(path, "rb") as media:
         response = requests.post(
@@ -1858,7 +1882,7 @@ def _is_clean_gap_segment(seg, max_no_speech=0.72):
     return True
 
 
-def transcribe_audio_gap(audio_path, gap_start, gap_end, lang_code="hi-IN", is_hinglish=True):
+def transcribe_audio_gap(audio_path, gap_start, gap_end, lang_code="hi-IN", is_hinglish=True, keyterms=None):
     """Two-tier vocal-gated gap recovery: 1.0x vocal EQ -> 1.35x sung-lyric fallback."""
     gap_dur = float(gap_end) - float(gap_start)
     if gap_dur < 0.85 or not _has_vocal_energy(audio_path, gap_start, gap_end):
@@ -1892,8 +1916,16 @@ def transcribe_audio_gap(audio_path, gap_start, gap_end, lang_code="hi-IN", is_h
                         ("timestamp_granularities[]", "segment"),
                     ] + ([
                         ("language", "hi"),
-                        ("prompt", HINGLISH_WHISPER_PROMPT),
-                    ] if is_hinglish else [("language", (lang_code or "hi-IN").split("-")[0])]),
+                        ("prompt", HINGLISH_WHISPER_PROMPT + (
+                            " संभावित नाम या विशेष शब्द: " + ", ".join(keyterms) +
+                            "। इन्हें केवल तभी लिखें जब ऑडियो में सचमुच सुनाई दें।"
+                            if keyterms else ""
+                        )),
+                    ] if is_hinglish else [
+                        ("language", (lang_code or "hi-IN").split("-")[0]),
+                    ] + ([
+                        ("prompt", "Possible names or special terms: " + ", ".join(keyterms) + ". Include them only when clearly audible.")
+                    ] if keyterms else [])),
                     timeout=30,
                 )
             if not resp.ok:
@@ -1935,6 +1967,7 @@ def transcribe():
     size = d.get("model") if d.get("model") in ("tiny", "base", "small", "medium") else "small"
     raw_lang = (d.get("language") or "").strip().lower()
     transcription_provider = str(d.get("transcription_provider") or "groq").strip().lower()
+    keyterms = normalize_transcription_keyterms(d.get("keyterms"))
     if transcription_provider not in ("groq", "elevenlabs"):
         return err("Choose Groq Whisper or ElevenLabs Scribe.")
 
@@ -2023,7 +2056,7 @@ def transcribe():
             return err("ElevenLabs Scribe is selected, but ELEVENLABS_API_KEY is not configured on the server.", 503)
         try:
             words, provider_status, detected_code, detected_hinglish, estimated_timing = transcribe_with_elevenlabs(
-                WORK / name, eleven_key, raw_lang, is_hinglish
+                WORK / name, eleven_key, raw_lang, is_hinglish, keyterms
             )
             if provider_status:
                 if provider_status == 401 or provider_status == 403:
@@ -2088,9 +2121,17 @@ def transcribe():
                     ]
                     if is_hinglish:
                         post_data.append(("language", "hi"))
-                        post_data.append(("prompt", whisper_prompt))
+                        hint_suffix = (
+                            " संभावित नाम या विशेष शब्द: " + ", ".join(keyterms) +
+                            "। इन्हें केवल तभी लिखें जब ऑडियो में सचमुच सुनाई दें।"
+                        ) if keyterms else ""
+                        post_data.append(("prompt", whisper_prompt + hint_suffix))
                     elif whisper_lang:
                         post_data.append(("language", whisper_lang))
+                        if keyterms:
+                            post_data.append(("prompt", "Possible names or special terms: " + ", ".join(keyterms) + ". Include them only when clearly audible."))
+                    elif keyterms:
+                        post_data.append(("prompt", "Possible names or special terms: " + ", ".join(keyterms) + ". Include them only when clearly audible; keep the spoken language unchanged."))
                     try:
                         groq_resp = requests.post(
                             "https://api.groq.com/openai/v1/audio/transcriptions",
@@ -2188,7 +2229,8 @@ def transcribe():
                         g_end = words[idx_g + 1][0]
                         if (g_end - g_start) > 0.8:
                             recovered = transcribe_audio_gap(WORK / name, g_start, g_end,
-                                                             lang_code=recognition_lang, is_hinglish=is_hinglish)
+                                                             lang_code=recognition_lang, is_hinglish=is_hinglish,
+                                                             keyterms=keyterms)
                             if recovered:
                                 gap_fillers.extend(recovered)
 
@@ -2196,7 +2238,8 @@ def transcribe():
                         first_s = words[0][0]
                         if first_s > 3.0:
                             recovered = transcribe_audio_gap(WORK / name, 0.0, first_s,
-                                                             lang_code=recognition_lang, is_hinglish=is_hinglish)
+                                                             lang_code=recognition_lang, is_hinglish=is_hinglish,
+                                                             keyterms=keyterms)
                             if recovered:
                                 gap_fillers.extend(recovered)
                         last_e = words[-1][1]
@@ -2204,7 +2247,8 @@ def transcribe():
                             vid_dur = float(probe(WORK / name).get("duration") or (last_e + 1.0))
                             if (vid_dur - last_e) > 3.0:
                                 recovered = transcribe_audio_gap(WORK / name, last_e, vid_dur,
-                                                                 lang_code=recognition_lang, is_hinglish=is_hinglish)
+                                                                 lang_code=recognition_lang, is_hinglish=is_hinglish,
+                                                                 keyterms=keyterms)
                                 if recovered:
                                     gap_fillers.extend(recovered)
                         except Exception:

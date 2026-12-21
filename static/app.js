@@ -297,8 +297,18 @@
   const transcriptionCrossCheck = $('transcriptionCrossCheck');
   const editorTranscriptionProvider = $('editorTranscriptionProvider');
   const editorTranscriptionCrossCheck = $('editorTranscriptionCrossCheck');
+  const transcriptionHintsInput = $('transcriptionHints');
+  const editorTranscriptionHintsInput = $('editorTranscriptionHints');
   const btnRetranscribe = $('btnRetranscribe');
   const transcriptionReviewSummary = $('transcriptionReviewSummary');
+  if (transcriptionHintsInput && editorTranscriptionHintsInput) {
+    transcriptionHintsInput.addEventListener('input', () => {
+      editorTranscriptionHintsInput.value = transcriptionHintsInput.value;
+    });
+    editorTranscriptionHintsInput.addEventListener('input', () => {
+      transcriptionHintsInput.value = editorTranscriptionHintsInput.value;
+    });
+  }
   if (transcriptionProviderSelect) {
     fetch('/api/transcription/providers')
       .then(response => response.ok ? response.json() : null)
@@ -4041,6 +4051,7 @@ function renderUnifiedHeroWord(drawCtx, heroWord, capIndex, heroBox, st, W, H, t
     st.id === 'special_03' ||
     st.id === 'duo_03' ||
     st.id === 'editorial_depth_stack' ||
+    st.id === 'dimension_story' ||
     st.id === 'spatial_sandwich_syne' ||
     (st.name && st.name.toLowerCase().includes('real estate clr')) ||
     (st.name && st.name.toLowerCase().includes('editorial')) ||
@@ -13967,7 +13978,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         drawKineticLineScenePass(ctxFore, cap, words, t, st, W, H, showAll, kineticLineKey);
       } else if (st.adaptiveEstateFlex || st.id === 'adaptive_estate_flex') {
         drawAdaptiveEstateFlexPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
-      } else if (st.id === 'editorial_depth_stack' || st.id === 'spatial_sandwich_syne') {
+      } else if (st.id === 'editorial_depth_stack' || st.id === 'spatial_sandwich_syne' || st.id === 'dimension_story') {
         drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
       } else if (st.id === 'real_estate_depth_split') {
         drawRealEstateDepthSplitPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
@@ -16430,7 +16441,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     }));
   }
 
-  async function compareWithOtherEngine(primaryData, primaryProvider, language, wordsPerCaption, maxKeys, statusNode = uploadStatusText) {
+  async function compareWithOtherEngine(primaryData, primaryProvider, language, wordsPerCaption, maxKeys, statusNode = uploadStatusText, keyterms = '') {
     if (!primaryData?.words?.length) return { data: primaryData, result: { count: 0, unavailable: true } };
     const otherProvider = primaryProvider === 'elevenlabs' ? 'groq' : 'elevenlabs';
     if (statusNode) statusNode.textContent = `Checking with ${otherProvider === 'elevenlabs' ? 'ElevenLabs' : 'Groq'}…`;
@@ -16443,6 +16454,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           language,
           lang: language,
           transcription_provider: otherProvider,
+          keyterms,
           wordsPerCaption,
           maxKeys
         })
@@ -16512,6 +16524,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         language: lang,
         lang: lang,
         transcription_provider: provider,
+        keyterms: transcriptionHintsInput?.value.trim() || '',
         wordsPerCaption: Number(S.style?.wordsPerCaption) || 3,
         maxKeys: Number(S.style?.maxKeys) || 1,
       };
@@ -16545,7 +16558,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       if (crossCheckEnabled) {
         const checked = await compareWithOtherEngine(
           data, provider, lang, Number(S.style?.wordsPerCaption) || 3,
-          Number(S.style?.maxKeys) || 1, uploadStatusText
+          Number(S.style?.maxKeys) || 1, uploadStatusText, transcriptionHintsInput?.value.trim() || ''
         );
         data = checked.data;
         renderTranscriptionReviewSummary(checked.result);
@@ -16613,6 +16626,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           language,
           lang: language,
           transcription_provider: provider,
+          keyterms: editorTranscriptionHintsInput?.value.trim() || transcriptionHintsInput?.value.trim() || '',
           wordsPerCaption: Number(S.style?.wordsPerCaption) || 3,
           maxKeys: Number(S.style?.maxKeys) || 1
         })
@@ -16622,7 +16636,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       if (crossCheckEnabled) {
         const checked = await compareWithOtherEngine(
           data, provider, language, Number(S.style?.wordsPerCaption) || 3,
-          Number(S.style?.maxKeys) || 1, null
+          Number(S.style?.maxKeys) || 1, null, editorTranscriptionHintsInput?.value.trim() || transcriptionHintsInput?.value.trim() || ''
         );
         data = checked.data;
         renderTranscriptionReviewSummary(checked.result);
@@ -18649,7 +18663,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   function syncEditorialUI() {
     const card = $('cardEditorialSettings');
     if (!card) return;
-    const isEditorial = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne'));
+    const isEditorial = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne' || S.style.id === 'dimension_story'));
     card.classList.toggle('hidden', !isEditorial);
     if (!isEditorial) return;
 
@@ -22830,7 +22844,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
       ctx.scale(dpr, dpr);
 
       if (behindCanvas) {
-        const isEdPreset = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne'));
+        const isEdPreset = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne' || S.style.id === 'dimension_story'));
         const edBlend = isEdPreset ? (S.style.editorialBlend || S.style.blendMode || 'overlay') : '';
         behindCanvas.style.mixBlendMode = (edBlend && edBlend !== 'normal') ? edBlend : '';
         behindCanvas.style.opacity = isEdPreset ? String(S.style.editorialOpacity != null ? S.style.editorialOpacity : 0.85) : '';
@@ -25319,7 +25333,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
         // Binary/fast caption lookup by time (for Editorial Depth Stack, linger up to +0.55s in pauses so short captions sit longer)
         const exportCaps = S.captions.filter(c => t >= c.start && t <= c.end);
         let activeCap = exportCaps.length > 0 ? exportCaps[exportCaps.length - 1] : null;
-        if (!activeCap && S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne')) {
+        if (!activeCap && S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne' || S.style.id === 'dimension_story')) {
           activeCap = findLatestLingerCaption(S.captions, t, 0.85);
         }
 
@@ -25636,7 +25650,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
               console.log('[BEHIND]', exportFrameIndex, maskOk ? 'mask ok' : 'mask missing');
             }
 
-            const isEdPreset = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne'));
+            const isEdPreset = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne' || S.style.id === 'dimension_story'));
             const edBlend = isEdPreset ? (S.style.editorialBlend || S.style.blendMode || 'overlay') : null;
             const edOpacity = isEdPreset ? Number(S.style.editorialOpacity != null ? S.style.editorialOpacity : 0.85) : 1.0;
             const drawBehindSegCanvas = () => {
@@ -26674,9 +26688,7 @@ function selectCaption(capId, wordIndex = -1, options = {}) {
   });
 
   // Keep caption-specific controls in the Transcript drawer.
-  const standardNav = $('bottomNavBar');
   const capContextNav = $('captionContextNavBar');
-  if (standardNav) standardNav.classList.add('hidden');
   if (capContextNav) capContextNav.classList.add('hidden');
 
   // Selecting a caption always opens the transcript drawer so its text and
