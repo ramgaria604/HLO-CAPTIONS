@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/static/style.css?v=10.1.0">
   <link rel="stylesheet" href="/static/layout.css?v=7.32.0">
   <link rel="stylesheet" href="/static/moonshot_home.css?v=1.0.2">
-  <link rel="stylesheet" href="/static/moonshot_editor.css?v=1.1.16">
+  <link rel="stylesheet" href="/static/moonshot_editor.css?v=1.1.17">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Razorpay Official Checkout SDK in Head (Matches Moonshot) -->
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -825,11 +825,8 @@
               <button type="button" class="btn-mini-tool btn-mini-done" id="btnMiniDone" title="Done editing" aria-label="Done editing">Done</button>
             </div>
             <div class="transcript-subtabs" id="transcriptSubtabs" role="tablist">
-              <button type="button" class="transcript-subtab active" data-subtab="transcript">Transcript</button>
-              <button type="button" class="transcript-subtab" data-subtab="script">Script</button>
-              <button type="button" class="transcript-subtab" data-subtab="select">Select</button>
-              <button type="button" class="transcript-subtab" data-subtab="hook">Hook</button>
-              <button type="button" class="transcript-subtab" data-subtab="broll">B-roll</button>
+              <button type="button" class="transcript-subtab active" data-subtab="transcript" role="tab" aria-selected="true" aria-controls="subpanelTranscript">Transcript</button>
+              <button type="button" class="transcript-subtab" data-subtab="script" role="tab" aria-selected="false" aria-controls="subpanelScript">Script</button>
             </div>
             <div id="subpanelTranscript" class="transcript-subpanel" style="display:block;">
               <div class="transcript-toolbar">
@@ -875,19 +872,16 @@
               <textarea id="scriptEditor" class="script-textarea" placeholder="Paste or write your script here..."></textarea>
               <button id="btnApplyScript" class="btn-primary">Apply Script</button>
             </div>
-            <div id="subpanelSelect" class="transcript-subpanel" style="display:none;">
-              <p class="text-muted">Select words to apply styles</p>
-            </div>
-            <div id="subpanelHook" class="transcript-subpanel" style="display:none;">
-              <p class="text-muted">Hook editor</p>
-            </div>
-            <div id="subpanelBroll" class="transcript-subpanel" style="display:none;">
-              <p class="text-muted">B-roll suggestions</p>
-            </div>
           </div>
 
           <!-- PANEL 3: TEMPLATES -->
           <div id="panelTemplates" class="ms-panel" data-ms-panel="style" style="display:block;">
+            <section class="studio-settings-intro" aria-label="Template selection">
+              <div>
+                <h2>Choose a caption style</h2>
+                <p>Tap a preview to try it. Your transcript and word timings stay in place.</p>
+              </div>
+            </section>
             <div class="templates-toolbar">
               <div class="template-search-wrap">
                 <button type="button" id="btnTemplateSearchToggle" class="btn-search-toggle" title="Search templates" aria-label="Search templates">
@@ -1004,13 +998,74 @@
 
           <!-- PANEL 4: CUSTOMIZE -->
           <div id="panelCustomize" class="ms-panel" data-ms-panel="customize" style="display:none;">
-            <div class="control-card" id="msCustomizeCard" data-style-group="all text color">
-              <div class="control-head" style="justify-content: space-between; align-items: center;">
-                <span class="control-title">Caption controls</span>
+            <section class="studio-settings-intro" aria-label="Caption settings overview">
+              <div>
+                <h2>Caption styling</h2>
+                <p>Changes preview immediately. Timing and wording stay in Captions.</p>
               </div>
-              <p style="margin:10px 0 0; color:#a1a1aa; font-size:12px; line-height:1.5;">Select a generated caption on the video to edit its words, size, and position. Choose Line or All before adjusting. Use Style to change the caption design.</p>
+              <span class="studio-scope-badge" id="msStudioScopeBadge">All captions</span>
+            </section>
+            <div class="studio-settings-tabs" id="msCustomizeTabs" role="tablist" aria-label="Caption setting groups">
+              <button type="button" class="studio-settings-tab active" id="msSettingsTab" data-ms-ctab="settings" role="tab" aria-selected="true" aria-controls="msCtabSettings">Settings</button>
+              <button type="button" class="studio-settings-tab" id="msWordsTab" data-ms-ctab="words" role="tab" aria-selected="false" aria-controls="msCtabWords" tabindex="-1">Words</button>
+              <button type="button" class="studio-settings-tab" id="msLinesTab" data-ms-ctab="lines" role="tab" aria-selected="false" aria-controls="msCtabLines" tabindex="-1">Lines</button>
             </div>
 
+            <div class="studio-settings-pane" id="msCtabSettings" role="tabpanel" aria-labelledby="msSettingsTab">
+              <section class="studio-control-card">
+                <div class="studio-control-heading"><div><h3>Caption size</h3><p>Scale all caption text while keeping its layout fitted.</p></div><output id="msCaptionScaleValue" for="msCaptionScale">100%</output></div>
+                <label class="studio-range-label" for="msCaptionScale"><span>Smaller</span><span>Comfortable</span><span>Larger</span></label>
+                <input id="msCaptionScale" type="range" min="60" max="160" value="100" step="5" aria-label="Caption size percentage">
+              </section>
+              <section class="studio-control-card">
+                <h3>Caption colors</h3>
+                <p>Choose the main text and the highlighted word color.</p>
+                <div class="studio-color-grid">
+                  <label for="msCaptionBaseColor">Main text<input id="msCaptionBaseColor" type="color" value="#ffffff"></label>
+                  <label for="msCaptionAccentColor">Highlight<input id="msCaptionAccentColor" type="color" value="#e8fc06"></label>
+                </div>
+              </section>
+              <section class="studio-control-card studio-placement-card">
+                <div class="studio-control-heading"><div><h3>Text placement</h3><p id="msPlacementHelp">Caption placement follows the selected template. Drag a caption on the preview to reposition it.</p></div></div>
+                <span class="studio-placement-status" id="msPlacementStatus" role="status">Template placement</span>
+              </section>
+            </div>
+
+            <div class="studio-settings-pane hidden" id="msCtabWords" role="tabpanel" aria-labelledby="msWordsTab" hidden>
+              <section class="studio-control-card">
+                <label class="studio-field-label" for="msCaptionFont">Font</label>
+                <select id="msCaptionFont" class="studio-select">
+                  <option>Poppins</option><option>Montserrat</option><option>Inter</option><option>Oswald</option><option>Anton</option><option>Bebas Neue</option><option>Syne</option><option>Playfair Display</option>
+                </select>
+                <label class="studio-field-label" for="msCaptionCase">Letter case</label>
+                <select id="msCaptionCase" class="studio-select">
+                  <option value="asIs">Keep original</option><option value="upper">ALL CAPS</option><option value="title">Title Case</option><option value="lower">lowercase</option>
+                </select>
+                <p class="studio-field-help">Tap a word in the transcript to mark it as the highlighted word.</p>
+              </section>
+            </div>
+
+            <div class="studio-settings-pane hidden" id="msCtabLines" role="tabpanel" aria-labelledby="msLinesTab" hidden>
+              <section class="studio-control-card">
+                <label class="studio-field-label" for="msCaptionGrouping">Words shown together</label>
+                <select id="msCaptionGrouping" class="studio-select">
+                  <option value="1">One word at a time</option><option value="3">Short phrase</option><option value="sentence">Full sentence</option>
+                </select>
+                <p class="studio-field-help">Changing this rebuilds caption groups from the existing word timings.</p>
+              </section>
+              <section class="studio-control-card">
+                <div class="studio-control-heading"><div><h3>Line spacing</h3><p>Adjust the gap between caption rows.</p></div><output id="msLineSpacingValue" for="msLineSpacing">100%</output></div>
+                <input id="msLineSpacing" type="range" min="80" max="160" value="100" step="5" aria-label="Caption line spacing percentage">
+              </section>
+              <section class="studio-control-card">
+                <div class="studio-control-heading"><div><h3>Letter spacing</h3><p>Make text tighter or more open.</p></div><output id="msLetterSpacingValue" for="msLetterSpacing">0%</output></div>
+                <input id="msLetterSpacing" type="range" min="-6" max="24" value="0" step="1" aria-label="Caption letter spacing percentage">
+              </section>
+              <section class="studio-control-card studio-timing-card">
+                <div><h3>Word timing</h3><p>Use the word chips and duration controls in Captions to adjust timing precisely.</p></div>
+                <button type="button" class="studio-secondary-action" id="msOpenCaptionsFromLayout">Open Captions</button>
+              </section>
+            </div>
           </div>
 
           <!-- PANEL 5: LOOK -->
@@ -1029,15 +1084,11 @@
           <!-- PANEL 6: VOICE -->
           <div id="panelVoice" class="ms-panel" data-ms-panel="voice" style="display:none;">
             <div class="control-card">
-              <div class="control-head"><span class="control-title">🎙️ Voice &amp; Cleanup</span></div>
+              <div class="control-head"><span class="control-title">Voice cleanup</span></div>
+              <p class="studio-field-help">Reduce background noise or improve voice clarity. Preview the result before exporting.</p>
               <div class="word-role-pill-group" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
                 <button type="button" class="btn-edit-mode" id="btnMsCleanVoice">Remove Noise</button>
                 <button type="button" class="btn-edit-mode" id="btnMsEnhanceVoice">Enhance Voice</button>
-                <button type="button" class="btn-edit-mode" id="btnMsRemoveSilence">Remove Silence</button>
-                <button type="button" class="btn-edit-mode" data-voice="remove-fluff">Remove Fluff Words</button>
-                <button type="button" class="btn-edit-mode" data-voice="remove-retakes">Remove Retakes</button>
-                <button type="button" class="btn-edit-mode" data-voice="detect-speakers">Detect Speakers</button>
-                <button type="button" class="btn-edit-mode" data-voice="ai-voiceover">AI Voice-over</button>
               </div>
             </div>
           </div>
@@ -1836,7 +1887,7 @@
     import { FilesetResolver, ImageSegmenter } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
     window.MediaPipeVision = { FilesetResolver, ImageSegmenter };
   </script>
-  <script src="/static/app.js?v=10.1.0"></script>
-  <script src="/static/moonshot_studio.js?v=1.0.10"></script>
+  <script src="/static/app.js?v=10.1.1"></script>
+  <script src="/static/moonshot_studio.js?v=1.0.11"></script>
 </body>
 </html>

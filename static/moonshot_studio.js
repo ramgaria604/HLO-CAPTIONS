@@ -6,22 +6,7 @@
   if (window.__msStudioInit) return;
   window.__msStudioInit = true;
 
-  const state = {
-    wordsPerLine: 5,
-    linesPerCaption: 1,
-    punctuation: true,
-    emojis: true,
-    shadow: true,
-    shadowColor: '#0F080A',
-    lineSpacing: 102,
-    wordSpacing: 15,
-    activeRole: 'normal',
-    roles: {
-      normal: { color: '#E8FC06', size: 55, letterCase: 'sentence' },
-      pop: { color: '#FBFBD6', size: 55, letterCase: 'sentence' },
-      hero: { color: '#E8FC06', size: 55, letterCase: 'sentence' }
-    }
-  };
+  const state = { activeSettingsTab: 'settings' };
   window.msStudioState = state;
 
   // Sub-tab switching (Settings / Words / Lines)
@@ -35,130 +20,131 @@
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.getAttribute('data-ms-ctab');
-      tabBtns.forEach((b) => b.classList.toggle('active', b === btn));
-      Object.keys(panes).forEach((k) => {
-        if (panes[k]) panes[k].classList.toggle('hidden', k !== target);
+      tabBtns.forEach((b) => {
+        const selected = b === btn;
+        b.classList.toggle('active', selected);
+        b.setAttribute('aria-selected', String(selected));
+        b.tabIndex = selected ? 0 : -1;
       });
+      Object.keys(panes).forEach((k) => {
+        if (!panes[k]) return;
+        const selected = k === target;
+        panes[k].classList.toggle('hidden', !selected);
+        panes[k].hidden = !selected;
+      });
+      state.activeSettingsTab = target;
+    });
+    btn.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const tabs = Array.from(tabBtns);
+      const current = tabs.indexOf(btn);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
+        (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      tabs[next]?.click();
+      tabs[next]?.focus();
     });
   });
 
-  // Steppers
-  function bindStepper(decId, incId, valId, key, min, max) {
-    const dec = document.getElementById(decId);
-    const inc = document.getElementById(incId);
-    const valEl = document.getElementById(valId);
-    if (!dec || !inc || !valEl) return;
-    dec.addEventListener('click', () => {
-      state[key] = Math.max(min, state[key] - 1);
-      valEl.textContent = String(state[key]);
-    });
-    inc.addEventListener('click', () => {
-      state[key] = Math.min(max, state[key] + 1);
-      valEl.textContent = String(state[key]);
-    });
-  }
-  bindStepper('msWordsPerLineDec', 'msWordsPerLineInc', 'msWordsPerLineVal', 'wordsPerLine', 1, 10);
-  bindStepper('msLinesPerCapDec', 'msLinesPerCapInc', 'msLinesPerCapVal', 'linesPerCaption', 1, 4);
-
-  // On/Off toggles
-  function bindToggle(id, key) {
-    const btn = document.getElementById(id);
-    if (!btn) return;
-    btn.addEventListener('click', () => {
-      state[key] = !state[key];
-      btn.classList.toggle('active', state[key]);
-      btn.textContent = state[key] ? 'On' : 'Off';
-      btn.setAttribute('data-on', String(state[key]));
-    });
-  }
-  bindToggle('msTogglePunctuation', 'punctuation');
-  bindToggle('msToggleEmojis', 'emojis');
-  bindToggle('msToggleShadow', 'shadow');
-
-  // Word Role switching (Normal / Pop / Hero)
-  const roleBtns = document.querySelectorAll('#msWordRoleTabs [data-ms-role]');
-  const roleColor = document.getElementById('msRoleColor');
-  const roleSize = document.getElementById('msRoleSize');
-  const roleSizeVal = document.getElementById('msRoleSizeVal');
-  const roleCase = document.getElementById('msRoleCase');
-
-  function syncRoleInputs() {
-    const r = state.roles[state.activeRole];
-    if (roleColor) roleColor.value = r.color;
-    if (roleSize) roleSize.value = String(r.size);
-    if (roleSizeVal) roleSizeVal.textContent = String(r.size);
-    if (roleCase) roleCase.value = r.letterCase;
+  function captureStyleHistory(input, label) {
+    let captured = false;
+    const begin = () => {
+      if (!captured) window.beginStudioCaptionEdit?.(label);
+      captured = true;
+    };
+    input.addEventListener('pointerdown', begin);
+    input.addEventListener('keydown', begin);
+    input.addEventListener('change', () => { captured = false; });
   }
 
-  roleBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.activeRole = btn.getAttribute('data-ms-role');
-      roleBtns.forEach((b) => b.classList.toggle('active', b === btn));
-      syncRoleInputs();
+  function bindRange(id, outputId, option, convert, format, label) {
+    const input = document.getElementById(id);
+    const output = document.getElementById(outputId);
+    if (!input || !output) return;
+    captureStyleHistory(input, label);
+    input.addEventListener('input', () => {
+      const raw = Number(input.value);
+      const shown = format(raw);
+      output.value = shown;
+      output.textContent = shown;
+      window.setStudioCaptionOption?.(option, convert(raw));
     });
+  }
+  bindRange('msCaptionScale', 'msCaptionScaleValue', 'fontScale', v => v / 100, v => `${v}%`, 'Adjust caption size');
+  bindRange('msLineSpacing', 'msLineSpacingValue', 'lineSpacing', v => v * 1.2 / 100, v => `${v}%`, 'Adjust line spacing');
+  bindRange('msLetterSpacing', 'msLetterSpacingValue', 'letterSpacing', v => v / 100, v => `${v}%`, 'Adjust letter spacing');
+
+  [['msCaptionBaseColor', 'baseColor'], ['msCaptionAccentColor', 'highlightColor']].forEach(([id, option]) => {
+    const input = document.getElementById(id);
+    if (!input) return;
+    captureStyleHistory(input, 'Change caption color');
+    input.addEventListener('input', () => window.setStudioCaptionOption?.(option, input.value));
   });
 
-  if (roleColor) {
-    roleColor.addEventListener('input', (e) => {
-      state.roles[state.activeRole].color = e.target.value;
-    });
-  }
-  if (roleSize) {
-    roleSize.addEventListener('input', (e) => {
-      const v = Number(e.target.value);
-      state.roles[state.activeRole].size = v;
-      if (roleSizeVal) roleSizeVal.textContent = String(v);
-    });
-  }
-  if (roleCase) {
-    roleCase.addEventListener('change', (e) => {
-      state.roles[state.activeRole].letterCase = e.target.value;
-    });
-  }
-  const roleEffect = document.getElementById('msRoleEffect');
-  if (roleEffect) {
-    roleEffect.addEventListener('change', (e) => {
-      state.roles[state.activeRole].effect = e.target.value;
-    });
-  }
-  const roleAnim = document.getElementById('msRoleAnim');
-  if (roleAnim) {
-    roleAnim.addEventListener('change', (e) => {
-      state.roles[state.activeRole].anim = e.target.value;
-    });
-  }
+  const fontInput = document.getElementById('msCaptionFont');
+  fontInput?.addEventListener('change', () => {
+    window.beginStudioCaptionEdit?.('Change caption font');
+    window.setCaptionFont?.(fontInput.value);
+  });
+  const caseInput = document.getElementById('msCaptionCase');
+  caseInput?.addEventListener('change', () => {
+    window.beginStudioCaptionEdit?.('Change caption case');
+    window.setCaptionCase?.(caseInput.value);
+  });
+  const groupingInput = document.getElementById('msCaptionGrouping');
+  groupingInput?.addEventListener('change', () => {
+    window.beginStudioCaptionEdit?.('Change caption grouping');
+    window.setStudioCaptionGrouping?.(groupingInput.value);
+  });
 
-  // Lines sliders
-  function bindRange(id, valId, key) {
-    const el = document.getElementById(id);
-    const valEl = document.getElementById(valId);
-    if (!el || !valEl) return;
-    el.addEventListener('input', (e) => {
-      state[key] = Number(e.target.value);
-      valEl.textContent = String(state[key]);
-    });
+  function syncCoreSettings() {
+    const options = window.getStudioCaptionOptions?.();
+    if (!options) return;
+    const scalePct = Math.max(60, Math.min(160, Math.round(options.fontScale * 100)));
+    const linePct = Math.max(80, Math.min(160, Math.round(options.lineSpacing / 1.2 * 100)));
+    const letterPct = Math.max(-6, Math.min(24, Math.round(options.letterSpacing * 100)));
+    const scale = document.getElementById('msCaptionScale');
+    const scaleValue = document.getElementById('msCaptionScaleValue');
+    if (scale) scale.value = String(scalePct);
+    if (scaleValue) { scaleValue.value = `${scalePct}%`; scaleValue.textContent = scaleValue.value; }
+    const base = document.getElementById('msCaptionBaseColor');
+    const accent = document.getElementById('msCaptionAccentColor');
+    if (base && /^#[0-9a-f]{6}$/i.test(options.baseColor)) base.value = options.baseColor;
+    if (accent && /^#[0-9a-f]{6}$/i.test(options.highlightColor)) accent.value = options.highlightColor;
+    if (fontInput) fontInput.value = Array.from(fontInput.options).some(o => o.value === options.fontFamily) ? options.fontFamily : 'Poppins';
+    if (caseInput) caseInput.value = ['normal', 'none'].includes(options.textCase) ? 'asIs' : options.textCase;
+    if (groupingInput) {
+      groupingInput.disabled = !options.hasWordTimings;
+      groupingInput.value = options.chunkMode;
+    }
+    const line = document.getElementById('msLineSpacing');
+    const lineValue = document.getElementById('msLineSpacingValue');
+    if (line) line.value = String(linePct);
+    if (lineValue) { lineValue.value = `${linePct}%`; lineValue.textContent = lineValue.value; }
+    const letter = document.getElementById('msLetterSpacing');
+    const letterValue = document.getElementById('msLetterSpacingValue');
+    if (letter) letter.value = String(letterPct);
+    if (letterValue) { letterValue.value = `${letterPct}%`; letterValue.textContent = letterValue.value; }
+    const placement = document.getElementById('msPlacementStatus');
+    if (placement) placement.textContent = options.behindPerson ? 'Behind-person style active' : 'Standard template placement';
   }
-  bindRange('msLineSpacing', 'msLineSpacingVal', 'lineSpacing');
-  bindRange('msWordSpacing', 'msWordSpacingVal', 'wordSpacing');
-  bindRange('msShadowOpacity', 'msShadowOpacityVal', 'shadowOpacity');
-  bindRange('msShadowSoftness', 'msShadowSoftnessVal', 'shadowSoftness');
-  bindRange('msShadowDistance', 'msShadowDistanceVal', 'shadowDistance');
-  bindRange('msTransitionDur', 'msTransitionDurVal', 'transitionDuration');
+  window.syncStudioSettingsControls = syncCoreSettings;
 
-  // Per-Line Controls (Apply scope + Line role)
-  state.applyScope = 'this';
-  state.lineRole = 'normal';
-  const applyScopeEl = document.getElementById('msApplyScope');
-  if (applyScopeEl) {
-    applyScopeEl.addEventListener('change', (e) => {
-      state.applyScope = e.target.value;
-    });
-  }
-  const lineRoleBtns = document.querySelectorAll('#msLineRolePills [data-line-role]');
-  lineRoleBtns.forEach((btn) => {
+  document.querySelectorAll('#transcriptSubtabs [data-subtab]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.lineRole = btn.getAttribute('data-line-role');
-      lineRoleBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      const target = btn.getAttribute('data-subtab');
+      document.querySelectorAll('#transcriptSubtabs [data-subtab]').forEach((tab) => {
+        const selected = tab === btn;
+        tab.classList.toggle('active', selected);
+        tab.setAttribute('aria-selected', String(selected));
+      });
+      [['transcript', 'subpanelTranscript'], ['script', 'subpanelScript']].forEach(([key, id]) => {
+        const pane = document.getElementById(id);
+        if (!pane) return;
+        const selected = key === target;
+        pane.style.display = selected ? 'block' : 'none';
+        pane.hidden = !selected;
+      });
     });
   });
 
@@ -184,9 +170,12 @@
     if (dockTab) dockTab.click();
   }
 
+  document.getElementById('msOpenCaptionsFromLayout')?.addEventListener('click', () => activateStudioTab('transcript'));
+
   document.querySelectorAll('#moonshotStudioDock .ms-dock-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       syncStudioNavigation((btn.getAttribute('data-ms-tab') || '').toLowerCase());
+      if (btn.getAttribute('data-ms-tab') === 'customize') syncCoreSettings();
     });
   });
 

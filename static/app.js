@@ -282,6 +282,52 @@
   }
   window.setCaptionCase = setCaptionCase;
 
+  // Small, explicit API for the focused studio controls. Keep these setters in
+  // the editor's state-owning closure so slider and color inputs update both
+  // the live preview and the same style data used by export.
+  window.getStudioCaptionOptions = function () {
+    const style = S.style || {};
+    const isBehind = Boolean(style.behindPerson || style.depthAccent || style.dualPlaneHero ||
+      (style.roles && style.roles.accent && style.roles.accent.layer === 'behind'));
+    return {
+      fontScale: Number(style.fontScale) || 1,
+      baseColor: style.baseColor || '#ffffff',
+      highlightColor: style.highlightColor || '#e8fc06',
+      fontFamily: style.fontFamily || S.font || 'Poppins',
+      textCase: style.textCase || S.textCase || 'upper',
+      chunkMode: String(S.chunkMode || '3'),
+      lineSpacing: Number(style.lineSpacing) || 1.2,
+      letterSpacing: Number(style.letterSpacing) || 0,
+      behindPerson: isBehind,
+      hasWordTimings: Array.isArray(S.captions) && S.captions.some(cap => Array.isArray(cap.words) && cap.words.length > 0)
+    };
+  };
+
+  window.beginStudioCaptionEdit = function (label) {
+    pushHistoryState(label || 'Adjust caption style');
+  };
+
+  window.setStudioCaptionOption = function (key, value) {
+    const allowed = new Set(['fontScale', 'baseColor', 'highlightColor', 'lineSpacing', 'letterSpacing']);
+    if (!allowed.has(key)) return false;
+    if (!S.style) S.style = {};
+    if (key === 'baseColor' || key === 'highlightColor') {
+      if (!/^#[0-9a-f]{6}$/i.test(String(value))) return false;
+      S.style[key] = String(value);
+      if (key === 'baseColor') S.style._customBaseColorActive = true;
+      if (key === 'highlightColor') S.style._customColorActive = true;
+    } else {
+      const number = Number(value);
+      if (!Number.isFinite(number)) return false;
+      const bounds = key === 'fontScale' ? [0.6, 1.6] : key === 'lineSpacing' ? [0.96, 1.92] : [-0.06, 0.24];
+      S.style[key] = Math.max(bounds[0], Math.min(bounds[1], number));
+    }
+    if (typeof _heroSpriteCache !== 'undefined' && _heroSpriteCache.clear) _heroSpriteCache.clear();
+    if (key === 'fontScale' && typeof window.updateFontScaleUI === 'function') window.updateFontScaleUI();
+    renderCanvas(true);
+    return true;
+  };
+
   // --- DOM Elements ---
   const viewUpload = $('viewUpload');
   const viewEditor = $('viewEditor');
@@ -21666,6 +21712,11 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     renderCanvas();
     showToast(`⚡ Chunks: ${mode === '1' ? '1 Word' : (mode === 'sentence' ? 'Sentence' : '2-3 Words')} applied!`);
   }
+  window.setStudioCaptionGrouping = function (mode) {
+    if (!['1', '3', 'sentence'].includes(String(mode))) return false;
+    setChunkMode(String(mode));
+    return true;
+  };
 
   function generateViralHooks() {
     const fullText = S.captions.map(c => c.text).join(' ');

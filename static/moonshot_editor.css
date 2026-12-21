@@ -506,6 +506,234 @@ body:has(#viewEditor:not(.hidden)) #app {
   }
 }
 
+/* Focused, usable caption settings. These controls live inside the existing
+   four-step drawer so the phone editor keeps a short, predictable navigation. */
+#viewEditor .studio-settings-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0 14px;
+}
+
+#viewEditor .studio-settings-intro h2,
+#viewEditor .studio-control-card h3 {
+  margin: 0;
+  color: var(--ms-text-main);
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 750;
+}
+
+#viewEditor .studio-settings-intro p,
+#viewEditor .studio-control-card p {
+  margin: 4px 0 0;
+  color: var(--ms-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+#viewEditor .studio-scope-badge,
+#viewEditor .studio-placement-status {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid var(--ms-border);
+  border-radius: 999px;
+  background: var(--ms-bg-subtle);
+  color: var(--ms-text-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+#viewEditor .studio-settings-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0 0 12px;
+  padding: 4px;
+  border: 1px solid var(--ms-border);
+  border-radius: 12px;
+  background: var(--ms-bg-surface);
+}
+
+#viewEditor .studio-settings-tab {
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ms-text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#viewEditor .studio-settings-tab.active,
+#viewEditor .studio-settings-tab[aria-selected="true"] {
+  background: var(--ms-bg-subtle);
+  color: var(--ms-text-main);
+  box-shadow: inset 0 0 0 1px var(--ms-border);
+}
+
+#viewEditor .studio-settings-tab:focus-visible,
+#viewEditor .studio-secondary-action:focus-visible,
+#viewEditor .studio-select:focus-visible {
+  outline: 2px solid var(--ms-accent);
+  outline-offset: 2px;
+}
+
+#viewEditor .studio-settings-pane {
+  display: grid;
+  gap: 10px;
+}
+
+#viewEditor .studio-settings-pane[hidden],
+#viewEditor .studio-settings-pane.hidden {
+  display: none !important;
+}
+
+#viewEditor .studio-control-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--ms-border);
+  border-radius: 12px;
+  background: var(--ms-bg-surface);
+}
+
+#viewEditor .studio-control-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#viewEditor .studio-control-heading output {
+  flex: 0 0 auto;
+  color: var(--ms-text-main);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+#viewEditor .studio-range-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 5px;
+  color: var(--ms-text-muted);
+  font-size: 10px;
+}
+
+#viewEditor .studio-control-card input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 4px 0 0;
+  accent-color: var(--ms-accent);
+  touch-action: pan-y;
+}
+
+#viewEditor .studio-color-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+#viewEditor .studio-color-grid label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--ms-border);
+  border-radius: 9px;
+  background: var(--ms-bg-canvas);
+  color: var(--ms-text-main);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+#viewEditor .studio-color-grid input[type="color"] {
+  width: 34px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--ms-border);
+  border-radius: 7px;
+  background: var(--ms-bg-surface);
+  cursor: pointer;
+}
+
+#viewEditor .studio-field-label {
+  display: block;
+  margin: 2px 0 6px;
+  color: var(--ms-text-main);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#viewEditor .studio-select {
+  width: 100%;
+  min-height: 42px;
+  margin: 0 0 14px;
+  padding: 8px 11px;
+  border: 1px solid var(--ms-border);
+  border-radius: 9px;
+  background: var(--ms-bg-canvas);
+  color: var(--ms-text-main);
+  font: inherit;
+  font-size: 13px;
+}
+
+#viewEditor .studio-select:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+#viewEditor .studio-control-card > .studio-field-help {
+  margin-top: 2px;
+}
+
+#viewEditor .studio-timing-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#viewEditor .studio-secondary-action {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 7px 11px;
+  border: 1px solid var(--ms-border);
+  border-radius: 9px;
+  background: var(--ms-bg-subtle);
+  color: var(--ms-text-main);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 420px) {
+  #viewEditor .studio-settings-intro {
+    flex-wrap: wrap;
+  }
+  #viewEditor .studio-control-card {
+    padding: 12px;
+  }
+  #viewEditor .studio-timing-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
 /* Mobile finish: keep the tab bar in layout, reserve safe-area space, and
    leave enough of the preview visible above the editing sheet. */
 @media (max-width: 959px) {
