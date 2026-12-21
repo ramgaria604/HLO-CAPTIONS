@@ -75,6 +75,8 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         self.assertIn("function drawDimensionStoryReferencePass", app_js)
         self.assertIn("for (const char of word)", app_js)
         self.assertIn("lines.forEach((line, index)", app_js)
+        self.assertIn("const requestedBaselineRatio = Math.max(0.08, Math.min(0.20, Number(st?.position) || 0.12));", app_js)
+        self.assertIn("const bottomBaseline = Math.min(place.baseY, preferredBaseline);", app_js)
         self.assertIn("const isDimensionStory = S.style?.id === 'dimension_story';", app_js)
         self.assertIn("drawCanvasTypography(ctx, null, activeCap, words, t, S.style || {}, w, h, false, isShowAll, isPreview);", app_js)
         self.assertIn(

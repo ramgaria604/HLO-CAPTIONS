@@ -5088,6 +5088,7 @@ function drawDimensionStoryReferencePass(ctxFore, cap, words, t, st, W, H, showA
 
   const family = '"Inter", "Montserrat", Arial, sans-serif';
   const preferredSize = Math.round(H * 0.045 * Math.max(0.8, Math.min(1.25, Number(st?.fontScale) || 1)));
+  const requestedBaselineRatio = Math.max(0.08, Math.min(0.20, Number(st?.position) || 0.12));
   const place = computeBehindCrownPlacement(ctxFore, phrase, {
     W, H,
     fontFn: size => `800 ${size}px ${family}`,
@@ -5102,7 +5103,7 @@ function drawDimensionStoryReferencePass(ctxFore, cap, words, t, st, W, H, showA
 
   ctxFore.save();
   try {
-    ctxFore.globalAlpha *= alpha;
+    ctxFore.globalAlpha = alpha;
     ctxFore.textAlign = 'center';
     ctxFore.textBaseline = 'alphabetic';
     if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = '-0.015em';
@@ -5157,7 +5158,12 @@ function drawDimensionStoryReferencePass(ctxFore, cap, words, t, st, W, H, showA
     }
     ctxFore.font = `800 ${fontSize}px ${family}`;
     const finalLineHeight = fontSize * 1.08;
-    const bottomBaseline = Math.min(place.baseY, place.headCrownY - Math.max(1, Math.round(fontSize * 0.08)));
+    // Dimension Story is a top headline like the reference. Use its preset
+    // position as the preferred baseline, then only move it upward when the
+    // detected head crown requires more clearance. Following a low head box
+    // down into the middle of the frame collides with subtitles in the video.
+    const preferredBaseline = Math.round(H * requestedBaselineRatio);
+    const bottomBaseline = Math.min(place.baseY, preferredBaseline);
     const firstBaseline = bottomBaseline - (lines.length - 1) * finalLineHeight;
     const lift = showAll ? 0 : Math.round((1 - entrance) * H * 0.008);
     ctxFore.shadowColor = 'rgba(0, 0, 0, 0.62)';
