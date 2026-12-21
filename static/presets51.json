@@ -952,6 +952,39 @@
     },
     "opacity": 0.9
   },
+  "dimension_story": {
+    "id": "dimension_story",
+    "name": "Dimension Story",
+    "layout": "dimension_story",
+    "anim": "slide-right-soft",
+    "category": "cinematic",
+    "wordsPerCaption": 3,
+    "keyWords": 1,
+    "pos": 0.46,
+    "behindPerson": true,
+    "dimensionStoryBehindPerson": true,
+    "dimensionStoryKeyStyle": "mixed",
+    "previewWord": "DIMENSION STORY",
+    "fontFamily": "Poppins",
+    "big": {
+      "font": "Poppins",
+      "weight": 800,
+      "size": 0.105,
+      "fill": { "colors": ["#34229E", "#0F0833"], "angle": 90 },
+      "upper": false,
+      "track": -0.02
+    },
+    "small": {
+      "font": "Poppins",
+      "weight": 600,
+      "size": 0.0375,
+      "fill": { "colors": ["#FFFFFF"] },
+      "upper": false,
+      "track": 0.2,
+      "shadow": { "dy": 0.002, "color": "rgba(0,0,0,.55)" }
+    },
+    "opacity": 0.9
+  },
   "difference_invert": {
     "id": "difference_invert",
     "name": "Invert (difference)",

@@ -12813,7 +12813,253 @@ function drawKineticLineScenePass(ctxFore, cap, words, t, st, W, H, showAll, sty
   }
 }
 
-function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview = false) {
+const DIMENSION_STORY_COLORS = [
+  ['#34229E', '#0F0833'], ['#2796C8', '#0A2A44'], ['#3B9A4E', '#07220E'],
+  ['#8F45C9', '#35104F'], ['#2640A8', '#0B0F42'], ['#9BB84E', '#34430F'],
+  ['#1E8F80', '#082B27'], ['#E0656E', '#6A1626']
+];
+const _dimensionStoryHeadSamples = new Map();
+let _dimensionStoryMaskProbe = null;
+
+function dimensionStoryWordList(caption) {
+  const start = Number(caption && caption.start) || 0;
+  const end = Math.max(start, Number(caption && caption.end) || start);
+  const raw = Array.isArray(caption && caption.words) && caption.words.length
+    ? caption.words
+    : String(caption && caption.text || '').trim().split(/\s+/).filter(Boolean).map((text, i, all) => ({
+      t: text,
+      s: start + ((end - start) * i / Math.max(1, all.length)),
+      e: start + ((end - start) * (i + 1) / Math.max(1, all.length))
+    }));
+  const step = (end - start) / Math.max(1, raw.length);
+  return raw.map((word, i) => ({
+    text: String(word && (word.t || word.word || word.text) || '').trim(),
+    start: Number.isFinite(Number(word && (word.s ?? word.start))) ? Number(word.s ?? word.start) : start + step * i,
+    key: Boolean(word && word.key)
+  })).filter(word => word.text);
+}
+
+function findDimensionStoryPair(captions, time, selectedCaptionId, allowSelected = false) {
+  const list = Array.isArray(captions) ? captions : [];
+  let priorPairEnd = -Infinity;
+  for (let i = 0; i < list.length; i += 2) {
+    const top = list[i];
+    const middle = list[i + 1] || null;
+    if (!top) continue;
+    const topStart = Number(top.start) || 0;
+    const middleEnd = middle ? Math.max(Number(middle.end) || 0, Number(middle.start) || 0) : (Number(top.end) || topStart);
+    const shift = Number.isFinite(priorPairEnd) ? Math.max(0, priorPairEnd + (i ? 0.3 : 0) - topStart) : 0;
+    const start = topStart + shift;
+    const end = middleEnd + shift;
+    const pair = { top, middle, index: i, shift, start, end };
+    if (time >= start && time <= end) return pair;
+    if (allowSelected && selectedCaptionId && (top.id === selectedCaptionId || (middle && middle.id === selectedCaptionId))) return pair;
+    priorPairEnd = end;
+  }
+  return null;
+}
+
+function dimensionStoryHeadTop(maskCanvas, W, H) {
+  if (!maskCanvas || !maskCanvas.width || !maskCanvas.height || typeof document === 'undefined') return null;
+  const probeW = 64;
+  const probeH = Math.max(64, Math.round(probeW * maskCanvas.height / maskCanvas.width));
+  if (!_dimensionStoryMaskProbe) {
+    _dimensionStoryMaskProbe = document.createElement('canvas');
+    _dimensionStoryMaskProbeCtx = _dimensionStoryMaskProbe.getContext('2d', { willReadFrequently: true });
+  }
+  if (!_dimensionStoryMaskProbeCtx) return null;
+  if (_dimensionStoryMaskProbe.width !== probeW || _dimensionStoryMaskProbe.height !== probeH) {
+    _dimensionStoryMaskProbe.width = probeW;
+    _dimensionStoryMaskProbe.height = probeH;
+  }
+  try {
+    _dimensionStoryMaskProbeCtx.clearRect(0, 0, probeW, probeH);
+    _dimensionStoryMaskProbeCtx.drawImage(maskCanvas, 0, 0, probeW, probeH);
+    const pixels = _dimensionStoryMaskProbeCtx.getImageData(0, 0, probeW, probeH).data;
+    for (let y = 0; y < probeH; y++) {
+      let hits = 0;
+      for (let x = 0; x < probeW; x++) {
+        if (pixels[(y * probeW + x) * 4 + 3] >= 48 && ++hits >= 3) return (y / probeH) * H;
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+let _dimensionStoryMaskProbeCtx = null;
+
+function dimensionStoryPairHeadTop(pair, time, maskCanvas, W, H, isPreview) {
+  const capKey = pair.top.id || `${pair.index}:${Number(pair.top.start) || 0}`;
+  const key = `${isPreview ? 'preview' : 'export'}:${W}x${H}:${capKey}`;
+  let state = _dimensionStoryHeadSamples.get(key);
+  if (!state) {
+    state = { samples: [], lastBucket: -1, frozen: false, value: null };
+    _dimensionStoryHeadSamples.set(key, state);
+    if (_dimensionStoryHeadSamples.size > 64) _dimensionStoryHeadSamples.delete(_dimensionStoryHeadSamples.keys().next().value);
+  }
+  const bucket = Math.floor(Math.max(0, time - pair.start) * 10);
+  if (!state.frozen && maskCanvas && time <= pair.start + 0.3 && bucket !== state.lastBucket) {
+    const headTop = dimensionStoryHeadTop(maskCanvas, W, H);
+    if (headTop !== null) state.samples.push(headTop);
+    state.lastBucket = bucket;
+  }
+  if (!state.frozen && time >= pair.start + 0.3) {
+    if (!state.samples.length && maskCanvas) {
+      const headTop = dimensionStoryHeadTop(maskCanvas, W, H);
+      if (headTop !== null) state.samples.push(headTop);
+    }
+    state.frozen = true;
+    if (state.samples.length) {
+      const ordered = state.samples.slice().sort((a, b) => a - b);
+      state.value = ordered[Math.floor(ordered.length / 2)];
+    }
+  }
+  if (state.value !== null) return state.value;
+  if (state.samples.length) {
+    const ordered = state.samples.slice().sort((a, b) => a - b);
+    return ordered[Math.floor(ordered.length / 2)];
+  }
+  return null;
+}
+
+function dimensionStoryTextWidth(ctx, text, tracking) {
+  const width = ctx.measureText(text).width;
+  const chars = Array.from(text);
+  return width + Math.max(0, chars.length - 1) * tracking;
+}
+
+function drawDimensionStoryTracked(ctx, text, cx, baseline, tracking) {
+  const chars = Array.from(text);
+  if ('letterSpacing' in ctx) {
+    const previous = ctx.letterSpacing;
+    ctx.letterSpacing = `${tracking}px`;
+    const width = ctx.measureText(text).width;
+    ctx.fillText(text, cx, baseline);
+    ctx.letterSpacing = previous;
+    return width;
+  }
+  const width = dimensionStoryTextWidth(ctx, text, tracking);
+  let x = cx - width / 2;
+  chars.forEach((char, i) => {
+    const charWidth = ctx.measureText(char).width;
+    ctx.fillText(char, x, baseline);
+    x += charWidth + (i < chars.length - 1 ? tracking : 0);
+  });
+  return width;
+}
+
+function drawDimensionStorySmallLine(ctx, smallWords, time, pairEnd, pairShift, cx, centerY, W, H, showAll, pairFade) {
+  if (!smallWords.length) return;
+  const fontSize = H * 0.0375;
+  const gap = fontSize * 0.2;
+  ctx.save();
+  ctx.font = `600 ${fontSize}px "Poppins", sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = H * 0.008;
+  ctx.shadowOffsetY = H * 0.002;
+  const widths = smallWords.map(word => ctx.measureText(word.text).width);
+  const fullWidth = widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, smallWords.length - 1);
+  let x = cx - fullWidth / 2;
+  smallWords.forEach((word, i) => {
+    const wordStart = word.start + pairShift;
+    const progress = showAll ? 1 : Math.max(0, Math.min(1, (time - wordStart) / 0.16));
+    if (progress > 0) {
+      const ease = 1 - Math.pow(1 - progress, 3);
+      ctx.globalAlpha = pairFade * 0.9 * ease;
+      ctx.save();
+      ctx.translate(-W * 0.018 * (1 - ease), 0);
+      ctx.fillText(word.text, x, centerY);
+      ctx.restore();
+    }
+    x += widths[i] + gap;
+  });
+  ctx.restore();
+}
+
+function drawDimensionStoryKeyWord(ctx, word, captionIndex, time, pairEnd, pairShift, cx, baseline, W, H, alpha, keyStyle, showAll, pairFade) {
+  if (!word) return;
+  const wordStart = word.start + pairShift;
+  const progress = showAll ? 1 : Math.max(0, Math.min(1, (time - wordStart) / 0.30));
+  if (progress <= 0 || pairFade <= 0) return;
+  const ease = 1 - Math.pow(1 - progress, 3);
+  const colors = DIMENSION_STORY_COLORS[Math.max(0, captionIndex) % DIMENSION_STORY_COLORS.length];
+  const cleanWord = word.text.toLowerCase().replace(/[^\p{L}\p{N}'’-]/gu, '');
+  const mixedItalicWords = new Set(['difference', 'detail', 'remembered', 'home']);
+  const italic = keyStyle === 'always' || (keyStyle === 'mixed' && mixedItalicWords.has(cleanWord));
+  const letterSize = H * 0.105;
+  const maxWidth = W * 0.8;
+  ctx.save();
+  let fontSize = letterSize;
+  ctx.font = `${italic ? 'italic ' : ''}800 ${fontSize}px "Poppins", sans-serif`;
+  let tracking = -fontSize * 0.02;
+  let measured = dimensionStoryTextWidth(ctx, word.text, tracking);
+  if (measured > maxWidth && measured > 0) {
+    fontSize *= maxWidth / measured;
+    ctx.font = `${italic ? 'italic ' : ''}800 ${fontSize}px "Poppins", sans-serif`;
+    tracking = -fontSize * 0.02;
+    measured = dimensionStoryTextWidth(ctx, word.text, tracking);
+  }
+  const topY = baseline - fontSize * 0.86;
+  const gradient = ctx.createLinearGradient(0, topY, 0, baseline + fontSize * 0.10);
+  gradient.addColorStop(0, colors[0]);
+  gradient.addColorStop(1, colors[1]);
+  const scale = 1.06 - 0.06 * ease;
+  const slide = W * 0.08 * (1 - ease);
+  ctx.translate(cx + slide, baseline);
+  ctx.scale(scale, scale);
+  ctx.translate(-cx, -baseline);
+  ctx.globalAlpha = pairFade * alpha * ease;
+  if ('filter' in ctx) {
+    try { ctx.filter = `blur(${H * 0.011 * (1 - ease)}px)`; } catch (_) {}
+  }
+  ctx.fillStyle = gradient;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  drawDimensionStoryTracked(ctx, word.text, cx, baseline, tracking);
+  ctx.restore();
+}
+
+function drawDimensionStoryReferencePass(frontCtx, behindCtx, time, style, W, H, isBehind, showAll, isPreview, personMaskCanvas) {
+  const pair = findDimensionStoryPair(S.captions, time, S.selectedCaptionId, Boolean(showAll));
+  if (!pair || !frontCtx) return;
+  const behindEnabled = style.dimensionStoryBehindPerson !== false && Boolean(isBehind && behindCtx && behindCtx !== frontCtx);
+  const headTop = behindEnabled ? dimensionStoryPairHeadTop(pair, time, personMaskCanvas, W, H, isPreview) : null;
+  const detected = headTop !== null;
+  const topSmallCenter = detected ? Math.max(H * 0.095, headTop - H * 0.073) : H * 0.105;
+  const middleSmallCenter = detected ? Math.max(H * 0.40, Math.min(H * 0.55, headTop + H * 0.285)) : H * 0.46;
+  const selectedPreviewPair = Boolean(showAll && S.selectedCaptionId && (pair.top.id === S.selectedCaptionId || (pair.middle && pair.middle.id === S.selectedCaptionId)));
+  const pairFade = selectedPreviewPair && (time < pair.start || time > pair.end)
+    ? 1
+    : Math.max(0, Math.min(1, (pair.end - time) / 0.16));
+  if (pairFade <= 0) return;
+
+  const topWords = dimensionStoryWordList(pair.top);
+  const middleWords = dimensionStoryWordList(pair.middle || { text: '', start: pair.end, end: pair.end });
+  const getParts = (words) => {
+    const keyIndex = words.findIndex(word => word.key);
+    const selectedKeyIndex = keyIndex >= 0 ? keyIndex : words.length - 1;
+    return { small: words.filter((_, i) => i !== selectedKeyIndex), key: words[selectedKeyIndex] || null };
+  };
+  const topParts = getParts(topWords);
+  const middleParts = getParts(middleWords);
+  const topCaptionIndex = Math.max(0, S.captions.indexOf(pair.top));
+  const middleCaptionIndex = pair.middle ? Math.max(0, S.captions.indexOf(pair.middle)) : topCaptionIndex + 1;
+  const topBaseline = topSmallCenter + H * 0.082;
+  const middleBaseline = middleSmallCenter + H * 0.06;
+  const keyStyle = ['mixed', 'always', 'never'].includes(style.dimensionStoryKeyStyle) ? style.dimensionStoryKeyStyle : 'mixed';
+  const topCtx = behindEnabled && detected ? behindCtx : frontCtx;
+
+  drawDimensionStorySmallLine(topCtx, topParts.small, time, pair.end, pair.shift, W / 2, topSmallCenter, W, H, showAll, pairFade);
+  drawDimensionStoryKeyWord(topCtx, topParts.key, topCaptionIndex, time, pair.end, pair.shift, W / 2, topBaseline, W, H, 1, keyStyle, showAll, pairFade);
+
+  drawDimensionStorySmallLine(frontCtx, middleParts.small, time, pair.end, pair.shift, W / 2, middleSmallCenter, W, H, showAll, pairFade);
+  drawDimensionStoryKeyWord(frontCtx, middleParts.key, middleCaptionIndex, time, pair.end, pair.shift, W / 2, middleBaseline, W, H, 0.625, keyStyle, showAll, pairFade);
+}
+
+function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview = false, personMaskCanvas = null) {
   if (window._debugMode) {
     window._capdbg2Keys = window._capdbg2Keys || new Set();
     const capdbg2Key = `${isPreview}|${W}x${H}|${S.style && S.style.lineSpacing}`;
@@ -12854,7 +13100,9 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   }
 
   try {
-    if (st && (st.videoTemplate === 'specialRealEstate' || (S.realEstateConfig && S.realEstateConfig.enabled))) {
+    if (st && st.id === 'dimension_story') {
+      drawDimensionStoryReferencePass(ctxFore, ctxBehind, t, st, W, H, isBehind, showAll, isPreview, personMaskCanvas);
+    } else if (st && (st.videoTemplate === 'specialRealEstate' || (S.realEstateConfig && S.realEstateConfig.enabled))) {
       drawSpecialRealEstateTemplate(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
     } else {
       const fontScale = (typeof S.style?.fontScale === 'number' && S.style.fontScale > 0)
@@ -14288,7 +14536,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Invalidate stale caches so old deleted duplicates never persist
-    const CURRENT_PRESET_VER = 'v7.30.0';
+    const CURRENT_PRESET_VER = 'v7.34.0';
     try {
       if (localStorage.getItem('cs_preset_version') !== CURRENT_PRESET_VER) {
         localStorage.removeItem('cs_presets_cache');
@@ -16988,11 +17236,13 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     if (!card) return;
     const isBehind = Boolean(
       S.style && (
+        S.style.id !== 'dimension_story' && (
         S.style.dualPlaneHero ||
         S.style.behindPerson ||
         S.style.depthAccent ||
         (S.style.id && S.style.id.startsWith('dual_plane')) ||
         (S.style.roles && S.style.roles.accent && S.style.roles.accent.layer === 'behind')
+        )
       )
     );
     card.classList.toggle('hidden', !isBehind);
@@ -17017,6 +17267,21 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     const curGlow = Math.round(S.style?.behindGlowSize != null ? S.style.behindGlowSize : 12);
     if (glowSlider) glowSlider.value = String(curGlow);
     if (valGlow) valGlow.textContent = `${curGlow}px`;
+  }
+
+  function syncDimensionStoryUI() {
+    const card = $('cardDimensionStorySettings');
+    const isDimensionStory = Boolean(S.style && S.style.id === 'dimension_story');
+    if (card) card.classList.toggle('hidden', !isDimensionStory);
+    if (!isDimensionStory) return;
+    if (typeof S.style.dimensionStoryBehindPerson !== 'boolean') S.style.dimensionStoryBehindPerson = true;
+    const behind = S.style.dimensionStoryBehindPerson;
+    S.style.behindPerson = behind;
+    S.style.depthAccent = behind;
+    const behindToggle = $('chkDimensionStoryBehindPerson');
+    if (behindToggle) behindToggle.checked = behind;
+    const keyStyle = $('selectDimensionStoryKeyStyle');
+    if (keyStyle) keyStyle.value = ['mixed', 'always', 'never'].includes(S.style.dimensionStoryKeyStyle) ? S.style.dimensionStoryKeyStyle : 'mixed';
   }
 
   function syncEditorialUI() {
@@ -17059,6 +17324,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   function syncBehindSliders() {
     syncDualPlaneUI();
+    syncDimensionStoryUI();
     syncEditorialUI();
   }
 
@@ -18008,6 +18274,27 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         if (!S.style) S.style = {};
         S.style.customHeroKeyword = e.target.value.trim();
         S.customHeroKeyword = S.style.customHeroKeyword;
+        renderCanvas();
+      });
+    }
+
+    const chkDimensionStoryBehindPerson = $('chkDimensionStoryBehindPerson');
+    if (chkDimensionStoryBehindPerson) {
+      chkDimensionStoryBehindPerson.addEventListener('change', (e) => {
+        if (!S.style || S.style.id !== 'dimension_story') return;
+        const enabled = Boolean(e.target.checked);
+        S.style.dimensionStoryBehindPerson = enabled;
+        S.style.behindPerson = enabled;
+        S.style.depthAccent = enabled;
+        if (enabled) ensureSegmenterLoaded().catch(() => {});
+        renderCanvas();
+      });
+    }
+    const selectDimensionStoryKeyStyle = $('selectDimensionStoryKeyStyle');
+    if (selectDimensionStoryKeyStyle) {
+      selectDimensionStoryKeyStyle.addEventListener('change', (e) => {
+        if (!S.style || S.style.id !== 'dimension_story') return;
+        S.style.dimensionStoryKeyStyle = ['mixed', 'always', 'never'].includes(e.target.value) ? e.target.value : 'mixed';
         renderCanvas();
       });
     }
@@ -19587,6 +19874,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   }
 
   function drawAutoEmojis(ctx, activeCap, words, t, st, W, H) {
+    if (st && st.id === 'dimension_story') return;
     if (S.autoEmojis === 'off') return;
     if (!words || !words.length) return;
 
@@ -21061,11 +21349,25 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
       t = (vid && typeof vid.currentTime === 'number') ? vid.currentTime : 0;
       const candidates = S.captions.filter(c => t >= c.start && t <= c.end);
       activeCap = candidates.length > 0 ? candidates[candidates.length - 1] : null;
+      const isDimensionStory = Boolean(S.style && S.style.id === 'dimension_story');
+      if (isDimensionStory) {
+        const dimensionPair = findDimensionStoryPair(S.captions, t, S.selectedCaptionId, Boolean(vid && vid.paused));
+        activeCap = dimensionPair ? dimensionPair.top : null;
+      }
       if (!activeCap && vid.paused && S.selectedCaptionId) {
-        activeCap = S.captions.find(c => c.id === S.selectedCaptionId) || null;
+        if (!isDimensionStory) activeCap = S.captions.find(c => c.id === S.selectedCaptionId) || null;
       }
 
       // Requirement 6: Do less work when nothing changes / no active caption
+      if (!activeCap && isDimensionStory) {
+        drawWatermark(ctx, w, h);
+        if (isPreview) {
+          const elapsed = performance.now() - drawStart;
+          recordPreviewDrawTime(elapsed);
+          updateDebugBadge(elapsed, effQuality);
+        }
+        return;
+      }
       if (!activeCap) {
         if (S.captions.length > 0) {
           // Keep most recently finished caption on screen during brief speech pauses (< 1.2s)
@@ -21291,7 +21593,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
             }
 
             // Draw behind typography onto behindCtx
-            if (activeCap) drawCanvasTypography(ctx, isBehindStyle ? (behindCtx || ctx) : ctx, activeCap, words, t, S.style || {}, w, h, isBehindStyle, isShowAll, isPreview);
+            if (activeCap) drawCanvasTypography(ctx, isBehindStyle ? (behindCtx || ctx) : ctx, activeCap, words, t, S.style || {}, w, h, isBehindStyle, isShowAll, isPreview, lastLiveMaskCanvas);
 
             // Draw person cutout onto personCanvas
             if (personCtx && vid && vid.readyState >= 2 && lastLiveMaskCanvas) {
@@ -23495,7 +23797,10 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
         // Binary/fast caption lookup by time (for Editorial Depth Stack, linger up to +0.55s in pauses so short captions sit longer)
         const exportCaps = S.captions.filter(c => t >= c.start && t <= c.end);
         let activeCap = exportCaps.length > 0 ? exportCaps[exportCaps.length - 1] : null;
-        if (!activeCap && S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne')) {
+        if (S.style && S.style.id === 'dimension_story') {
+          const dimensionPair = findDimensionStoryPair(S.captions, t, null, false);
+          activeCap = dimensionPair ? dimensionPair.top : null;
+        } else if (!activeCap && S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne')) {
           activeCap = findLatestLingerCaption(S.captions, t, 0.85);
         }
 
@@ -23803,7 +24108,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
 
             // Separate lines into behind and front contexts
             const _tCapBehind0 = performance.now();
-            drawCanvasTypography(segExportForeCtx, isBehindStyle ? segExportBehindCtx : null, activeCap, words, t, S.style || {}, W, H, isBehindStyle, false);
+            drawCanvasTypography(segExportForeCtx, isBehindStyle ? segExportBehindCtx : null, activeCap, words, t, S.style || {}, W, H, isBehindStyle, false, false, maskCanvas);
             dbgCaptionMs += (performance.now() - _tCapBehind0);
 
             // PROBLEM A Point 3 & 4: Check mask validity and log
