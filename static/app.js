@@ -5101,25 +5101,76 @@ function drawDimensionStoryReferencePass(ctxFore, cap, words, t, st, W, H, showA
   });
 
   ctxFore.save();
-  ctxFore.globalAlpha *= alpha;
-  ctxFore.font = `800 ${place.size}px ${family}`;
-  ctxFore.textAlign = 'center';
-  ctxFore.textBaseline = 'alphabetic';
-  if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = '-0.015em';
-  const maxWidth = W * 0.88;
-  const measured = ctxFore.measureText(phrase).width;
-  if (measured > maxWidth && measured > 0) {
-    const fitSize = Math.max(Math.round(H * 0.026), Math.floor(place.size * maxWidth / measured));
-    ctxFore.font = `800 ${fitSize}px ${family}`;
+  try {
+    ctxFore.globalAlpha *= alpha;
+    ctxFore.textAlign = 'center';
+    ctxFore.textBaseline = 'alphabetic';
+    if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = '-0.015em';
+
+    // Captions can contain long names or Hinglish words. Fit the complete text,
+    // then wrap only when a readable one-line size cannot fit the video width.
+    const maxWidth = W * 0.88;
+    const minSize = Math.max(12, Math.min(place.size, Math.round(H * 0.022)));
+    let fontSize = Math.max(12, place.size);
+    const measureAt = (size, value) => {
+      ctxFore.font = `800 ${size}px ${family}`;
+      return ctxFore.measureText(value).width;
+    };
+    const fullWidth = measureAt(fontSize, phrase);
+    if (fullWidth > maxWidth && fullWidth > 0) {
+      fontSize = Math.max(minSize, Math.floor(fontSize * maxWidth / fullWidth));
+    }
+
+    let lines = [phrase];
+    if (measureAt(fontSize, phrase) > maxWidth) {
+      lines = [];
+      let line = '';
+      const pushLongWord = word => {
+        let piece = '';
+        for (const char of word) {
+          if (piece && measureAt(fontSize, piece + char) > maxWidth) {
+            lines.push(piece);
+            piece = char;
+          } else {
+            piece += char;
+          }
+        }
+        return piece;
+      };
+      for (const word of phrase.split(/\s+/)) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (measureAt(fontSize, candidate) <= maxWidth) {
+          line = candidate;
+          continue;
+        }
+        if (line) lines.push(line);
+        line = measureAt(fontSize, word) <= maxWidth ? word : pushLongWord(word);
+      }
+      if (line) lines.push(line);
+    }
+
+    // Keep every wrapped line above the tracked crown and inside the safe top.
+    const availableHeight = Math.max(minSize * 1.2, place.headCrownY - Math.round(H * 0.025));
+    const lineHeight = fontSize * 1.08;
+    if (lines.length * lineHeight > availableHeight) {
+      fontSize = Math.max(12, Math.min(fontSize, Math.floor(availableHeight / (lines.length * 1.08))));
+    }
+    ctxFore.font = `800 ${fontSize}px ${family}`;
+    const finalLineHeight = fontSize * 1.08;
+    const bottomBaseline = Math.min(place.baseY, place.headCrownY - Math.max(1, Math.round(fontSize * 0.08)));
+    const firstBaseline = bottomBaseline - (lines.length - 1) * finalLineHeight;
+    const lift = showAll ? 0 : Math.round((1 - entrance) * H * 0.008);
+    ctxFore.shadowColor = 'rgba(0, 0, 0, 0.62)';
+    ctxFore.shadowBlur = Math.max(3, Math.round(H * 0.006));
+    ctxFore.shadowOffsetX = 0;
+    ctxFore.shadowOffsetY = Math.max(1, Math.round(H * 0.002));
+    ctxFore.fillStyle = '#FFFFFF';
+    lines.forEach((line, index) => {
+      ctxFore.fillText(line, Math.round(W * 0.5), firstBaseline + index * finalLineHeight + lift, maxWidth);
+    });
+  } finally {
+    ctxFore.restore();
   }
-  const lift = showAll ? 0 : Math.round((1 - entrance) * H * 0.008);
-  ctxFore.shadowColor = 'rgba(0, 0, 0, 0.62)';
-  ctxFore.shadowBlur = Math.max(3, Math.round(H * 0.006));
-  ctxFore.shadowOffsetX = 0;
-  ctxFore.shadowOffsetY = Math.max(1, Math.round(H * 0.002));
-  ctxFore.fillStyle = '#FFFFFF';
-  ctxFore.fillText(phrase, Math.round(W * 0.5), place.baseY + lift);
-  ctxFore.restore();
 }
 
 function drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview) {
@@ -15556,12 +15607,12 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     // Keep the fallback identical to the curated server catalog.
     if (!S.presets || S.presets.length === 0) {
       S.presets = [
-        { id: 'dimension_story', name: 'Dimension Story', category: 'behind', badge: 'HEAD TRACK', previewWord: 'Some homes get', layout: 'line', animation: 'fade', wordsPerCaption: 5, position: 0.12, behindPerson: true, depthAccent: true, depthAccentY: 0.20, personAwarePlacement: true, depthWordStrategy: 'clean-line-above-subject', depthBehindWordRatio: 0, editorialOpacity: 1, highlightColor: '#FFFFFF', baseColor: '#FFFFFF', fontFamily: 'Inter', fontScale: 1, textCase: 'asIs', key: { font: 'Inter', color: '#FFFFFF', bold: true, weight: 800, upper: false }, filler: { font: 'Inter', color: '#FFFFFF', bold: true, weight: 800, upper: false } },
-        { id: 'soft_focus', name: 'Soft Focus', category: 'popular', badge: 'CINEMA', previewWord: 'TAKE IT SLOW', layout: 'line', animation: 'fade', wordsPerCaption: 5, position: 0.77, highlightColor: '#B8D8D0', baseColor: '#F5F2EA', key: { font: 'Cormorant Garamond', color: '#B8D8D0', bold: true, italic: true }, filler: { font: 'Cormorant Garamond', color: '#F5F2EA' } },
+        { id: 'dimension_story', name: 'Dimension Story', category: 'behind', badge: 'HEAD TRACK', previewWord: 'Some homes get', layout: 'line', animation: 'fade', wordsPerCaption: 5, position: 0.12, behindPerson: true, depthAccent: true, depthAccentY: 0.20, personAwarePlacement: true, depthWordStrategy: 'clean-line-above-subject', depthBehindWordRatio: 0, highlightColor: '#FFFFFF', baseColor: '#FFFFFF', fontFamily: 'Inter', fontScale: 1, textCase: 'asIs', key: { font: 'Inter', color: '#FFFFFF', bold: true, weight: 800, upper: false }, filler: { font: 'Inter', color: '#FFFFFF', bold: true, weight: 800, upper: false } },
+        { id: 'soft_focus', name: 'Soft Focus', category: 'popular', badge: 'CINEMA', previewWord: 'TAKE IT SLOW', layout: 'line', animation: 'fade', wordsPerCaption: 4, position: 0.77, highlightColor: '#B8D8D0', baseColor: '#F5F2EA', key: { font: 'Cormorant Garamond', color: '#B8D8D0', bold: true, italic: true }, filler: { font: 'Cormorant Garamond', color: '#F5F2EA' } },
         { id: 'paper_relay', name: 'Paper Relay', category: 'editorial', badge: 'PRINT', previewWord: 'A NEW PAGE', layout: 'stack', animation: 'fade', wordsPerCaption: 5, position: 0.76, highlightColor: '#E35E43', baseColor: '#F7F1E6', key: { font: 'Bodoni Moda', color: '#E35E43', bold: true, italic: true }, filler: { font: 'Space Mono', color: '#F7F1E6', upper: true } },
-        { id: 'halo_signal', name: 'Halo Signal', category: 'neon', badge: 'LIGHT', previewWord: 'STAY BRIGHT', layout: 'line', animation: 'glow', wordsPerCaption: 5, position: 0.74, highlightColor: '#67E8F9', baseColor: '#F1F5F9', key: { font: 'Syne', color: '#67E8F9', bold: true, weight: 800, glow: '#67E8F9', glowSize: 0.075 }, filler: { font: 'Inter', color: '#F1F5F9' } },
+        { id: 'halo_signal', name: 'Halo Signal', category: 'neon', badge: 'LIGHT', previewWord: 'STAY BRIGHT', layout: 'line', animation: 'glow', wordsPerCaption: 3, position: 0.74, highlightColor: '#67E8F9', baseColor: '#F1F5F9', key: { font: 'Syne', color: '#67E8F9', bold: true, weight: 800, glow: '#67E8F9', glowSize: 0.075 }, filler: { font: 'Inter', color: '#F1F5F9' } },
         { id: 'hinglish_heartbeat', name: 'Hinglish Heartbeat', category: 'desi', badge: 'DESI TYPE', previewWord: 'DIL SE BOLD', layout: 'stack', animation: 'pop', wordsPerCaption: 5, position: 0.76, highlightColor: '#F06A51', baseColor: '#FFF3E7', key: { font: 'Poppins', color: '#F06A51', bold: true, italic: true }, filler: { font: 'Poppins', color: '#FFF3E7' } },
-        { id: 'estate_frame', name: 'Estate Frame', category: 'editorial', badge: 'PROPERTY', previewWord: 'SPACE TO LIVE', layout: 'stack', animation: 'slide-up', wordsPerCaption: 5, position: 0.73, highlightColor: '#55C7B4', baseColor: '#F4F1E9', key: { font: 'Montserrat', color: '#55C7B4', bold: true, upper: true }, filler: { font: 'DM Serif Display', color: '#F4F1E9' } }
+        { id: 'estate_frame', name: 'Estate Frame', category: 'editorial', badge: 'PROPERTY', previewWord: 'SPACE TO LIVE', layout: 'stack', animation: 'slide-up', wordsPerCaption: 4, position: 0.73, highlightColor: '#55C7B4', baseColor: '#F4F1E9', key: { font: 'Montserrat', color: '#55C7B4', bold: true, upper: true }, filler: { font: 'DM Serif Display', color: '#F4F1E9' } }
       ];
     }
     // 1. Instant cache load: render immediately so screen is never blank
@@ -18354,7 +18405,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   function syncEditorialUI() {
     const card = $('cardEditorialSettings');
     if (!card) return;
-    const isEditorial = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne' || S.style.id === 'dimension_story'));
+    const isEditorial = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne'));
     card.classList.toggle('hidden', !isEditorial);
     if (!isEditorial) return;
 
@@ -22535,7 +22586,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
       ctx.scale(dpr, dpr);
 
       if (behindCanvas) {
-        const isEdPreset = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne' || S.style.id === 'dimension_story'));
+        const isEdPreset = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne'));
         const edBlend = isEdPreset ? (S.style.editorialBlend || S.style.blendMode || 'overlay') : '';
         behindCanvas.style.mixBlendMode = (edBlend && edBlend !== 'normal') ? edBlend : '';
         behindCanvas.style.opacity = isEdPreset ? String(S.style.editorialOpacity != null ? S.style.editorialOpacity : 0.85) : '';
@@ -25341,7 +25392,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
               console.log('[BEHIND]', exportFrameIndex, maskOk ? 'mask ok' : 'mask missing');
             }
 
-            const isEdPreset = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne' || S.style.id === 'dimension_story'));
+            const isEdPreset = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne'));
             const edBlend = isEdPreset ? (S.style.editorialBlend || S.style.blendMode || 'overlay') : null;
             const edOpacity = isEdPreset ? Number(S.style.editorialOpacity != null ? S.style.editorialOpacity : 0.85) : 1.0;
             const drawBehindSegCanvas = () => {

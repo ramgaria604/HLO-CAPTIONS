@@ -1,5 +1,6 @@
 import unittest
 import os
+import re
 import tempfile
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -28,7 +29,7 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
             self.assertEqual(preset.get("depthWordStrategy"), "clean-line-above-subject")
             self.assertEqual(preset.get("depthBehindWordRatio"), 0.0)
         dimension_story = next(p for p in depth_styles if p["id"] == "dimension_story")
-        self.assertEqual(dimension_story.get("editorialOpacity"), 1.0)
+        self.assertNotIn("editorialOpacity", dimension_story)
         self.assertTrue(dimension_story.get("personAwarePlacement"))
         self.assertEqual(dimension_story.get("previewWord"), "Some homes get")
         self.assertNotIn("editorialPalette", dimension_story)
@@ -66,6 +67,60 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         css = (Path(app.__file__).parent / "static" / "style.css").read_text(encoding="utf-8")
         self.assertIn("var(--preset-accent, #38BDF8)", css)
         self.assertIn("-webkit-line-clamp: 2", css)
+
+    def test_dimension_story_has_independent_head_tracked_rendering(self):
+        root = Path(app.__file__).parent
+        app_js = (root / "static" / "app.js").read_text(encoding="utf-8")
+        styles_py = (root / "styles.py").read_text(encoding="utf-8")
+        self.assertIn("function drawDimensionStoryReferencePass", app_js)
+        self.assertIn("for (const char of word)", app_js)
+        self.assertIn("lines.forEach((line, index)", app_js)
+        self.assertIn(
+            "const isEdPreset = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne'));",
+            app_js,
+        )
+        self.assertNotIn(
+            "const isEdPreset = Boolean(S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne' || S.style.id === 'dimension_story'));",
+            app_js,
+        )
+        self.assertNotIn('"spatial_sandwich_syne", "dimension_story"', styles_py)
+
+    def test_browser_fallback_matches_server_preset_catalog(self):
+        presets = app.stylelib.load_presets()
+        app_js = (Path(app.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
+        fallback_start = app_js.index("S.presets = [", app_js.index("if (!S.presets"))
+        fallback_end = app_js.index("\n      ];", fallback_start)
+        fallback_text = app_js[fallback_start:fallback_end]
+        fallback = {}
+        for line in fallback_text.splitlines():
+            id_match = re.search(r"\bid: '([^']+)'", line)
+            if not id_match:
+                continue
+            preset_id = id_match.group(1)
+            fields = {}
+            for key in ("category", "badge", "previewWord", "layout", "animation", "highlightColor", "baseColor"):
+                match = re.search(rf"\b{key}: '([^']*)'", line)
+                fields[key] = match.group(1) if match else None
+            for key in ("wordsPerCaption", "position"):
+                match = re.search(rf"\b{key}: ([0-9.]+)", line)
+                fields[key] = float(match.group(1)) if match else None
+            fallback[preset_id] = fields
+
+        expected = {
+            preset["id"]: {
+                "category": preset["category"],
+                "badge": preset["badge"],
+                "previewWord": preset["previewWord"],
+                "layout": preset["layout"],
+                "animation": preset["animation"],
+                "highlightColor": preset["highlightColor"],
+                "baseColor": preset["baseColor"],
+                "wordsPerCaption": float(preset["wordsPerCaption"]),
+                "position": float(preset["position"]),
+            }
+            for preset in presets
+        }
+        self.assertEqual(fallback, expected)
 
     def test_mobile_editor_tabs_route_through_the_canonical_dock_and_stay_visible(self):
         root = Path(app.__file__).parent

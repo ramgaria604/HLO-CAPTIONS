@@ -1810,7 +1810,7 @@ def load_presets():
          "position": 0.12, "behindPerson": True, "depthAccent": True, "depthAccentY": 0.20,
          "subtitlePosition": 0.12, "personAwarePlacement": True,
          "depthWordStrategy": "clean-line-above-subject", "depthBehindWordRatio": 0.0,
-         "editorialOpacity": 1.0, "highlightColor": "#FFFFFF", "baseColor": "#FFFFFF",
+         "highlightColor": "#FFFFFF", "baseColor": "#FFFFFF",
          "fontFamily": "Inter", "fontScale": 1.0, "textCase": "asIs",
          "key": role("Inter", "Arial", 0.045, "#FFFFFF", bold=True, weight=800, upper=False,
                       shadow=0.055, shadowColor="rgba(0, 0, 0, 0.78)"),
@@ -2549,7 +2549,7 @@ def build_stack_ass(captions, style, W, H, layer_filter="all"):
 
             continue
 
-        if style.get("id") in ("editorial_depth_stack", "spatial_sandwich_syne", "dimension_story"):
+        if style.get("id") in ("editorial_depth_stack", "spatial_sandwich_syne"):
             # Editorial Depth Stack: Big Anchor Word comes first (or user-marked key word),
             # starts immediately at card start so it never disappears fast,
             # and stays Top behind the speaker's head crown (matching reference video).
