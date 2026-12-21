@@ -1,6 +1,7 @@
 import unittest
 import os
 import re
+import json
 import tempfile
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -10,17 +11,18 @@ import app
 
 
 class HinglishTranscriptionNormalizationTests(unittest.TestCase):
-    def test_preset_picker_exposes_four_renderer_backed_aesthetic_styles(self):
+    def test_preset_picker_exposes_curated_styles_and_restored_main_presets(self):
         presets = app.stylelib.load_presets()
         ids = [preset["id"] for preset in presets]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(ids, [
             "torn_zine_cutout", "porcelain_editorial_ribbon",
             "holo_aura_pill", "velvet_spotlight_line",
+            "dubai_luxury_stack", "crazy_sunset_stack", "special_real_estate",
         ])
         self.assertEqual(
             {preset["category"] for preset in presets},
-            {"popular", "editorial", "neon"},
+            {"popular", "editorial", "neon", "real-estate", "viral"},
         )
         depth_styles = [preset for preset in presets if preset.get("behindPerson") or preset.get("depthAccent")]
         self.assertEqual(depth_styles, [])
@@ -39,6 +41,13 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
             self.assertNotIn(removed_id, ids)
         self.assertNotIn("cobalt_archive", ids)
         self.assertNotIn("saffron_editorial", ids)
+        source = json.loads((Path(app.__file__).parent / "static" / "duo_presets" / "duo_presets.json").read_text(encoding="utf-8"))
+        source_by_id = {preset["id"]: preset for preset in source}
+        for preset_id in ("dubai_luxury_stack", "crazy_sunset_stack"):
+            self.assertEqual(presets[ids.index(preset_id)], source_by_id[preset_id])
+        special = presets[ids.index("special_real_estate")]
+        self.assertEqual(special["videoTemplate"], "specialRealEstate")
+        self.assertEqual(special["position"], 0.50)
 
     def test_preset_cards_use_each_templates_accent_instead_of_shared_yellow_fallback(self):
         presets = app.stylelib.load_presets()
@@ -93,6 +102,9 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         fallback_start = app_js.index("S.presets = [", app_js.index("if (!S.presets"))
         fallback_end = app_js.index("\n      ];", fallback_start)
         fallback_text = app_js[fallback_start:fallback_end]
+        source_match = re.search(r"\.\.\.JSON\.parse\(String\.raw`(.*?)`\)", fallback_text, re.DOTALL)
+        self.assertIsNotNone(source_match)
+        full_fallback_presets = json.loads(source_match.group(1))
         fallback = {}
         for line in fallback_text.splitlines():
             id_match = re.search(r"\bid: '([^']+)'", line)
@@ -107,18 +119,23 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
                 match = re.search(rf"\b{key}: ([0-9.]+)", line)
                 fields[key] = float(match.group(1)) if match else None
             fallback[preset_id] = fields
+        for preset in full_fallback_presets:
+            fallback[preset["id"]] = {
+                key: preset.get(key)
+                for key in ("category", "badge", "previewWord", "layout", "animation", "highlightColor", "baseColor", "wordsPerCaption", "position")
+            }
 
         expected = {
             preset["id"]: {
-                "category": preset["category"],
-                "badge": preset["badge"],
-                "previewWord": preset["previewWord"],
-                "layout": preset["layout"],
-                "animation": preset["animation"],
-                "highlightColor": preset["highlightColor"],
-                "baseColor": preset["baseColor"],
-                "wordsPerCaption": float(preset["wordsPerCaption"]),
-                "position": float(preset["position"]),
+                "category": preset.get("category"),
+                "badge": preset.get("badge"),
+                "previewWord": preset.get("previewWord"),
+                "layout": preset.get("layout"),
+                "animation": preset.get("animation"),
+                "highlightColor": preset.get("highlightColor"),
+                "baseColor": preset.get("baseColor"),
+                "wordsPerCaption": float(preset["wordsPerCaption"]) if preset.get("wordsPerCaption") is not None else None,
+                "position": float(preset["position"]) if preset.get("position") is not None else None,
             }
             for preset in presets
         }

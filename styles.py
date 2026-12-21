@@ -570,6 +570,7 @@ def load_presets():
             print("Warning: could not load special_presets.json:", se)
 
     # Load 31 Duo Presets Pack
+    duo_data = []
     duo_json = os.path.join(os.path.dirname(__file__), "static", "duo_presets", "duo_presets.json")
     if os.path.exists(duo_json):
         try:
@@ -1802,6 +1803,11 @@ def load_presets():
         },
     ])
 
+    # Keep the two dedicated stack renderers from the existing duo pack in the
+    # public catalog. They carry the complete role, fill, timing, and placement
+    # settings parsed above, so do not recreate them as reduced UI-only styles.
+    public_duo_by_id = {preset.get("id"): preset for preset in duo_data if preset.get("id")}
+
     # A small public catalog backed by dedicated renderers, not minor color variants.
     # Legacy style definitions above remain available to already-saved projects.
     catalog = [
@@ -1834,6 +1840,22 @@ def load_presets():
          "filler": role("Poppins", "Arial", 0.058, "#F4EFFA", bold=True, weight=500,
                         shadow=0.055, shadowColor="rgba(8, 5, 14, 0.92)")},
     ]
+    catalog.extend(
+        public_duo_by_id[preset_id]
+        for preset_id in ("dubai_luxury_stack", "crazy_sunset_stack")
+        if preset_id in public_duo_by_id
+    )
+    catalog.append({
+        "id": "special_real_estate",
+        "name": "Special Real Estate",
+        "category": "real-estate",
+        "videoTemplate": "specialRealEstate",
+        "behindPerson": False,
+        "highlightColor": "#fde047",
+        "fontFamily": "Montserrat",
+        "fontScale": 1.0,
+        "position": 0.50,
+    })
     return catalog
 
 
