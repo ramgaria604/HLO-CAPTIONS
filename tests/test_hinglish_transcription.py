@@ -9,20 +9,24 @@ import app
 
 
 class HinglishTranscriptionNormalizationTests(unittest.TestCase):
-    def test_preset_picker_matches_the_current_curated_catalog(self):
+    def test_preset_picker_exposes_the_rebuilt_distinct_catalog(self):
         presets = app.stylelib.load_presets()
         ids = [preset["id"] for preset in presets]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(ids), 15)
-        self.assertIn("noir_atelier", ids)
-        self.assertIn("prism_afterglow", ids)
-        self.assertIn("dimension_story", ids)
-        self.assertIn("chrome_liquid_mercury", ids)
-        self.assertIn("side_by_side_depth", ids)
+        self.assertIn("rift_depth", ids)
+        self.assertIn("split_frequency", ids)
+        self.assertIn("hinglish_heartbeat", ids)
+        self.assertIn("estate_frame", ids)
+        self.assertEqual(
+            {preset["category"] for preset in presets},
+            {"popular", "viral", "behind", "dynamic", "editorial", "neon", "desi", "retro"},
+        )
         for removed_id in (
             "adaptive_estate_flex", "aurora_spatial_depth",
             "spatial_sandwich_syne", "real_estate_depth_split",
-            "sufi_divine_depth",
+            "sufi_divine_depth", "noir_atelier", "prism_afterglow",
+            "dimension_story", "chrome_liquid_mercury", "side_by_side_depth",
         ):
             self.assertNotIn(removed_id, ids)
         self.assertNotIn("cobalt_archive", ids)

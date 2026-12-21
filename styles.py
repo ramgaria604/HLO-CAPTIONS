@@ -1802,26 +1802,91 @@ def load_presets():
         },
     ])
 
-    # Curated picker: expose only distinct, signature designs with a clear visual
-    # identity. Warm yellow/gold variants and near-duplicate basic styles stay out
-    # of the picker; existing projects still carry their saved style data.
-    curated_order = [
-        "chrome_liquid_mercury", "editorial_zine_dynamic", "torn_zine_cutout",
-        "holo_aura_pill", "word_rise_cascade", "prism_tile_kinetic",
-        # Keep the three strongest, visually distinct depth treatments. The
-        # estate/aurora/sandwich variants repeated the same stacked hero layout.
-        "prism_glass_depth", "celestial_monolith", "editorial_depth_stack",
-        "sky_kinetic_duo", "kold_cinematic", "side_by_side_depth",
-        "noir_atelier", "prism_afterglow", "dimension_story",
+    # One replacement catalog for the picker. These designs share the same
+    # editable word timing and placement model, while each has its own type,
+    # palette, layout, and motion. The older renderer definitions above remain
+    # available for projects that already saved one of those style IDs.
+    catalog = [
+        {"id": "rift_depth", "name": "Rift Depth", "category": "behind", "badge": "DEPTH",
+         "previewWord": "MAKE SPACE", "layout": "stack", "animation": "slide-up", "wordsPerCaption": 3,
+         "position": 0.55, "behindPerson": True, "depthAccent": True, "depthAccentY": 0.31,
+         "subtitlePosition": 0.72, "highlightColor": "#E64052", "baseColor": "#F8F4EE",
+         "key": role("Anton", "Arial", 0.118, "#E64052", bold=True, weight=900, upper=True, shadow=0.08),
+         "filler": role("DM Serif Display", "Georgia", 0.052, "#F8F4EE", bold=False, weight=400, shadow=0.06)},
+        {"id": "halo_signal", "name": "Halo Signal", "category": "neon", "badge": "LIGHT",
+         "previewWord": "STAY BRIGHT", "layout": "line", "animation": "glow", "wordsPerCaption": 3,
+         "position": 0.74, "highlightColor": "#67E8F9", "baseColor": "#F1F5F9",
+         "key": role("Syne", "Arial", 0.082, "#67E8F9", bold=True, weight=800, upper=True, glow="#67E8F9", glowSize=0.075),
+         "filler": role("Inter", "Arial", 0.058, "#F1F5F9", bold=True, weight=600, shadow=0.045)},
+        {"id": "paper_relay", "name": "Paper Relay", "category": "editorial", "badge": "PRINT",
+         "previewWord": "A NEW PAGE", "layout": "stack", "animation": "fade", "wordsPerCaption": 4,
+         "position": 0.73, "highlightColor": "#F36B4F", "baseColor": "#F7F1E6", "pill": "#F7F1E6",
+         "key": role("Bodoni Moda", "Georgia", 0.077, "#F36B4F", bold=True, weight=700, italic=True),
+         "filler": role("Space Mono", "monospace", 0.045, "#F7F1E6", bold=True, weight=700, upper=True, track=0.04)},
+        {"id": "soft_focus", "name": "Soft Focus", "category": "popular", "badge": "CINEMA",
+         "previewWord": "TAKE IT SLOW", "layout": "line", "animation": "fade", "wordsPerCaption": 4,
+         "position": 0.77, "highlightColor": "#B8D8D0", "baseColor": "#F5F2EA",
+         "key": role("Cormorant Garamond", "Georgia", 0.083, "#B8D8D0", bold=True, weight=700, italic=True),
+         "filler": role("Cormorant Garamond", "Georgia", 0.067, "#F5F2EA", bold=False, weight=600)},
+        {"id": "mono_impact", "name": "Mono Impact", "category": "viral", "badge": "IMPACT",
+         "previewWord": "NO SHORTCUTS", "layout": "line", "animation": "pop", "wordsPerCaption": 3,
+         "position": 0.75, "highlightColor": "#F2F4F8", "baseColor": "#CAD0D9",
+         "key": role("Archivo Black", "Arial", 0.094, "#F2F4F8", bold=True, weight=900, upper=True, track=0.015, outline=0.0015, outlineColor="#20242D"),
+         "filler": role("Space Mono", "monospace", 0.046, "#CAD0D9", bold=True, weight=700, upper=True)},
+        {"id": "blueprint_echo", "name": "Blueprint Echo", "category": "behind", "badge": "ECHO",
+         "previewWord": "THINK BIGGER", "layout": "stack", "animation": "slide-left", "wordsPerCaption": 3,
+         "position": 0.52, "behindPerson": True, "depthAccent": True, "depthAccentY": 0.3,
+         "subtitlePosition": 0.72, "highlightColor": "#69A8FF", "baseColor": "#EAF2FF",
+         "key": role("Bowlby One", "Arial", 0.103, "#69A8FF", bold=True, weight=900, italic=True, upper=True, shadow=0.08),
+         "filler": role("Inter", "Arial", 0.051, "#EAF2FF", bold=True, weight=600)},
+        {"id": "cutline_editorial", "name": "Cutline Editorial", "category": "editorial", "badge": "CUT / TYPE",
+         "previewWord": "THE NEXT CHAPTER", "layout": "stack", "animation": "slide-up", "wordsPerCaption": 4,
+         "position": 0.76, "highlightColor": "#F27A5E", "baseColor": "#F9F4E9",
+         "key": role("Bebas Neue", "Arial", 0.09, "#F27A5E", bold=True, weight=700, upper=True, track=0.018),
+         "filler": role("Playfair Display", "Georgia", 0.054, "#F9F4E9", bold=False, weight=600, italic=True)},
+        {"id": "violet_arc", "name": "Violet Arc", "category": "neon", "badge": "ARC FX",
+         "previewWord": "OWN THE NIGHT", "layout": "line", "animation": "glow", "wordsPerCaption": 3,
+         "position": 0.73, "highlightColor": "#C4A1FF", "baseColor": "#F5F1FF",
+         "key": role("Syne", "Arial", 0.084, "#C4A1FF", bold=True, weight=800, upper=True, glow="#A78BFA", glowSize=0.06),
+         "filler": role("Inter", "Arial", 0.057, "#F5F1FF", bold=True, weight=600)},
+        {"id": "split_frequency", "name": "Split Frequency", "category": "dynamic", "badge": "DUAL",
+         "previewWord": "MAKE / MOVE", "layout": "side_by_side", "animation": "flip", "wordsPerCaption": 3,
+         "position": 0.7, "highlightColor": "#46D2BC", "baseColor": "#EDF9F6",
+         "key": role("Montserrat", "Arial", 0.084, "#46D2BC", bold=True, weight=900, upper=True),
+         "filler": role("Montserrat", "Arial", 0.052, "#EDF9F6", bold=True, weight=700, upper=True)},
+        {"id": "rise_and_repeat", "name": "Rise & Repeat", "category": "dynamic", "badge": "KINETIC",
+         "previewWord": "BUILT TO MOVE", "layout": "stack", "animation": "bounce", "wordsPerCaption": 3,
+         "position": 0.76, "highlightColor": "#FF6F9E", "baseColor": "#FFF5F8",
+         "key": role("Bungee", "Arial", 0.08, "#FF6F9E", bold=True, weight=900, upper=True, shadow=0.06),
+         "filler": role("Outfit", "Arial", 0.056, "#FFF5F8", bold=True, weight=700)},
+        {"id": "lime_current", "name": "Lime Current", "category": "viral", "badge": "CURRENT",
+         "previewWord": "FRESH IDEAS", "layout": "line", "animation": "slide-right", "wordsPerCaption": 4,
+         "position": 0.74, "highlightColor": "#A8F05D", "baseColor": "#F1F6EA", "pill": "#A8F05D",
+         "key": role("Outfit", "Arial", 0.072, "#111713", bold=True, weight=800, italic=True),
+         "filler": role("Outfit", "Arial", 0.057, "#F1F6EA", bold=True, weight=600)},
+        {"id": "hinglish_heartbeat", "name": "Hinglish Heartbeat", "category": "desi", "badge": "DESI TYPE",
+         "previewWord": "DIL SE BOLD", "layout": "stack", "animation": "pop", "wordsPerCaption": 3,
+         "position": 0.76, "highlightColor": "#FF7D68", "baseColor": "#FFF3E7",
+         "key": role("Poppins", "Arial", 0.078, "#FF7D68", bold=True, weight=800, italic=True),
+         "filler": role("Poppins", "Arial", 0.06, "#FFF3E7", bold=True, weight=600)},
+        {"id": "pixel_afterhours", "name": "Pixel Afterhours", "category": "retro", "badge": "8-BIT",
+         "previewWord": "LEVEL UP", "layout": "stack", "animation": "flip", "wordsPerCaption": 3,
+         "position": 0.75, "highlightColor": "#7CF7B2", "baseColor": "#E7FFF3",
+         "key": role("Space Mono", "monospace", 0.057, "#7CF7B2", bold=True, weight=700, upper=True, outline=0.001, outlineColor="#10251B"),
+         "filler": role("Space Mono", "monospace", 0.045, "#E7FFF3", bold=True, weight=700, upper=True)},
+        {"id": "cobalt_signature", "name": "Cobalt Signature", "category": "behind", "badge": "SIGNATURE",
+         "previewWord": "OWN YOUR STORY", "layout": "stack", "animation": "fade", "wordsPerCaption": 4,
+         "position": 0.54, "behindPerson": True, "depthAccent": True, "depthAccentY": 0.28,
+         "subtitlePosition": 0.72, "highlightColor": "#54A6FF", "baseColor": "#F3F7FC",
+         "key": role("Bodoni Moda", "Georgia", 0.091, "#54A6FF", bold=True, weight=700, italic=True),
+         "filler": role("Inter", "Arial", 0.052, "#F3F7FC", bold=True, weight=600)},
+        {"id": "estate_frame", "name": "Estate Frame", "category": "editorial", "badge": "PROPERTY",
+         "previewWord": "SPACE TO LIVE", "layout": "stack", "animation": "slide-up", "wordsPerCaption": 4,
+         "position": 0.73, "highlightColor": "#55C7B4", "baseColor": "#F4F1E9",
+         "key": role("Montserrat", "Arial", 0.073, "#55C7B4", bold=True, weight=800, upper=True, track=0.012),
+         "filler": role("DM Serif Display", "Georgia", 0.055, "#F4F1E9", bold=False, weight=400)},
     ]
-    by_id = {preset.get("id"): preset for preset in out}
-    curated = [by_id[preset_id] for preset_id in curated_order if preset_id in by_id]
-    curated_ids = {preset.get("id") for preset in curated}
-    curated.extend(
-        preset for preset in out
-        if preset.get("isUserCustom") and preset.get("id") not in curated_ids
-    )
-    return curated
+    return catalog
 
 
 PRESETS = load_presets()

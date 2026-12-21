@@ -15309,6 +15309,17 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       art.appendChild(big);
     }
 
+    if (isBehind) {
+      const subject = document.createElement('div');
+      subject.className = 'front-card-subject-silhouette';
+      subject.setAttribute('aria-hidden', 'true');
+      subject.innerHTML = '<svg viewBox="0 0 64 100" focusable="false"><circle cx="32" cy="21" r="15"/><path d="M5 100V82c0-23 12-38 27-38s27 15 27 38v18z"/></svg>';
+      const subtitle = document.createElement('span');
+      subtitle.className = 'front-card-depth-subtitle';
+      subtitle.textContent = 'WORDS IN FRONT';
+      art.append(subject, subtitle);
+    }
+
     // Name & Selected Check
     const nameRow = document.createElement('div');
     nameRow.className = 'front-card-name-row';
@@ -15407,11 +15418,6 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     if (allPill && S.presets && S.presets.length) {
       allPill.textContent = `All (${S.presets.length})`;
     }
-    const duoPill = $('#frontCategoryPills .cat-pill[data-cat="duo"]');
-    if (duoPill && S.presets) {
-      const duoCount = S.presets.filter(p => p.isDuo || (p.category === 'duo')).length;
-      duoPill.textContent = `⚡ Duo Styles (${duoCount})`;
-    }
     frontCatPills.forEach(pill => {
       if (pill._frontPillBound) return;
       pill._frontPillBound = true;
@@ -15426,7 +15432,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     if (fSearch && !fSearch._frontSearchBound) {
       fSearch._frontSearchBound = true;
       const onFrontSearch = (e) => {
-        renderFrontShowcasePresets(_frontActiveCat, e.target.value);
+        renderFrontShowcasePresets(e.target.value.trim() ? 'all' : _frontActiveCat, e.target.value);
+        frontCatPills.forEach(pill => pill.classList.toggle('active', pill.dataset.cat === _frontActiveCat));
       };
       fSearch.addEventListener('input', onFrontSearch);
       fSearch.addEventListener('search', onFrontSearch);
@@ -15435,7 +15442,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Refresh the curated catalog while preserving user-created presets.
-    const CURRENT_PRESET_VER = 'v7.39.0';
+    const CURRENT_PRESET_VER = 'v8.0.0';
     const excludedBuiltInPresetIds = new Set([
       'yellow_box', 'box_pop', 'golden_hour', 'gold_luxury', 'monument',
       'spatial_yellow', 'magenta_estate', 'electric_kinetic_stack',
@@ -15486,254 +15493,14 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       }
     } catch (_) {}
 
-    // 0. Ensure default presets exist immediately so screen is NEVER blank
+    // A compact fallback mirrors the new catalog if the presets API is unavailable.
     if (!S.presets || S.presets.length === 0) {
       S.presets = [
-        {
-          id: "couture_signature",
-          name: "✒️ Couture Calligraphy (Serif + Gold Script)",
-          category: "aesthetic",
-          badge: "LUXURY ✒️",
-          previewWord: "TALENT never could",
-          layout: "couture_signature",
-          coutureSignature: true,
-          highlightColor: "#F5D799",
-          baseColor: "#FAF7F2",
-          fontFamily: "Bodoni Moda",
-          scriptFontFamily: "Great Vibes",
-          sansFontFamily: "Poppins",
-          position: 0.64,
-          wordsPerCaption: 4,
-          maxKeys: 1,
-          key: { font: "Great Vibes", color: "#F5D799", bold: false, weight: 400 },
-          filler: { font: "Bodoni Moda", color: "#FAF7F2", bold: true, weight: 700 }
-        },
-        {
-          id: "molten_brush_italic",
-          name: "🖌️ Molten Brush Italic (Sans + Gold Stroke)",
-          category: "aesthetic",
-          badge: "EDITORIAL 🖌️",
-          previewWord: "BUILT DIFFERENT",
-          layout: "molten_brush_italic",
-          moltenBrushItalic: true,
-          highlightColor: "#F5CE67",
-          baseColor: "#FAF8F2",
-          fontFamily: "Playfair Display",
-          sansFontFamily: "Montserrat",
-          position: 0.65,
-          wordsPerCaption: 4,
-          maxKeys: 1,
-          key: { font: "Playfair Display", color: "#F5CE67", bold: true, italic: true, weight: 700 },
-          filler: { font: "Montserrat", color: "#FAF8F2", bold: true, weight: 900 }
-        },
-        {
-          id: "directors_cut_oval",
-          name: "⭕ Director's Cut (Golden Oval Pen Loop)",
-          category: "aesthetic",
-          badge: "DIRECTOR ⭕",
-          previewWord: "TOTAL Silence",
-          layout: "directors_cut_oval",
-          directorsCutOval: true,
-          highlightColor: "#F4DFBA",
-          baseColor: "#FAF8F2",
-          fontFamily: "Playfair Display",
-          sansFontFamily: "Montserrat",
-          kickerFontFamily: "Poppins",
-          position: 0.63,
-          wordsPerCaption: 5,
-          maxKeys: 1,
-          key: { font: "Playfair Display", color: "#F4DFBA", bold: true, italic: true, weight: 700 },
-          filler: { font: "Montserrat", color: "#FAF8F2", bold: true, weight: 900 }
-        },
-        {
-          id: "kold_cinematic",
-          name: "🎬 Kold Cinematic (Editorial Serif + Sans)",
-          category: "aesthetic",
-          badge: "CINEMATIC 🎬",
-          previewWord: "THE BEST performing",
-          layout: "kold_cinematic",
-          koldCinematic: true,
-          highlightColor: "#FFFFFF",
-          baseColor: "#FFFFFF",
-          fontFamily: "Playfair Display",
-          sansFontFamily: "Poppins",
-          position: 0.62,
-          wordsPerCaption: 3,
-          maxKeys: 1,
-          key: { font: "Playfair Display", color: "#FFFFFF", bold: true, weight: 700 },
-          filler: { font: "Poppins", color: "#FFFFFF", bold: true, weight: 800 }
-        },
-        {
-          id: "white_pill_karaoke",
-          name: "💊 White Capsule (Clinical Karaoke)",
-          category: "box",
-          badge: "CLINICAL 💊",
-          previewWord: "sunne mein dikkat",
-          layout: "white_pill",
-          whitePillKaraoke: true,
-          highlightColor: "#000000",
-          baseColor: "#A8B0BA",
-          fontFamily: "Outfit",
-          position: 0.70,
-          key: { font: "Outfit", color: "#000000", bold: true, weight: 800 },
-          filler: { font: "Outfit", color: "#A8B0BA", bold: false, weight: 500 }
-        },
-        {
-          id: "sky_kinetic_duo",
-          name: "✨ Sky Kinetic Stack (Aesthetic Glow)",
-          category: "duo",
-          badge: "AESTHETIC ✨",
-          previewWord: "NEVER SETTLE",
-          isDuo: true,
-          layout: "sky_kinetic",
-          highlightColor: "#38BDF8",
-          baseColor: "#FFFFFF",
-          hasSkyGlow: true,
-          fontFamily: "Syne",
-          position: 0.72,
-          key: { font: "Syne", color: "#38BDF8", bold: true, weight: 900 },
-          filler: { font: "Syne", color: "#FFFFFF", bold: true, weight: 800 }
-        },
-        {
-          id: "dubai_luxury_stack",
-          name: "Dubai Luxury Stack",
-          category: "real-estate",
-          badge: "👑 DUBAI REEL",
-          previewWord: "INVESTMENT",
-          isDuo: true,
-          isSpecial: true,
-          behindPerson: false,
-          depthAccent: false,
-          dubaiLuxuryStack: true,
-          layout: "stack",
-          mode: "emphasis",
-          position: 0.67,
-          posY: 0.67,
-          posX: 0.5,
-          inkGap: 0.01,
-          leading: 0.88,
-          fontScale: 1.0,
-          wordsPerPage: 3,
-          wordsPerCaption: 3,
-          maxKeys: 1,
-          animation: "slide-up",
-          outlineMode: "none",
-          glowEnabled: false,
-          highlightColor: "#FFC72C",
-          baseColor: "#FFFFFF",
-          key: {
-            font: "Montserrat",
-            size: 0.088,
-            weight: 900,
-            bold: true,
-            italic: false,
-            upper: true,
-            color: "#FFC72C",
-            outline: 0,
-            shadow: 8,
-            shadowColor: "rgba(0, 0, 0, 0.65)",
-            track: -0.02
-          },
-          accent2: {
-            font: "Poppins",
-            size: 0.096,
-            weight: 800,
-            bold: true,
-            italic: false,
-            upper: false,
-            lower: true,
-            color: "#FFFFFF",
-            outline: 0,
-            shadow: 8,
-            shadowColor: "rgba(0, 0, 0, 0.65)",
-            track: -0.03
-          },
-          filler: {
-            font: "Poppins",
-            size: 0.044,
-            weight: 700,
-            bold: true,
-            italic: false,
-            upper: false,
-            lower: true,
-            color: "#FFFFFF",
-            outline: 0,
-            shadow: 6,
-            shadowColor: "rgba(0, 0, 0, 0.65)",
-            track: -0.01
-          },
-          roles: {
-            base: {
-              font: "Poppins",
-              size: 48.0,
-              weight: 700,
-              bold: true,
-              italic: false,
-              upper: false,
-              lower: true,
-              color: "#FFFFFF",
-              outline: 0,
-              shadow: 6,
-              shadowColor: "rgba(0, 0, 0, 0.65)",
-              track: -0.01,
-              enter: "slide-up",
-              layer: "front"
-            },
-            accent: {
-              font: "Montserrat",
-              size: 95.0,
-              weight: 900,
-              bold: true,
-              italic: false,
-              upper: true,
-              color: "#FFC72C",
-              outline: 0,
-              shadow: 8,
-              shadowColor: "rgba(0, 0, 0, 0.65)",
-              track: -0.02,
-              enter: "slide-up",
-              layer: "front",
-              fill: {
-                type: "solid",
-                colors: ["#FFC72C"],
-                angle: 90
-              }
-            },
-            accent2: {
-              font: "Poppins",
-              size: 104.0,
-              weight: 800,
-              bold: true,
-              italic: false,
-              upper: false,
-              lower: true,
-              color: "#FFFFFF",
-              outline: 0,
-              shadow: 8,
-              shadowColor: "rgba(0, 0, 0, 0.68)",
-              track: -0.03,
-              enter: "slide-up",
-              layer: "front",
-              fill: {
-                type: "solid",
-                colors: ["#FFFFFF"],
-                angle: 90
-              }
-            }
-          }
-        },
-        { id: 'duo_sunset', name: 'Duo Sunset Pop', isDuo: true, category: 'duo', highlightColor: '#FF6B00', key: { font: 'Poppins', color: '#FF6B00', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
-        { id: 'neon_cyan', name: 'Electric Cyan Glow', category: 'neon', highlightColor: '#00F0FF', key: { font: 'Poppins', color: '#00F0FF', bold: true, glow: '#00F0FF' }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 },
-        { id: 'special_03', name: 'Real Estate Clr', category: 'real-estate', highlightColor: '#2EE6A6', key: { font: 'Poppins', color: '#2EE6A6', bold: true }, filler: { font: 'Poppins', color: '#FFFFFF' }, position: 0.75, fontScale: 1.0 }
+        { id: 'soft_focus', name: 'Soft Focus', category: 'popular', badge: 'CINEMA', previewWord: 'TAKE IT SLOW', layout: 'line', animation: 'fade', position: 0.77, highlightColor: '#B8D8D0', baseColor: '#F5F2EA', key: { font: 'Cormorant Garamond', color: '#B8D8D0', bold: true, italic: true }, filler: { font: 'Cormorant Garamond', color: '#F5F2EA' } },
+        { id: 'rift_depth', name: 'Rift Depth', category: 'behind', badge: 'DEPTH', previewWord: 'MAKE SPACE', layout: 'stack', animation: 'slide-up', position: 0.55, behindPerson: true, depthAccent: true, highlightColor: '#E64052', baseColor: '#F8F4EE', key: { font: 'Anton', color: '#E64052', bold: true, upper: true }, filler: { font: 'DM Serif Display', color: '#F8F4EE' } },
+        { id: 'pixel_afterhours', name: 'Pixel Afterhours', category: 'retro', badge: '8-BIT', previewWord: 'LEVEL UP', layout: 'stack', animation: 'flip', position: 0.75, highlightColor: '#7CF7B2', baseColor: '#E7FFF3', key: { font: 'Space Mono', color: '#7CF7B2', bold: true, upper: true }, filler: { font: 'Space Mono', color: '#E7FFF3', bold: true } }
       ];
-      S.presets = filterRemovedBuiltIns(S.presets);
-      renderFrontShowcasePresets('all');
-      setupFrontCategoryPills();
-      const initial = S.presets[0];
-      if (!S.style) applyPreset(initial, false);
-      renderPresetsTab('all');
     }
-
     // 1. Instant cache load: render immediately so screen is never blank
     try {
       const cached = JSON.parse(localStorage.getItem('cs_presets_cache') || 'null');
@@ -15741,7 +15508,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         S.presets = filterRemovedBuiltIns(cached);
         renderFrontShowcasePresets('all');
         setupFrontCategoryPills();
-        const initial = S.presets.find(p => p.isDuo) || S.presets[0];
+        const initial = S.presets.find(p => p.category === 'popular') || S.presets[0];
         if (initial && !S.style) applyPreset(initial, false);
         renderPresetsTab('all');
       }
@@ -15774,74 +15541,11 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
       S.presets = filterRemovedBuiltIns(S.presets);
 
-      // Register Special Real Estate Video Template preset
-      const hasRealEstatePreset = S.presets.some(p => p.videoTemplate === 'specialRealEstate' || p.id === 'special_real_estate');
-      if (!hasRealEstatePreset) {
-        S.presets.unshift({
-          id: 'special_real_estate',
-          name: 'Special Real Estate',
-          category: 'real-estate',
-          videoTemplate: 'specialRealEstate',
-          behindPerson: false,
-          highlightColor: '#22C997',
-          fontFamily: 'Montserrat',
-          fontScale: 1.0,
-          position: 0.50
-        });
-      }
-      S.presets.sort((a, b) => Number(Boolean(b.isDuo)) - Number(Boolean(a.isDuo)));
-
-      // Register 2 Multi-Frame Video Templates (Chrono Vault HUD + Atelier Zine Studio)
-      const videoTemplatePresets = [
-        {
-          id: 'chrono_vault_hud',
-          name: 'Chrono Vault HUD',
-          category: 'editorial',
-          badge: '🎬 4-FRAME HUD',
-          previewWord: 'CHRONO HUD',
-          videoTemplate: 'chronoVault',
-          chronoVault: true,
-          isSpecial: true,
-          behindPerson: false,
-          highlightColor: '#38BDF8',
-          baseColor: '#FFFFFF',
-          fontFamily: 'Montserrat',
-          glow: '#00F0FF',
-          fontScale: 1.0,
-          position: 0.78,
-          key: { font: 'Montserrat', color: '#38BDF8', keyGradient: 'linear-gradient(180deg, #FFFFFF 0%, #38BDF8 100%)', glow: '#00F0FF', bold: true },
-          filler: { font: 'Montserrat', color: '#E2E8F0' }
-        },
-        {
-          id: 'atelier_zine_studio',
-          name: 'Atelier Zine Studio',
-          category: 'editorial',
-          badge: '🎬 4-FRAME ZINE',
-          previewWord: 'ZINE CUT',
-          videoTemplate: 'atelierZine',
-          atelierZine: true,
-          isSpecial: true,
-          behindPerson: false,
-          highlightColor: '#E85D3F',
-          baseColor: '#FFFDF7',
-          fontFamily: 'Oswald',
-          pill: '#E85D3F',
-          fontScale: 1.0,
-          position: 0.78,
-          key: { font: 'Oswald', color: '#FFFDF7', bold: true },
-          filler: { font: 'Instrument Serif', color: '#FFFDF7' }
-        }
-      ];
-      for (let i = videoTemplatePresets.length - 1; i >= 0; i--) {
-        const vp = videoTemplatePresets[i];
-        if (!S.presets.some(p => p.id === vp.id || p.videoTemplate === vp.videoTemplate)) {
-          S.presets.unshift(vp);
-        }
-      }
+      S.presets = filterRemovedBuiltIns(S.presets);
       renderFrontShowcasePresets('all');
       setupFrontCategoryPills();
       if (S.presets.length > 0) {
-        const initial = S.presets.find(p => p.isDuo) || S.presets[0];
+        const initial = S.presets.find(p => p.category === 'popular') || S.presets[0];
         applyPreset(initial, false);
       }
       renderPresetsTab('all');
@@ -17894,95 +17598,22 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   // ==========================================================================
   // TAB 1: UNIFIED PRESETS DRAWER (Sticky Category Nav & Auto-Shift Scrollspy)
   // ==========================================================================
-  let _activePresetCat = 'behind';
+  let _activePresetCat = 'popular';
   let _activePresetSearch = '';
   let _isProgrammaticPresetScroll = false;
   let _programmaticScrollTimer = null;
   let _presetScrollSpyRaf = null;
 
   const PRESET_DRAWER_CATEGORIES = [
-    {
-      id: 'behind',
-      name: '👑 Behind The Person',
-      badge: 'DEPTH 3D',
-      match: (p) => {
-        const name = (p.name || '').toLowerCase();
-        return Boolean(
-          p.depthAccent ||
-          p.behindPerson ||
-          (p.roles && p.roles.accent && p.roles.accent.layer === 'behind') ||
-          name.includes('(behind)')
-        );
-      }
-    },
-    {
-      id: 'box',
-      name: '📦 Box & Highlight',
-      badge: 'PILL / BOX',
-      match: (p) => {
-        const name = (p.name || '').toLowerCase();
-        const cat = (p.category || '').toLowerCase();
-        return name.includes('box') || name.includes('capsule') || name.includes('pill') || cat.includes('box') || p.layout === 'white_pill' || p.id === 'white_pill_karaoke' || Boolean(p.pill) || Boolean(p.box);
-      }
-    },
-    {
-      id: 'duo',
-      name: '⚡ Duo Stack',
-      badge: '2-WORD PUNCH',
-      match: (p) => {
-        const name = (p.name || '').toLowerCase();
-        const cat = (p.category || '').toLowerCase();
-        return Boolean(p.isDuo) || cat === 'duo' || p.layout === 'sky_kinetic' || p.id === 'sky_kinetic_duo' || name.startsWith('duo ·') || name.startsWith('duo');
-      }
-    },
-    {
-      id: 'colourful',
-      name: '🌈 Color & Gradients',
-      badge: 'VIBRANT',
-      match: (p) => {
-        const name = (p.name || '').toLowerCase();
-        const cat = (p.category || '').toLowerCase();
-        return cat.includes('colourful') || cat.includes('color') || name.includes('sunset') || name.includes('aurora') || name.includes('fire') || name.includes('rainbow');
-      }
-    },
-    {
-      id: 'neon',
-      name: '✨ Neon & Glow',
-      badge: 'CYBER GLOW',
-      match: (p) => {
-        const name = (p.name || '').toLowerCase();
-        const cat = (p.category || '').toLowerCase();
-        return cat.includes('neon') || name.includes('neon') || name.includes('electric') || name.includes('ice') || name.includes('glow');
-      }
-    },
-    {
-      id: 'minimal',
-      name: '🖤 Minimal & Clean',
-      badge: 'EDITORIAL',
-      match: (p) => {
-        const name = (p.name || '').toLowerCase();
-        const cat = (p.category || '').toLowerCase();
-        const lid = (p.layout || p.id || '').toLowerCase();
-        return cat.includes('minimal') || cat.includes('classic') || cat.includes('aesthetic') || ['kold_cinematic', 'couture_signature', 'molten_brush_italic', 'directors_cut_oval'].includes(lid) || name.includes('clean') || name.includes('mono') || name.includes('kold');
-      }
-    },
-    {
-      id: 'real-estate',
-      name: '🏠 Real Estate',
-      badge: 'LOWER THIRD',
-      match: (p) => {
-        const name = (p.name || '').toLowerCase();
-        const cat = (p.category || '').toLowerCase();
-        const id = (p.id || '').toLowerCase();
-        return cat.includes('real-estate') || id.includes('estate') || name.includes('estate');
-      }
-    },
-    {
-      id: 'special',
-      name: '🎨 Special & Creative',
-      badge: 'EXCLUSIVE',
-      match: () => true
-    }
+    { id: 'popular', name: 'Popular', badge: 'PICKED', match: p => p.category === 'popular' },
+    { id: 'viral', name: 'Viral Formats', badge: 'PUNCH', match: p => p.category === 'viral' },
+    { id: 'behind', name: 'Behind the Person', badge: 'DEPTH', match: p => p.category === 'behind' },
+    { id: 'dynamic', name: 'Dynamic', badge: 'MOTION', match: p => p.category === 'dynamic' },
+    { id: 'editorial', name: 'Editorial', badge: 'TYPE', match: p => p.category === 'editorial' },
+    { id: 'neon', name: 'Neon & FX', badge: 'LIGHT', match: p => p.category === 'neon' },
+    { id: 'desi', name: 'Desi', badge: 'HINGLISH', match: p => p.category === 'desi' },
+    { id: 'retro', name: 'Retro', badge: 'PIXEL', match: p => p.category === 'retro' },
+    { id: 'special', name: 'More styles', badge: 'OTHER', match: () => true }
   ];
 
   function getPresetCategoryId(preset) {
@@ -18199,7 +17830,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     setupPresetDrawerScrollspy();
 
-    const activeCat = (targetCat && targetCat !== 'all') ? targetCat : 'behind';
+    const activeCat = (targetCat && targetCat !== 'all') ? targetCat : 'popular';
     _activePresetCat = activeCat;
     const pills = Array.from(document.querySelectorAll('#categoryPills .cat-pill'));
     pills.forEach(p => {
