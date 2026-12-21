@@ -1,0 +1,140 @@
+/* ==========================================================================
+   HLO CAPTIONS — MOONSHOT DARK STUDIO EDITOR THEME (#viewEditor)
+   Matches Moonshot mobile/desktop dark studio palette & larger video stage
+   while keeping all layout.css drawer/nav mechanics intact.
+   ========================================================================== */
+
+#viewEditor {
+  background: #111216 !important;
+  color: #f4f4f5 !important;
+}
+
+/* 1. Top Header (#111216 + dark rounded icon buttons + white pill Export/Download) */
+#viewEditor .editor-header {
+  background: #111216 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  height: 50px !important;
+  padding: 0 10px !important;
+}
+
+#viewEditor .header-btn {
+  background: #1e1f26 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #f4f4f5 !important;
+  border-radius: 12px !important;
+}
+
+#viewEditor #btnExport {
+  background: #ffffff !important;
+  border: 1px solid #ffffff !important;
+  color: #111216 !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  padding: 0 14px !important;
+}
+
+#viewEditor #btnExport * {
+  color: #111216 !important;
+}
+
+/* 2. Video Stage: Give maximum vertical space to 9:16 video */
+#viewEditor .stage-section,
+#viewEditor .stage-wrapper {
+  background: #111216 !important;
+  padding: 2px 6px !important;
+}
+
+#viewEditor #stage {
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* 3. Transport Bar: White circular Play button + dark rounded pills */
+#viewEditor .transport-bar,
+#viewEditor .moonshot-sub-row {
+  background: #111216 !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+#viewEditor #btnPlay,
+#viewEditor .btn-play {
+  background: #ffffff !important;
+  color: #111216 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  width: 38px !important;
+  height: 38px !important;
+}
+
+#viewEditor #btnPlay svg,
+#viewEditor .btn-play svg {
+  color: #111216 !important;
+  fill: #111216 !important;
+}
+
+#viewEditor .transport-bar button:not(#btnPlay):not(.btn-play),
+#viewEditor .transport-bar select {
+  background: #1e1f26 !important;
+  color: #f4f4f5 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
+}
+
+#viewEditor .time-pill,
+#viewEditor .moonshot-time-pill {
+  background: #1e1f26 !important;
+  color: #e4e4e7 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 999px !important;
+  padding: 2px 10px !important;
+}
+
+/* 4. Timeline: Compact height (more video room) + Indigo caption blocks + Slate-blue A-roll */
+#viewEditor #timelineSection,
+#viewEditor .timeline-section {
+  background: #111216 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  height: clamp(112px, 16dvh, 145px) !important;
+}
+
+#viewEditor .timeline-block {
+  background: #4f46e5 !important;
+  border: 1px solid #6366f1 !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+}
+
+#viewEditor .timeline-block.active,
+#viewEditor .timeline-block.selected {
+  background: #6366f1 !important;
+  border-color: #a5b4fc !important;
+}
+
+#viewEditor .aroll-track,
+#viewEditor .timeline-aroll-bar {
+  background: #3b5b7d !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+}
+
+/* 5. Bottom Nav Bar: Clean dark #111216 strip */
+#viewEditor #bottomNavBar,
+#viewEditor .bottom-nav-bar {
+  background: #111216 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+#viewEditor #bottomNavBar .bottom-nav-btn {
+  color: #9ca3af !important;
+}
+
+#viewEditor #bottomNavBar .bottom-nav-btn.active {
+  color: #ffffff !important;
+}
+
+/* 6. Drawer Panel: Dark #18191e surface */
+#viewEditor #drawerPanel {
+  background: #18191e !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
