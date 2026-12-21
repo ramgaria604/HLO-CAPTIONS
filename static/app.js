@@ -533,12 +533,12 @@ function getWordPop(w, t, showAll, anim) {
 const PRESET_PREVIEW_COPY = Object.freeze({
   dubai_luxury_stack: ['PRIVATE', 'ESTATE'],
   chrome_liquid_mercury: ['PURE', 'MOTION'],
-  torn_zine_cutout: ['STAY', 'CURIOUS'],
+  torn_zine_cutout: ['MAKE', 'NOISE'],
   acid_volt_ticker: ['MAKE', 'NOISE'],
-  porcelain_editorial_ribbon: ['SLOW', 'LIVING'],
+  porcelain_editorial_ribbon: ['MADE TO', 'LAST'],
   espresso_analog_film: ['GOLDEN', 'HOUR'],
   word_rise_cascade: ['WORD', 'BY WORD'],
-  velvet_spotlight_line: ['OWN', 'THE MOMENT'],
+  velvet_spotlight_line: ['OWN THE', 'MOMENT'],
   prism_tile_kinetic: ['SHIFT', 'YOUR FOCUS'],
   kinetic_collage: ['MAKE', 'IMPOSSIBLE'],
   obsidian_gold_couture: ['QUIET', 'LUXURY'],
@@ -17723,10 +17723,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   let _presetScrollSpyRaf = null;
 
   const PRESET_DRAWER_CATEGORIES = [
-    { id: 'popular', name: 'Popular', badge: 'PICKED', match: p => p.category === 'popular' },
+    { id: 'popular', name: 'Cinematic', badge: 'CINEMA', match: p => p.category === 'popular' },
     { id: 'behind', name: 'Behind the Person', badge: 'DEPTH', match: p => p.category === 'behind' },
     { id: 'editorial', name: 'Editorial', badge: 'TYPE', match: p => p.category === 'editorial' },
-    { id: 'neon', name: 'Neon & FX', badge: 'LIGHT', match: p => p.category === 'neon' },
+    { id: 'neon', name: 'Holo', badge: 'LIGHT', match: p => p.category === 'neon' },
     { id: 'desi', name: 'Desi', badge: 'HINGLISH', match: p => p.category === 'desi' },
     { id: 'special', name: 'More styles', badge: 'OTHER', match: () => true }
   ];
