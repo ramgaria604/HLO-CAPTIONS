@@ -11506,7 +11506,7 @@ button {
 }
 
 
-/* === Moonshot 13-Tab Studio Dock === */
+/* === Four-step editor dock === */
 .moonshot-studio-dock {
   display: flex;
   align-items: center;
@@ -11539,6 +11539,11 @@ button {
   background: rgba(242, 210, 122, 0.2);
   border-color: rgba(242, 210, 122, 0.75);
   color: #fce8a6;
+}
+
+@media (max-width: 700px) {
+  /* Phone uses the fixed bottom navigation; keep one navigation surface. */
+  .moonshot-studio-dock { display: none !important; }
 }
 
 
@@ -11956,6 +11961,39 @@ button {
   background: rgba(15, 23, 42, 0.035);
   color: #475569;
   font-size: 12px;
+}
+
+/* Curated preset artwork: each treatment has its own material and light. */
+#viewEditor .preset-card-art[data-preset-id="torn_zine_cutout"],
+.front-card-art[data-preset-id="torn_zine_cutout"] {
+  background:
+    linear-gradient(128deg, transparent 0 17%, rgba(226,109,85,.32) 17% 20%, transparent 20% 100%),
+    radial-gradient(ellipse at 78% 20%, rgba(243,235,221,.13), transparent 40%),
+    linear-gradient(145deg, #302923, #10100f 78%) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="porcelain_editorial_ribbon"],
+.front-card-art[data-preset-id="porcelain_editorial_ribbon"] {
+  background:
+    linear-gradient(160deg, transparent 0 48%, rgba(217,194,161,.26) 48.3% 49%, transparent 49.3% 100%),
+    radial-gradient(ellipse at 50% 95%, rgba(242,238,231,.16), transparent 58%),
+    linear-gradient(145deg, #292720, #10100f) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="holo_aura_pill"],
+.front-card-art[data-preset-id="holo_aura_pill"] {
+  background:
+    radial-gradient(ellipse at 22% 76%, rgba(255,78,184,.28), transparent 42%),
+    radial-gradient(ellipse at 78% 22%, rgba(105,217,232,.29), transparent 46%),
+    linear-gradient(145deg, #17172a, #080b13) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="velvet_spotlight_line"],
+.front-card-art[data-preset-id="velvet_spotlight_line"] {
+  background:
+    radial-gradient(ellipse at 50% 72%, rgba(199,182,242,.25), transparent 48%),
+    linear-gradient(145deg, #211a2a, #0c0b10 76%) !important;
+}
+#viewEditor .preset-card-art[data-preset-id="velvet_spotlight_line"]::before,
+.front-card-art[data-preset-id="velvet_spotlight_line"]::before {
+  content: ""; position: absolute; inset: 12px 14px; border: 1px solid rgba(199,182,242,.28); pointer-events: none;
 }
 
 .editor-transcription-controls .ms-script-select {

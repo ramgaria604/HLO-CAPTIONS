@@ -15559,12 +15559,12 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Refresh the curated catalog while preserving user-created presets.
-    const CURRENT_PRESET_VER = 'v10.0.0';
+    const CURRENT_PRESET_VER = 'v11.0.0';
     const excludedBuiltInPresetIds = new Set([
       'yellow_box', 'box_pop', 'golden_hour', 'gold_luxury', 'monument',
       'spatial_yellow', 'magenta_estate', 'electric_kinetic_stack',
       'dubai_luxury_stack', 'sunset_wave', 'hormozi_bold',
-      'espresso_analog_film', 'saffron_editorial', 'velvet_spotlight_line',
+      'espresso_analog_film', 'saffron_editorial',
       'obsidian_gold_couture', 'couture_signature', 'molten_brush_italic',
       'directors_cut_oval', 'tpl_broll_wealth', 'ca_sunburst', 'ca_lime_depth',
       'ms_lime_drop', 'ca_acid_slide', 'acid_volt_ticker', 'kinetic_collage',
@@ -15613,12 +15613,10 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     // Keep the fallback identical to the curated server catalog.
     if (!S.presets || S.presets.length === 0) {
       S.presets = [
-        { id: 'dimension_story', name: 'Dimension Story', category: 'editorial', badge: 'TOP LINE', previewWord: 'Some homes get', layout: 'line', animation: 'fade', wordsPerCaption: 5, position: 0.12, highlightColor: '#FFFFFF', baseColor: '#FFFFFF', fontFamily: 'Inter', fontScale: 1, textCase: 'asIs', key: { font: 'Inter', color: '#FFFFFF', bold: true, weight: 800, upper: false }, filler: { font: 'Inter', color: '#FFFFFF', bold: true, weight: 800, upper: false } },
-        { id: 'soft_focus', name: 'Soft Focus', category: 'popular', badge: 'CINEMA', previewWord: 'TAKE IT SLOW', layout: 'line', animation: 'fade', wordsPerCaption: 4, position: 0.77, highlightColor: '#B8D8D0', baseColor: '#F5F2EA', key: { font: 'Cormorant Garamond', color: '#B8D8D0', bold: true, italic: true }, filler: { font: 'Cormorant Garamond', color: '#F5F2EA' } },
-        { id: 'paper_relay', name: 'Paper Relay', category: 'editorial', badge: 'PRINT', previewWord: 'A NEW PAGE', layout: 'stack', animation: 'fade', wordsPerCaption: 5, position: 0.76, highlightColor: '#E35E43', baseColor: '#F7F1E6', key: { font: 'Bodoni Moda', color: '#E35E43', bold: true, italic: true }, filler: { font: 'Space Mono', color: '#F7F1E6', upper: true } },
-        { id: 'halo_signal', name: 'Halo Signal', category: 'neon', badge: 'LIGHT', previewWord: 'STAY BRIGHT', layout: 'line', animation: 'glow', wordsPerCaption: 3, position: 0.74, highlightColor: '#67E8F9', baseColor: '#F1F5F9', key: { font: 'Syne', color: '#67E8F9', bold: true, weight: 800, glow: '#67E8F9', glowSize: 0.075 }, filler: { font: 'Inter', color: '#F1F5F9' } },
-        { id: 'hinglish_heartbeat', name: 'Hinglish Heartbeat', category: 'desi', badge: 'DESI TYPE', previewWord: 'DIL SE BOLD', layout: 'stack', animation: 'pop', wordsPerCaption: 5, position: 0.76, highlightColor: '#F06A51', baseColor: '#FFF3E7', key: { font: 'Poppins', color: '#F06A51', bold: true, italic: true }, filler: { font: 'Poppins', color: '#FFF3E7' } },
-        { id: 'estate_frame', name: 'Estate Frame', category: 'editorial', badge: 'PROPERTY', previewWord: 'SPACE TO LIVE', layout: 'stack', animation: 'slide-up', wordsPerCaption: 4, position: 0.73, highlightColor: '#55C7B4', baseColor: '#F4F1E9', key: { font: 'Montserrat', color: '#55C7B4', bold: true, upper: true }, filler: { font: 'DM Serif Display', color: '#F4F1E9' } }
+        { id: 'torn_zine_cutout', name: 'Torn Zine', category: 'editorial', badge: 'PRINT • CUT', previewWord: 'MAKE SOME NOISE', layout: 'stack', animation: 'pop', wordsPerCaption: 4, position: 0.72, highlightColor: '#E26D55', baseColor: '#F3EBDD', tornZine: true, key: { font: 'Bowlby One', color: '#E26D55', bold: true, weight: 900, upper: true }, filler: { font: 'Space Mono', color: '#F3EBDD', bold: true, weight: 700, upper: true } },
+        { id: 'porcelain_editorial_ribbon', name: 'Porcelain Ribbon', category: 'editorial', badge: 'QUIET LUXE', previewWord: 'MADE TO LAST', layout: 'line', animation: 'fade', wordsPerCaption: 4, position: 0.73, highlightColor: '#C8AE8C', baseColor: '#F2EEE7', porcelainRibbon: true, key: { font: 'Bodoni Moda', color: '#D9C2A1', bold: true, italic: true, weight: 700 }, filler: { font: 'Inter', color: '#F2EEE7', bold: true, weight: 600 } },
+        { id: 'holo_aura_pill', name: 'Holo Aura', category: 'neon', badge: 'IRIDESCENT', previewWord: 'INTO THE FUTURE', layout: 'stack', animation: 'glow', wordsPerCaption: 4, position: 0.73, highlightColor: '#69D9E8', baseColor: '#F3EDFF', holoAuraPill: true, key: { font: 'Syne', color: '#69D9E8', bold: true, weight: 800, upper: true, glow: '#69D9E8', glowSize: 0.035 }, filler: { font: 'Inter', color: '#F3EDFF', bold: true, weight: 650 } },
+        { id: 'velvet_spotlight_line', name: 'Velvet Spotlight', category: 'popular', badge: 'CINEMATIC', previewWord: 'OWN THE MOMENT', layout: 'line', animation: 'spotlight', wordsPerCaption: 4, position: 0.74, highlightColor: '#C7B6F2', baseColor: '#F4EFFA', velvetSpotlight: true, key: { font: 'Poppins', color: '#C7B6F2', bold: true, weight: 700 }, filler: { font: 'Poppins', color: '#F4EFFA', bold: true, weight: 500 } }
       ];
     }
     // 1. Instant cache load: render immediately so screen is never blank
@@ -30823,27 +30821,18 @@ document.addEventListener('touchend', function(e) {
 })();
 
 
-/* === UNIFIED 13-TAB STUDIO DOCK SWITCHER === */
+/* === Unified four-step studio dock === */
 /* Maps each moonshot tab to its panel(s) and handles unified show/hide */
 (function initUnifiedStudioDock() {
   const dock = document.getElementById('moonshotStudioDock');
   if (!dock) return;
 
-  // Complete mapping: every moonshot tab → panel ID(s) to show
+  // Only expose the four common editing steps in the public editor.
   const PANEL_MAP = {
-    'auto-edit':    ['panelAuto'],
     'transcript':   ['panelTranscript'],
     'style':        ['panelTemplates'],
     'customize':    ['panelCustomize'],
-    'look':         ['panelLook'],
     'voice':        ['panelVoice'],
-    'audio':        ['panelAudio'],
-    'broll':        ['panelBroll'],
-    'effects':      ['panelEffects'],
-    'graphics':     ['panelGraphics'],
-    'hook':         ['panelHook'],
-    'thumbnail':    ['panelThumbnail'],
-    'settings':     ['panelSettings'],
   };
 
   // Map moonshot tabs to traditional tab IDs for proper sync
@@ -30851,17 +30840,7 @@ document.addEventListener('touchend', function(e) {
     'transcript':   '__moonshot__',
     'style':        '__moonshot__',
     'customize':    '__moonshot__',
-    'broll':        'tabBroll',
-    // These don't have traditional equivalents - use '__moonshot__'
-    'auto-edit':    '__moonshot__',
-    'look':         '__moonshot__',
     'voice':        '__moonshot__',
-    'audio':        '__moonshot__',
-    'effects':      '__moonshot__',
-    'graphics':     '__moonshot__',
-    'hook':         '__moonshot__',
-    'thumbnail':    '__moonshot__',
-    'settings':     '__moonshot__',
   };
 
   // All panel selectors that can be shown/hidden
@@ -30918,13 +30897,10 @@ document.addEventListener('touchend', function(e) {
       if (key === 'transcript') {
         if (typeof renderCaptionsList === 'function') renderCaptionsList();
         if (typeof syncTypographyUI === 'function') syncTypographyUI();
-      } else if (key === 'broll') {
-        if (typeof renderBrollTab === 'function') renderBrollTab();
-      } else if (key === 'customize' || key === 'settings') {
+      } else if (key === 'customize') {
         if (typeof syncHeroLookUI === 'function') syncHeroLookUI();
         if (typeof syncTypographyUI === 'function') syncTypographyUI();
-        if (typeof renderBrollTab === 'function') renderBrollTab();
-      } else if (key === 'templates') {
+      } else if (key === 'style') {
         // Ensure category pills are visible
         const pills = document.getElementById('categoryPills');
         if (pills) pills.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

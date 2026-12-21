@@ -10,30 +10,25 @@ import app
 
 
 class HinglishTranscriptionNormalizationTests(unittest.TestCase):
-    def test_preset_picker_exposes_the_focused_distinct_catalog(self):
+    def test_preset_picker_exposes_four_renderer_backed_aesthetic_styles(self):
         presets = app.stylelib.load_presets()
         ids = [preset["id"] for preset in presets]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), 6)
-        self.assertIn("dimension_story", ids)
-        self.assertIn("hinglish_heartbeat", ids)
-        self.assertIn("estate_frame", ids)
+        self.assertEqual(ids, [
+            "torn_zine_cutout", "porcelain_editorial_ribbon",
+            "holo_aura_pill", "velvet_spotlight_line",
+        ])
         self.assertEqual(
             {preset["category"] for preset in presets},
-            {"popular", "editorial", "neon", "desi"},
+            {"popular", "editorial", "neon"},
         )
         depth_styles = [preset for preset in presets if preset.get("behindPerson") or preset.get("depthAccent")]
         self.assertEqual(depth_styles, [])
-        dimension_story = next(p for p in presets if p["id"] == "dimension_story")
-        self.assertEqual(dimension_story["category"], "editorial")
-        self.assertEqual(dimension_story["badge"], "TOP LINE")
-        self.assertEqual(dimension_story["position"], 0.12)
-        self.assertFalse(dimension_story.get("behindPerson", False))
-        self.assertFalse(dimension_story.get("depthAccent", False))
-        self.assertFalse(dimension_story.get("personAwarePlacement", False))
-        self.assertNotIn("editorialOpacity", dimension_story)
-        self.assertEqual(dimension_story.get("previewWord"), "Some homes get")
-        self.assertNotIn("editorialPalette", dimension_story)
+        renderer_flags = ("tornZine", "porcelainRibbon", "holoAuraPill", "velvetSpotlight")
+        for preset, flag in zip(presets, renderer_flags):
+            self.assertTrue(preset.get(flag), preset["id"])
+            self.assertTrue(preset.get("previewWord"))
+            self.assertTrue(preset.get("highlightColor"))
         for removed_id in (
             "adaptive_estate_flex", "aurora_spatial_depth",
             "spatial_sandwich_syne", "real_estate_depth_split",
@@ -58,9 +53,11 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
             )
 
         app_js = (Path(app.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
-        self.assertIn("st.id === 'dimension_story'", app_js)
-        self.assertIn("st.editorialDepthStack", app_js)
-        self.assertIn("drawDimensionStoryReferencePass", app_js)
+        for preset_id in (
+            "torn_zine_cutout", "porcelain_editorial_ribbon",
+            "holo_aura_pill", "velvet_spotlight_line",
+        ):
+            self.assertIn(preset_id, app_js)
         self.assertIn("customPalette ? 0 : capIdx % palettes.length", app_js)
         self.assertGreaterEqual(app_js.count("preset.roles?.accent || preset.accent || {}"), 3)
         self.assertGreaterEqual(app_js.count("card.style.setProperty('--preset-accent', color);"), 2)
@@ -135,15 +132,16 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         self.assertNotIn("#drawerContent > .ms-panel", studio_js)
         self.assertNotIn("standardNav.classList.add('hidden')", app_js)
 
-    def test_general_template_settings_markup_does_not_break_settings_panel(self):
+    def test_editor_navigation_exposes_only_the_four_core_panels(self):
         root = Path(app.__file__).parent
         template = (root / "templates" / "index.html").read_text(encoding="utf-8")
-        settings_panel = template[template.index('id="panelSettings"'):]
-        self.assertIn(
-            'timestamp.</p>\n              <div class="broll-search-row">',
-            settings_panel,
+        dock = template[template.index('id="moonshotStudioDock"'):template.index('id="drawerContent"')]
+        self.assertEqual(
+            re.findall(r'data-ms-tab="([^"]+)"', dock),
+            ["transcript", "style", "customize", "voice"],
         )
-        self.assertIn('id="settingsGeneral"', settings_panel)
+        self.assertNotIn('data-ms-tab="settings"', template)
+        self.assertNotIn('id="settingsGeneral"', template)
 
     def test_elevenlabs_key_accepts_lowercase_render_variable_without_exposing_it(self):
         with patch.dict("os.environ", {"elevenlabs_api_key": "test-key-not-a-secret"}, clear=True):
