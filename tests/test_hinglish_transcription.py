@@ -135,6 +135,16 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         self.assertNotIn("#drawerContent > .ms-panel", studio_js)
         self.assertNotIn("standardNav.classList.add('hidden')", app_js)
 
+    def test_general_template_settings_markup_does_not_break_settings_panel(self):
+        root = Path(app.__file__).parent
+        template = (root / "templates" / "index.html").read_text(encoding="utf-8")
+        settings_panel = template[template.index('id="panelSettings"'):]
+        self.assertIn(
+            'timestamp.</p>\n              <div class="broll-search-row">',
+            settings_panel,
+        )
+        self.assertIn('id="settingsGeneral"', settings_panel)
+
     def test_elevenlabs_key_accepts_lowercase_render_variable_without_exposing_it(self):
         with patch.dict("os.environ", {"elevenlabs_api_key": "test-key-not-a-secret"}, clear=True):
             self.assertEqual(app.elevenlabs_api_key(), "test-key-not-a-secret")
