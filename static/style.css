@@ -9871,7 +9871,28 @@ button {
 
 /* New catalog artwork: each card signals its own visual treatment before selection. */
 .preset-card-art[data-preset-id="dimension_story"], .front-card-art[data-preset-id="dimension_story"] {
-  background: radial-gradient(ellipse at 50% 78%,rgba(38,184,121,.30),transparent 46%),linear-gradient(160deg,#18362c,#111713) !important;
+  background: radial-gradient(ellipse at 52% 78%, rgba(255,255,255,.16), transparent 52%), linear-gradient(150deg, #9C9589, #514D47) !important;
+}
+.front-card-art[data-preset-id="dimension_story"] .front-card-big,
+.preset-card-art[data-preset-id="dimension_story"] .preset-card-big {
+  position: absolute !important;
+  z-index: 4 !important;
+  top: 14px !important;
+  left: 50% !important;
+  margin: 0 !important;
+  width: 90% !important;
+  transform: translateX(-50%);
+  color: #FFFFFF !important;
+  font: 800 13px/1.1 Inter, Arial, sans-serif !important;
+  letter-spacing: -.035em !important;
+  text-align: center !important;
+  text-transform: none !important;
+  text-shadow: 0 2px 7px rgba(0,0,0,.72) !important;
+}
+.front-card-art[data-preset-id="dimension_story"] .front-card-subject-silhouette,
+.preset-card-art[data-preset-id="dimension_story"] .front-card-subject-silhouette {
+  opacity: .78;
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,.28));
 }
 .preset-card-art[data-preset-id="halo_signal"], .front-card-art[data-preset-id="halo_signal"] {
   background: radial-gradient(circle at 50% 58%, rgba(103,232,249,.34), transparent 40%), linear-gradient(145deg,#142c38,#10131c) !important;

@@ -5070,6 +5070,58 @@ function findLatestLingerCaption(captions, t, maxSec = 0.85) {
   return best;
 }
 
+function drawDimensionStoryReferencePass(ctxFore, cap, words, t, st, W, H, showAll) {
+  if (!ctxFore || !Array.isArray(words) || !words.length) return;
+  const phrase = words.map(w => String(w?.t || w?.word || '').trim()).filter(Boolean).join(' ');
+  if (!phrase) return;
+
+  const capStart = Number.isFinite(cap?.start) ? cap.start : (Number.isFinite(words[0]?.s) ? words[0].s : 0);
+  const capEnd = Number.isFinite(cap?.end) ? cap.end : (Number.isFinite(words[words.length - 1]?.e) ? words[words.length - 1].e : capStart + 2.5);
+  const now = Number.isFinite(t) ? t : capStart;
+  if (!showAll && now < capStart - 0.02) return;
+
+  const ease = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+  const entrance = showAll ? 1 : ease((now - capStart) / 0.20);
+  const exit = showAll ? 1 : Math.min(1, Math.max(0, (capEnd - now) / 0.12));
+  const alpha = Math.min(1, entrance * 1.25) * exit;
+  if (alpha <= 0.005) return;
+
+  const family = '"Inter", "Montserrat", Arial, sans-serif';
+  const preferredSize = Math.round(H * 0.045 * Math.max(0.8, Math.min(1.25, Number(st?.fontScale) || 1)));
+  const place = computeBehindCrownPlacement(ctxFore, phrase, {
+    W, H,
+    fontFn: size => `800 ${size}px ${family}`,
+    preferredSize,
+    minSize: Math.round(H * 0.026),
+    trackEm: -0.015,
+    isSampleCard: Boolean(cap?.id === 'preview_sample'),
+    fallbackCrownRatio: 0.20,
+    overlapRatio: 0,
+    safeTopRatio: 0.025
+  });
+
+  ctxFore.save();
+  ctxFore.globalAlpha *= alpha;
+  ctxFore.font = `800 ${place.size}px ${family}`;
+  ctxFore.textAlign = 'center';
+  ctxFore.textBaseline = 'alphabetic';
+  if ('letterSpacing' in ctxFore) ctxFore.letterSpacing = '-0.015em';
+  const maxWidth = W * 0.88;
+  const measured = ctxFore.measureText(phrase).width;
+  if (measured > maxWidth && measured > 0) {
+    const fitSize = Math.max(Math.round(H * 0.026), Math.floor(place.size * maxWidth / measured));
+    ctxFore.font = `800 ${fitSize}px ${family}`;
+  }
+  const lift = showAll ? 0 : Math.round((1 - entrance) * H * 0.008);
+  ctxFore.shadowColor = 'rgba(0, 0, 0, 0.62)';
+  ctxFore.shadowBlur = Math.max(3, Math.round(H * 0.006));
+  ctxFore.shadowOffsetX = 0;
+  ctxFore.shadowOffsetY = Math.max(1, Math.round(H * 0.002));
+  ctxFore.fillStyle = '#FFFFFF';
+  ctxFore.fillText(phrase, Math.round(W * 0.5), place.baseY + lift);
+  ctxFore.restore();
+}
+
 function drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview) {
   if (!words || !words.length) return;
   const ov = resolveSceneStyleOverrides(st, H);
@@ -13987,7 +14039,9 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         drawKineticLineScenePass(ctxFore, cap, words, t, st, W, H, showAll, kineticLineKey);
       } else if (st.adaptiveEstateFlex || st.id === 'adaptive_estate_flex') {
         drawAdaptiveEstateFlexPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
-      } else if (st.editorialDepthStack || st.id === 'editorial_depth_stack' || st.id === 'spatial_sandwich_syne' || st.id === 'dimension_story') {
+      } else if (st.personAwarePlacement || st.id === 'dimension_story') {
+        drawDimensionStoryReferencePass(ctxFore, cap, words, t, st, W, H, showAll);
+      } else if (st.editorialDepthStack || st.id === 'editorial_depth_stack' || st.id === 'spatial_sandwich_syne') {
         drawEditorialDepthStackPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
       } else if (st.id === 'real_estate_depth_split') {
         drawRealEstateDepthSplitPass(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
@@ -15194,7 +15248,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       (preset.roles && preset.roles.accent && preset.roles.accent.layer === 'behind') ||
       (preset.name && preset.name.toLowerCase().includes('(behind)'))
     );
-    if (isBehind) tag = '👑 BEHIND';
+    if (isBehind) tag = preset.personAwarePlacement ? 'HEAD TRACK' : '👑 BEHIND';
 
     // Visual Art Container
     const art = document.createElement('div');
@@ -15323,10 +15377,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       subject.className = 'front-card-subject-silhouette';
       subject.setAttribute('aria-hidden', 'true');
       subject.innerHTML = '<svg viewBox="0 0 64 100" focusable="false"><circle cx="32" cy="21" r="15"/><path d="M5 100V82c0-23 12-38 27-38s27 15 27 38v18z"/></svg>';
-      const subtitle = document.createElement('span');
-      subtitle.className = 'front-card-depth-subtitle';
-      subtitle.textContent = 'WORDS IN FRONT';
-      art.append(subject, subtitle);
+      art.append(subject);
     }
 
     // Name & Selected Check
@@ -15451,7 +15502,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Refresh the curated catalog while preserving user-created presets.
-    const CURRENT_PRESET_VER = 'v9.1.0';
+    const CURRENT_PRESET_VER = 'v10.0.0';
     const excludedBuiltInPresetIds = new Set([
       'yellow_box', 'box_pop', 'golden_hour', 'gold_luxury', 'monument',
       'spatial_yellow', 'magenta_estate', 'electric_kinetic_stack',
@@ -15505,7 +15556,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     // Keep the fallback identical to the curated server catalog.
     if (!S.presets || S.presets.length === 0) {
       S.presets = [
-        { id: 'dimension_story', name: 'Dimension Story', category: 'behind', badge: 'DEPTH STORY', previewWord: 'FEEL THE SPACE', layout: 'stack', animation: 'slide-up', wordsPerCaption: 5, position: 0.20, behindPerson: true, depthAccent: true, depthAccentY: 0.23, editorialDepthStack: true, editorialSlotMode: 'top', depthWordStrategy: 'one-keyword-behind', depthBehindWordRatio: 0.25, editorialPalette: ['#178B57', '#26B879', '#0F6941'], highlightColor: '#26B879', baseColor: '#F7F6F1', key: { font: 'Montserrat', color: '#26B879', bold: true, weight: 900 }, filler: { font: 'Inter', color: '#F7F6F1' } },
+        { id: 'dimension_story', name: 'Dimension Story', category: 'behind', badge: 'HEAD TRACK', previewWord: 'Some homes get', layout: 'line', animation: 'fade', wordsPerCaption: 5, position: 0.12, behindPerson: true, depthAccent: true, depthAccentY: 0.20, personAwarePlacement: true, depthWordStrategy: 'clean-line-above-subject', depthBehindWordRatio: 0, editorialOpacity: 1, highlightColor: '#FFFFFF', baseColor: '#FFFFFF', fontFamily: 'Inter', fontScale: 1, textCase: 'asIs', key: { font: 'Inter', color: '#FFFFFF', bold: true, weight: 800, upper: false }, filler: { font: 'Inter', color: '#FFFFFF', bold: true, weight: 800, upper: false } },
         { id: 'soft_focus', name: 'Soft Focus', category: 'popular', badge: 'CINEMA', previewWord: 'TAKE IT SLOW', layout: 'line', animation: 'fade', wordsPerCaption: 5, position: 0.77, highlightColor: '#B8D8D0', baseColor: '#F5F2EA', key: { font: 'Cormorant Garamond', color: '#B8D8D0', bold: true, italic: true }, filler: { font: 'Cormorant Garamond', color: '#F5F2EA' } },
         { id: 'paper_relay', name: 'Paper Relay', category: 'editorial', badge: 'PRINT', previewWord: 'A NEW PAGE', layout: 'stack', animation: 'fade', wordsPerCaption: 5, position: 0.76, highlightColor: '#E35E43', baseColor: '#F7F1E6', key: { font: 'Bodoni Moda', color: '#E35E43', bold: true, italic: true }, filler: { font: 'Space Mono', color: '#F7F1E6', upper: true } },
         { id: 'halo_signal', name: 'Halo Signal', category: 'neon', badge: 'LIGHT', previewWord: 'STAY BRIGHT', layout: 'line', animation: 'glow', wordsPerCaption: 5, position: 0.74, highlightColor: '#67E8F9', baseColor: '#F1F5F9', key: { font: 'Syne', color: '#67E8F9', bold: true, weight: 800, glow: '#67E8F9', glowSize: 0.075 }, filler: { font: 'Inter', color: '#F1F5F9' } },

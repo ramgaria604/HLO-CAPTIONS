@@ -24,11 +24,13 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         depth_styles = [preset for preset in presets if preset.get("behindPerson")]
         self.assertEqual({preset["id"] for preset in depth_styles}, {"dimension_story"})
         for preset in depth_styles:
-            self.assertTrue(preset.get("editorialDepthStack"), preset["id"])
-            self.assertEqual(preset.get("depthWordStrategy"), "one-keyword-behind")
-            self.assertEqual(preset.get("depthBehindWordRatio"), 0.25)
+            self.assertTrue(preset.get("personAwarePlacement"), preset["id"])
+            self.assertEqual(preset.get("depthWordStrategy"), "clean-line-above-subject")
+            self.assertEqual(preset.get("depthBehindWordRatio"), 0.0)
         dimension_story = next(p for p in depth_styles if p["id"] == "dimension_story")
         self.assertEqual(dimension_story.get("editorialOpacity"), 1.0)
+        self.assertTrue(dimension_story.get("personAwarePlacement"))
+        self.assertEqual(dimension_story.get("previewWord"), "Some homes get")
         self.assertNotIn("editorialPalette", dimension_story)
         for removed_id in (
             "adaptive_estate_flex", "aurora_spatial_depth",
@@ -56,6 +58,7 @@ class HinglishTranscriptionNormalizationTests(unittest.TestCase):
         app_js = (Path(app.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
         self.assertIn("st.id === 'dimension_story'", app_js)
         self.assertIn("st.editorialDepthStack", app_js)
+        self.assertIn("drawDimensionStoryReferencePass", app_js)
         self.assertIn("customPalette ? 0 : capIdx % palettes.length", app_js)
         self.assertGreaterEqual(app_js.count("preset.roles?.accent || preset.accent || {}"), 3)
         self.assertGreaterEqual(app_js.count("card.style.setProperty('--preset-accent', color);"), 2)
