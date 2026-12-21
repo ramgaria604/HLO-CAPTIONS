@@ -12981,7 +12981,7 @@ function drawDimensionStorySmallLine(ctx, smallWords, time, pairEnd, pairShift, 
     const progress = showAll ? 1 : Math.max(0, Math.min(1, (time - wordStart) / 0.16));
     if (progress > 0) {
       const ease = 1 - Math.pow(1 - progress, 3);
-      ctx.globalAlpha = pairFade * 0.9 * ease;
+      ctx.globalAlpha = pairFade * ease;
       ctx.save();
       ctx.translate(-W * 0.018 * (1 - ease), 0);
       ctx.fillText(word.text, x, centerY);
@@ -12992,7 +12992,7 @@ function drawDimensionStorySmallLine(ctx, smallWords, time, pairEnd, pairShift, 
   ctx.restore();
 }
 
-function drawDimensionStoryKeyWord(ctx, word, captionIndex, time, pairEnd, pairShift, cx, baseline, W, H, alpha, keyStyle, showAll, pairFade, maxWidth = W * 0.8) {
+function drawDimensionStoryKeyWord(ctx, word, captionIndex, time, pairEnd, pairShift, cx, baseline, W, H, alpha, keyStyle, showAll, pairFade, maxWidth = W * 0.8, minimumTopY = null) {
   if (!word) return;
   const wordStart = word.start + pairShift;
   const progress = showAll ? 1 : Math.max(0, Math.min(1, (time - wordStart) / 0.30));
@@ -13014,13 +13014,14 @@ function drawDimensionStoryKeyWord(ctx, word, captionIndex, time, pairEnd, pairS
     tracking = -fontSize * 0.02;
     measured = dimensionStoryTextWidth(ctx, word.text, tracking);
   }
+  if (Number.isFinite(minimumTopY)) baseline = Math.max(baseline, minimumTopY + fontSize * 0.86);
   const topY = baseline - fontSize * 0.86;
   const gradient = ctx.createLinearGradient(0, topY, 0, baseline + fontSize * 0.10);
   gradient.addColorStop(0, colors[0]);
   gradient.addColorStop(1, colors[1]);
   const scale = 1.06 - 0.06 * ease;
   const slide = W * 0.08 * (1 - ease);
-  ctx.translate(cx + slide, baseline);
+  ctx.translate(cx - slide, baseline);
   ctx.scale(scale, scale);
   ctx.translate(-cx, -baseline);
   ctx.globalAlpha = pairFade * alpha * ease;
@@ -13072,8 +13073,10 @@ function drawDimensionStoryReferencePass(frontCtx, behindCtx, time, style, W, H,
   drawDimensionStorySmallLine(topCtx, topParts.small, time, pair.end, pair.shift, W / 2, topSmallCenter, W, H, showAll, pairFade);
   drawDimensionStoryKeyWord(topCtx, topParts.key, topCaptionIndex, time, pair.end, pair.shift, W / 2, topBaseline, W, H, 1, keyStyle, showAll, pairFade);
 
+  const frontLineGap = H * 0.02;
+  const frontKeyTop = middleSmallCenter + (H * 0.0375) / 2 + frontLineGap;
   drawDimensionStorySmallLine(frontCtx, middleParts.small, time, pair.end, pair.shift, personCenterX, middleSmallCenter, W, H, showAll, pairFade);
-  drawDimensionStoryKeyWord(frontCtx, middleParts.key, middleCaptionIndex, time, pair.end, pair.shift, personCenterX, middleBaseline, W, H, 0.625, keyStyle, showAll, pairFade, Math.min(W * 0.8, personWidth * 1.12));
+  drawDimensionStoryKeyWord(frontCtx, middleParts.key, middleCaptionIndex, time, pair.end, pair.shift, personCenterX, middleBaseline, W, H, 0.625, keyStyle, showAll, pairFade, Math.min(W * 0.8, personWidth * 1.12), frontKeyTop);
 }
 
 function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview = false, personMaskCanvas = null) {
@@ -14553,7 +14556,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   async function loadPresets() {
     // Invalidate stale caches so old deleted duplicates never persist
-    const CURRENT_PRESET_VER = 'v7.35.0';
+    const CURRENT_PRESET_VER = 'v7.36.0';
     try {
       if (localStorage.getItem('cs_preset_version') !== CURRENT_PRESET_VER) {
         localStorage.removeItem('cs_presets_cache');
