@@ -15611,6 +15611,20 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       'moonshot_tracked_chapter', 'moonshot_footage_blend', 'moonshot_daylight_caps',
       'moonshot_halo_white', 'moonshot_pink_neon'
     ]);
+    const moonshotInspiredPresets = [
+      { id: 'moonshot_tracked_chapter', name: 'Tracked', category: 'popular', previewWord: 'CHAPTER TWO', layout: 'line', animation: 'fade', wordsPerCaption: 3, position: 0.75, letterSpacing: 0.16, highlightColor: '#F7F8FA', key: { font: 'Inter', size: 0.044, weight: 600, color: '#F7F8FA', shadow: 0.012, shadowColor: '#07111D' }, filler: { font: 'Inter', size: 0.044, weight: 600, color: '#F7F8FA', shadow: 0.012, shadowColor: '#07111D' } },
+      { id: 'moonshot_footage_blend', name: 'Footage Blend', category: 'popular', previewWord: 'MOMENT', layout: 'line', animation: 'fade', wordsPerCaption: 3, maxKeys: 1, position: 0.73, highlightColor: '#BFE7FF', key: { font: 'Montserrat', size: 0.112, weight: 900, color: '#FFFFFF', keyGradient: 'linear-gradient(90deg, #FFFFFF, #A8DFFF)', shadow: 0.015, shadowColor: '#14283A' }, filler: { font: 'Inter', size: 0.056, weight: 650, color: '#F3F7FA', shadow: 0.02, shadowColor: '#111827' } },
+      { id: 'moonshot_daylight_caps', name: 'Daylight', category: 'popular', previewWord: 'JUST LIKE THIS', layout: 'line', animation: 'pop', wordsPerCaption: 4, position: 0.76, highlightColor: '#FFFFFF', key: { font: 'Inter', size: 0.078, weight: 800, color: '#FFFFFF', shadow: 0.024, shadowColor: '#101820' }, filler: { font: 'Inter', size: 0.078, weight: 800, color: '#FFFFFF', shadow: 0.024, shadowColor: '#101820' } },
+      { id: 'moonshot_halo_white', name: 'Halo', category: 'popular', previewWord: 'STAY CLOSE', layout: 'line', animation: 'fade', wordsPerCaption: 3, position: 0.76, highlightColor: '#FFFFFF', glowColor: '#DCEEFF', glowBlur: 22, key: { font: 'Montserrat', size: 0.074, weight: 800, color: '#FFFFFF', glow: '#DCEEFF', shadow: 0.014, shadowColor: '#111827' }, filler: { font: 'Inter', size: 0.066, weight: 700, color: '#F7FAFF', shadow: 0.014, shadowColor: '#111827' } },
+      { id: 'moonshot_pink_neon', name: 'Pink Neon', category: 'popular', previewWord: 'AFTER HOURS', layout: 'line', animation: 'pop', wordsPerCaption: 3, position: 0.76, highlightColor: '#FFFFFF', glowColor: '#FF3D9A', glowBlur: 24, key: { font: 'Montserrat', size: 0.074, weight: 850, color: '#FFFFFF', glow: '#FF3D9A', shadow: 0.016, shadowColor: '#22091A' }, filler: { font: 'Inter', size: 0.066, weight: 700, color: '#FFEAF4', shadow: 0.016, shadowColor: '#22091A' } }
+    ];
+    const ensureMoonshotInspiredPresets = (items) => {
+      const merged = Array.isArray(items) ? [...items] : [];
+      moonshotInspiredPresets.forEach(preset => {
+        if (!merged.some(existing => existing && existing.id === preset.id)) merged.push(preset);
+      });
+      return merged;
+    };
     const excludedBuiltInPresetIds = new Set([
       'yellow_box', 'box_pop', 'golden_hour', 'gold_luxury', 'monument',
       'spatial_yellow', 'magenta_estate', 'electric_kinetic_stack',
@@ -15675,11 +15689,12 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
         { id: 'special_real_estate', name: 'Special Real Estate', category: 'real-estate', videoTemplate: 'specialRealEstate', behindPerson: false, highlightColor: '#fde047', fontFamily: 'Montserrat', fontScale: 1.0, position: 0.50 }
       ];
     }
+    S.presets = ensureMoonshotInspiredPresets(S.presets);
     // 1. Instant cache load: render immediately so screen is never blank
     try {
       const cached = JSON.parse(localStorage.getItem('cs_presets_cache') || 'null');
       if (Array.isArray(cached) && cached.length > 0) {
-        S.presets = filterRemovedBuiltIns(cached);
+        S.presets = ensureMoonshotInspiredPresets(filterRemovedBuiltIns(cached));
         renderFrontShowcasePresets('all');
         setupFrontCategoryPills();
         const initial = S.presets.find(p => p.category === 'popular') || S.presets[0];
@@ -15693,7 +15708,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
       const res = await fetch('/api/presets');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
-      const serverPresets = filterRemovedBuiltIns(data.presets || []);
+      const serverPresets = ensureMoonshotInspiredPresets(filterRemovedBuiltIns(data.presets || []));
       if (serverPresets.length > 0) {
         S.presets = serverPresets;
         try { localStorage.setItem('cs_presets_cache', JSON.stringify(serverPresets)); } catch (_) {}
