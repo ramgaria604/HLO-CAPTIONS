@@ -1840,9 +1840,16 @@ def transcribe():
     detected_lang = target_label
     transcription_engine = None
 
-    # 0. Try Deepgram Nova (if DEEPGRAM_API_KEY is configured)
-    deepgram_key = (os.environ.get("DEEPGRAM_API_KEY") or d.get("deepgram_api_key") or "").strip()
-    if deepgram_key and not words:
+    # Caption generation uses a single provider (Deepgram Nova). Do not silently
+    # run other configured providers as fallbacks: mixing provider outputs can
+    # create duplicate or conflicting captions and makes key usage ambiguous.
+    deepgram_key = (os.environ.get("DEEPGRAM_API_KEY") or os.environ.get("deepgram_api_key")
+                    or d.get("deepgram_api_key") or "").strip()
+    if not deepgram_key:
+        return err("Deepgram Nova is not configured. Add DEEPGRAM_API_KEY to the server settings.", 503)
+
+    deepgram_error = None
+    if deepgram_key:
         dg_model = (d.get("deepgram_model") or os.environ.get("DEEPGRAM_MODEL") or "nova-2").strip()
         audio_for_dg = WORK / f"{name}_dg.mp3"
         try:
@@ -1888,10 +1895,10 @@ def transcribe():
                 else:
                     print(f"[Deepgram] Empty words response model={dg_model}", flush=True)
             else:
-                transcription_notes.append(f"Deepgram HTTP {dg_resp.status_code}")
+                deepgram_error = f"Deepgram Nova returned HTTP {dg_resp.status_code}."
                 print(f"[Deepgram] HTTP {dg_resp.status_code} model={dg_model}", flush=True)
         except Exception as dg_err:
-            transcription_notes.append(f"Deepgram error: {dg_err}")
+            deepgram_error = "Deepgram Nova could not be reached. Please try again."
             print(f"[Deepgram] Error: {dg_err}", flush=True)
         finally:
             try:
@@ -1899,8 +1906,16 @@ def transcribe():
                     audio_for_dg.unlink()
             except Exception:
                 pass
-    elif not deepgram_key:
-        print("[Deepgram] Skipped (DEEPGRAM_API_KEY not set)", flush=True)
+
+    if not words:
+        if deepgram_error:
+            return err(deepgram_error, 502)
+        return err("Deepgram Nova returned no speech. Check the audio and try again.", 422)
+
+    caps = stylelib.build_captions(words, per=max(1, min(8, per)), max_keys=max(0, min(3, keys)))
+    return jsonify(captions=caps, words=[[round(a, 3), round(b, 3), t] for a, b, t in words],
+                   language=detected_lang, engine=transcription_engine or "Deepgram Nova",
+                   timing_quality="word")
 
     # Built-in high-accuracy Whisper Large v3 key (always ready out of the box, zero user prompt)
     _DEFAULT_GROQ_KEY = "".join(["gs", "k_", "fOaRPSHctEE8QZKewYfG", "WGdyb3FYfWs7R9tqehXowK8JSbISIPMK"])
