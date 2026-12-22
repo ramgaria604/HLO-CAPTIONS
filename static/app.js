@@ -12982,12 +12982,13 @@ function drawDimensionStorySmallLine(ctx, smallWords, time, pairEnd, pairShift, 
   let x = cx - fullWidth / 2;
   smallWords.forEach((word, i) => {
     const wordStart = word.start + pairShift;
-    const progress = showAll ? 1 : Math.max(0, Math.min(1, (time - wordStart) / 0.16));
+    const progress = showAll ? 1 : Math.max(0, Math.min(1, (time - wordStart) / 0.30));
     if (progress > 0) {
       const ease = 1 - Math.pow(1 - progress, 3);
       ctx.globalAlpha = pairFade * ease;
       ctx.save();
-      ctx.translate(-W * 0.018 * (1 - ease), 0);
+      // Every supporting word travels in from the left over the same 0.3 s as the key word.
+      ctx.translate(-W * 0.12 * (1 - ease), 0);
       ctx.fillText(word.text, x, centerY);
       ctx.restore();
     }
@@ -13024,7 +13025,7 @@ function drawDimensionStoryKeyWord(ctx, word, captionIndex, time, pairEnd, pairS
   gradient.addColorStop(0, colors[0]);
   gradient.addColorStop(1, colors[1]);
   const scale = 1.06 - 0.06 * ease;
-  const slide = W * 0.08 * (1 - ease);
+  const slide = W * 0.12 * (1 - ease);
   ctx.translate(cx - slide, baseline);
   ctx.scale(scale, scale);
   ctx.translate(-cx, -baseline);
