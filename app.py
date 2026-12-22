@@ -1902,7 +1902,7 @@ def transcribe():
     if groq_model not in ("whisper-large-v3", "whisper-large-v3-turbo"):
         groq_model = "whisper-large-v3"
     groq_engine_name = "Groq Whisper Large v3" if groq_model == "whisper-large-v3" else "Groq Whisper Large v3 Turbo"
-    if groq_key:
+    if groq_key and not words:
         audio_for_groq = WORK / f"{name}_groq.mp3"
         try:
             # Clean vocal extraction: clean 16kHz resampling + 2.0s trailing padding (no distortion/rumble)
@@ -2506,7 +2506,7 @@ def generate_voiceover():
         try:
             _DEFAULT_GROQ_KEY = "".join(["gs", "k_", "fOaRPSHctEE8QZKewYfG", "WGdyb3FYfWs7R9tqehXowK8JSbISIPMK"])
             groq_key = (data.get("groq_api_key") or os.environ.get("GROQ_API_KEY") or _DEFAULT_GROQ_KEY).strip()
-            if groq_key:
+            if groq_key and not words:
                 with open(out_path, "rb") as af:
                     post_data = {
                         "model": "whisper-large-v3",
