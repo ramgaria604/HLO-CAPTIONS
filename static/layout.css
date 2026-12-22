@@ -373,14 +373,14 @@ html, body {
 }
 
 .stage canvas.stage-layer-dimension-middle-key {
-  z-index: 3.5 !important;
+  z-index: 4 !important;
   pointer-events: none !important;
 }
 
 #captionCanvas,
 .stage canvas.stage-layer-fore,
 .stage #captionCanvas {
-  z-index: 4 !important;
+  z-index: 5 !important;
   pointer-events: none !important;
 }
 

@@ -13051,7 +13051,7 @@ function drawDimensionStoryReferencePass(frontCtx, behindCtx, time, style, W, H,
   const personCenterX = detected ? (personBounds.left + personBounds.right) / 2 : W / 2;
   const personWidth = detected ? Math.max(W * 0.24, personBounds.right - personBounds.left) : W * 0.8;
   const middleSmallCenter = detected
-    ? Math.max(H * 0.56, Math.min(H * 0.78, personBounds.top + (personBounds.bottom - personBounds.top) * 0.66))
+    ? Math.max(H * 0.56, Math.min(H * 0.70, personBounds.top + (personBounds.bottom - personBounds.top) * 0.60))
     : H * 0.62;
   const selectedPreviewPair = Boolean(showAll && S.selectedCaptionId && (pair.top.id === S.selectedCaptionId || (pair.middle && pair.middle.id === S.selectedCaptionId)));
   const pairFade = selectedPreviewPair && (time < pair.start || time > pair.end)
