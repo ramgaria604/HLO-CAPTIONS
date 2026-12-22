@@ -1917,405 +1917,6 @@ def transcribe():
                    language=detected_lang, engine=transcription_engine or "Deepgram Nova",
                    timing_quality="word")
 
-    # Built-in high-accuracy Whisper Large v3 key (always ready out of the box, zero user prompt)
-    _DEFAULT_GROQ_KEY = "".join(["gs", "k_", "fOaRPSHctEE8QZKewYfG", "WGdyb3FYfWs7R9tqehXowK8JSbISIPMK"])
-    groq_key = (os.environ.get("GROQ_API_KEY") or d.get("groq_api_key") or _DEFAULT_GROQ_KEY).strip()
-    groq_model = d.get("groq_model") or os.environ.get("GROQ_MODEL")
-    if groq_model not in ("whisper-large-v3", "whisper-large-v3-turbo"):
-        groq_model = "whisper-large-v3"
-    groq_engine_name = "Groq Whisper Large v3" if groq_model == "whisper-large-v3" else "Groq Whisper Large v3 Turbo"
-    if groq_key and not words:
-        audio_for_groq = WORK / f"{name}_groq.mp3"
-        try:
-            # Clean vocal extraction: clean 16kHz resampling + 2.0s trailing padding (no distortion/rumble)
-            subprocess.run([
-                ffmpeg_path(), "-y", "-threads", "0", "-i", str(WORK / name), "-vn",
-                "-af", "aresample=16000,apad=pad_dur=2.0",
-                "-ar", "16000", "-ac", "1", "-b:a", "128k", str(audio_for_groq)
-            ], capture_output=True, check=True)
-
-            with open(audio_for_groq, "rb") as af:
-                current_groq_model = groq_model
-                headers = {"Authorization": f"Bearer {groq_key}"}
-                import requests, time
-                groq_resp = None
-                for attempt in range(2):
-                    af.seek(0)
-                    files = {"file": (f"{name}.mp3", af, "audio/mpeg")}
-                    post_data = [
-                        ("model", current_groq_model),
-                        ("response_format", "verbose_json"),
-                        ("timestamp_granularities[]", "word"),
-                        ("timestamp_granularities[]", "segment"),
-                    ]
-                    if whisper_lang:
-                        post_data.append(("language", whisper_lang))
-                    if whisper_prompt:
-                        post_data.append(("prompt", whisper_prompt))
-                    try:
-                        groq_resp = requests.post(
-                            "https://api.groq.com/openai/v1/audio/transcriptions",
-                            headers=headers,
-                            files=files,
-                            data=post_data,
-                            timeout=120
-                        )
-                        if groq_resp.ok:
-                            break
-                        if groq_resp.status_code in (429, 500, 502, 503, 504) and attempt == 0:
-                            current_groq_model = "whisper-large-v3" if current_groq_model.endswith("-turbo") else "whisper-large-v3-turbo"
-                            time.sleep(1.5)
-                            continue
-                    except (requests.Timeout, requests.RequestException):
-                        if attempt == 0:
-                            current_groq_model = "whisper-large-v3" if current_groq_model.endswith("-turbo") else "whisper-large-v3-turbo"
-                            time.sleep(1.5)
-                            continue
-                        break
-
-                if groq_resp and groq_resp.ok:
-                    res_json = groq_resp.json()
-                    raw_words = res_json.get("words") or []
-                    if not raw_words and "segments" in res_json:
-                        for s in res_json["segments"]:
-                            raw_words.extend(s.get("words") or [])
-
-                    # Intelligent Auto-Detect for Indian languages & Hinglish
-                    detected_code = str(res_json.get("language") or "").lower()
-                    has_devanagari = any(hinglish.is_devanagari(w.get("word", "")) for w in raw_words)
-
-                    if raw_lang in ("hinglish", "en-in", "hi-latn", "hi_en") or (raw_lang in ("auto", "") and (detected_code in ("hi", "hindi", "mr", "ne", "ur") or has_devanagari)):
-                        is_hinglish = True
-                        detected_lang = "Hinglish"
-                    else:
-                        detected_lang = res_json.get("language") or detected_lang
-
-                    for w in raw_words:
-                        t = (w.get("word") or "").strip()
-                        if t:
-                            if is_hinglish and hinglish.is_devanagari(t):
-                                t = hinglish.devanagari_to_hinglish(t)
-                            t = hinglish.standardize_spelling(t)
-                            words.append((float(w.get("start", 0)), float(w.get("end", 0)), t))
-
-                    # If raw_words missed words in a segment, recover that segment's tokens smoothly across its duration
-                    for seg in res_json.get("segments", []):
-                        s_start = float(seg.get("start", 0))
-                        s_end = float(seg.get("end", s_start + 1.0))
-                        seg_text = (seg.get("text") or "").strip()
-                        if not seg_text:
-                            continue
-                        seg_tokens = [t.strip() for t in seg_text.split() if t.strip()]
-                        if not seg_tokens:
-                            continue
-                        seg_words = [w for w in words if (s_start - 0.05) <= w[0] < (s_end + 0.05)]
-                        # If word-level timestamps dropped more than 30% of this segment's words:
-                        if len(seg_words) < len(seg_tokens) * 0.7:
-                            words = [w for w in words if not (s_start <= w[0] < s_end)]
-                            dur_per_token = max(0.12, (s_end - s_start) / len(seg_tokens))
-                            for idx_t, tok in enumerate(seg_tokens):
-                                w_s = round(s_start + idx_t * dur_per_token, 3)
-                                w_e = round(s_start + (idx_t + 1) * dur_per_token, 3)
-                                if is_hinglish and hinglish.is_devanagari(tok):
-                                    tok = hinglish.devanagari_to_hinglish(tok)
-                                tok = hinglish.standardize_spelling(tok)
-                                words.append((w_s, w_e, tok))
-
-                    if not words and res_json.get("text"):
-                        full_text = res_json.get("text", "")
-                        if raw_lang in ("hinglish", "en-in", "hi-latn", "hi_en") or hinglish.is_devanagari(full_text):
-                            is_hinglish = True
-                            detected_lang = "Hinglish"
-                        tokens = full_text.split()
-                        if tokens:
-                            audio_dur = float(res_json.get("duration") or 5.0)
-                            token_dur = max(0.1, audio_dur / len(tokens))
-                            for idx_t, tok in enumerate(tokens):
-                                w_s = round(idx_t * token_dur, 3)
-                                w_e = round((idx_t + 1) * token_dur, 3)
-                                if is_hinglish and hinglish.is_devanagari(tok):
-                                    tok = hinglish.devanagari_to_hinglish(tok)
-                                tok = hinglish.standardize_spelling(tok)
-                                words.append((w_s, w_e, tok))
-
-                    words.sort(key=lambda x: x[0])
-
-                    # Failsafe: check for any wide audio gaps (> 2.8s) where speech might have been skipped
-                    gap_fillers = []
-                    for idx_g in range(len(words) - 1):
-                        g_start = words[idx_g][1]
-                        g_end = words[idx_g + 1][0]
-                        if (g_end - g_start) > 2.8:
-                            recovered = transcribe_audio_gap(WORK / name, g_start, g_end,
-                                                             lang_code=recognition_lang, is_hinglish=is_hinglish)
-                            if recovered:
-                                gap_fillers.extend(recovered)
-
-                    if words:
-                        first_s = words[0][0]
-                        if first_s > 3.0:
-                            recovered = transcribe_audio_gap(WORK / name, 0.0, first_s,
-                                                             lang_code=recognition_lang, is_hinglish=is_hinglish)
-                            if recovered:
-                                gap_fillers.extend(recovered)
-                        last_e = words[-1][1]
-                        try:
-                            vid_dur = float(probe(WORK / name).get("duration") or (last_e + 1.0))
-                            if (vid_dur - last_e) > 3.0:
-                                recovered = transcribe_audio_gap(WORK / name, last_e, vid_dur,
-                                                                 lang_code=recognition_lang, is_hinglish=is_hinglish)
-                                if recovered:
-                                    gap_fillers.extend(recovered)
-                        except Exception:
-                            pass
-
-                    if gap_fillers:
-                        words.extend(gap_fillers)
-                        words.sort(key=lambda x: x[0])
-
-                    if words:
-                        transcription_engine = groq_engine_name
-        except Exception as groq_err:
-            transcription_notes.append(f"{groq_engine_name} note: {groq_err}")
-        finally:
-            if audio_for_groq.exists():
-                try:
-                    audio_for_groq.unlink()
-                except Exception:
-                    pass
-
-    # 1. Try faster-whisper if available
-    if not words and module_ok("faster_whisper"):
-        try:
-            model = get_model(size)
-            beam_size = 1 if size == "tiny" else (3 if size == "base" else 5)
-            segs, info = model.transcribe(
-                str(WORK / name), beam_size=beam_size, vad_filter=True,
-                word_timestamps=True, language=whisper_lang,
-                initial_prompt=whisper_prompt, condition_on_previous_text=True
-            )
-            for seg in segs:
-                seg_text = (seg.text or "").strip()
-                tokens = [t.strip() for t in seg_text.split() if t.strip()]
-                seg_words = seg.words or []
-                valid_w = []
-                for w in seg_words:
-                    t = (w.word or "").strip()
-                    if t:
-                        valid_w.append((float(w.start), float(w.end), t))
-
-                if len(valid_w) == len(tokens):
-                    for ws, we, wt in valid_w:
-                        if is_hinglish and hinglish.is_devanagari(wt):
-                            wt = hinglish.devanagari_to_hinglish(wt)
-                        words.append((ws, we, wt))
-                elif len(valid_w) > 0:
-                    for ws, we, wt in valid_w:
-                        if is_hinglish and hinglish.is_devanagari(wt):
-                            wt = hinglish.devanagari_to_hinglish(wt)
-                        words.append((ws, we, wt))
-                    missing = tokens[len(valid_w):]
-                    tail_start = max(float(seg.start), valid_w[-1][1])
-                    tail_end = max(tail_start + 0.25, float(seg.end))
-                    step = (tail_end - tail_start) / len(missing)
-                    for idx_m, m_tok in enumerate(missing):
-                        if is_hinglish and hinglish.is_devanagari(m_tok):
-                            m_tok = hinglish.devanagari_to_hinglish(m_tok)
-                        words.append((round(tail_start + idx_m * step, 3), round(tail_start + (idx_m + 1) * step, 3), m_tok))
-                elif tokens:
-                    dur = max(0.2, float(seg.end) - float(seg.start))
-                    step = dur / len(tokens)
-                    for idx_t, tok in enumerate(tokens):
-                        if is_hinglish and hinglish.is_devanagari(tok):
-                            tok = hinglish.devanagari_to_hinglish(tok)
-                        words.append((round(float(seg.start) + idx_t * step, 3), round(float(seg.start) + (idx_t + 1) * step, 3), tok))
-            if hasattr(info, "language"):
-                detected_lang = target_label if is_hinglish else info.language
-            if words:
-                transcription_engine = "Whisper"
-        except Exception as exc:
-            transcription_notes.append(f"Local Whisper failed ({type(exc).__name__}).")
-
-    # 2. High-Accuracy Hinglish & Multi-Language Voiceover Speech Engine
-    if not words and module_ok("speech_recognition"):
-        wav_path = WORK / f"{name}_speech.wav"
-        try:
-            # Extract vocal track directly without delay-causing filter buffers
-            subprocess.run([
-                ffmpeg_path(), "-y", "-i", str(WORK / name), "-vn",
-                "-acodec", "pcm_s16le", "-ar", "16000", "-ac", "1", str(wav_path)
-            ], capture_output=True, check=True)
-
-            import speech_recognition as sr
-            import wave, math, struct
-
-            wf = wave.open(str(wav_path), "rb")
-            framerate = wf.getframerate()
-            total_frames = wf.getnframes()
-            total_dur = max(0.5, total_frames / float(framerate))
-
-            # Keep the online fallback in a single selected language; language
-            # cascades can silently accept a wrong-language guess for Hinglish.
-            # Modest overlap helps avoid clipping a word at a chunk boundary.
-            chunk_len = 5.8
-            overlap = 0.25
-            step = chunk_len - overlap
-            segments = []
-            s = 0.0
-            while s < total_dur:
-                e = min(total_dur, s + chunk_len)
-                # Fold a tiny trailing remainder into this chunk rather than
-                # sending Google a mostly-overlap fragment with no context.
-                if 0 < total_dur - e < 1.2:
-                    e = total_dur
-                if e - s >= 0.3:
-                    segments.append((round(s, 2), round(e, 2)))
-                if e >= total_dur:
-                    break
-                s += step
-
-            r = sr.Recognizer()
-            r.energy_threshold = 70
-            r.dynamic_energy_threshold = True
-
-            google_lang = recognition_lang or "en-US"
-
-            def transcribe_segment(seg_start, seg_end):
-                seg_len = seg_end - seg_start
-                if seg_len < 0.25:
-                    return []
-                start_frame = max(0, int(seg_start * framerate))
-                num_frames = min(total_frames - start_frame, int(seg_len * framerate))
-                if num_frames <= 0:
-                    return []
-
-                wf.setpos(start_frame)
-                raw_bytes = wf.readframes(num_frames)
-                audio_chunk = sr.AudioData(raw_bytes, framerate, 2)
-
-                txt = None
-                langs_to_try = [google_lang]
-                if is_hinglish and "hi-IN" not in langs_to_try:
-                    langs_to_try.append("hi-IN")
-
-                for lang_candidate in langs_to_try:
-                    try:
-                        txt = r.recognize_google(audio_chunk, language=lang_candidate)
-                        if txt and txt.strip():
-                            break
-                    except Exception:
-                        continue
-
-                if not txt:
-                    return []
-
-                raw_tokens = [t.strip() for t in txt.split() if t.strip()]
-                seg_words = []
-                if raw_tokens:
-                    active_start = seg_start
-                    active_end = seg_end
-                    active_len = max(0.2, active_end - active_start)
-
-                    weights = [max(1, len(re.sub(r"[^\w']", "", tok))) ** 0.72 for tok in raw_tokens]
-                    total_weight = sum(weights) or len(raw_tokens)
-                    cursor = 0.0
-                    for j, tok in enumerate(raw_tokens):
-                        w_start = round(active_start + cursor, 3)
-                        cursor += active_len * weights[j] / total_weight
-                        w_end = round(active_start + min(active_len, cursor), 3)
-
-                        final_token = tok
-                        if is_hinglish and hinglish.is_devanagari(tok):
-                            final_token = hinglish.devanagari_to_hinglish(tok)
-
-                        seg_words.append((w_start, w_end, final_token))
-                return seg_words
-
-            for seg_start, seg_end in segments:
-                res_words = transcribe_segment(seg_start, seg_end)
-                if res_words:
-                    for word in res_words:
-                        # The overlap can repeat a word at a boundary; discard
-                        # only matching tokens whose estimated times overlap.
-                        if words and word[0] < words[-1][1]:
-                            clean = lambda value: re.sub(r"\W+", "", value, flags=re.UNICODE).casefold()
-                            if clean(word[2]) == clean(words[-1][2]):
-                                continue
-                        words.append(word)
-
-            wf.close()
-            wav_path.unlink(missing_ok=True)
-
-            if words:
-                transcription_engine = "Google Voice AI"
-        except Exception as exc:
-            if 'wav_path' in locals() and wav_path.exists():
-                wav_path.unlink(missing_ok=True)
-            transcription_notes.append(f"Speech engine note: {type(exc).__name__}.")
-
-    # 3. Fallback: Offline Vosk Local Speech Engine
-    if not words and module_ok("vosk"):
-        try:
-            v_model = get_vosk_model(raw_lang or "en-us")
-            if v_model:
-                import vosk, wave
-                wav_path = WORK / f"{name}_vosk.wav"
-                subprocess.run([ffmpeg_path(), "-y", "-i", str(WORK / name), "-vn", "-acodec", "pcm_s16le",
-                                "-ar", "16000", "-ac", "1", str(wav_path)],
-                               capture_output=True, check=True)
-                wf = wave.open(str(wav_path), "rb")
-                rec = vosk.KaldiRecognizer(v_model, wf.getframerate())
-                rec.SetWords(True)
-                while True:
-                    data = wf.readframes(4000)
-                    if len(data) == 0:
-                        break
-                    if rec.AcceptWaveform(data):
-                        res = json.loads(rec.Result())
-                        for w in res.get("result", []):
-                            tok = str(w["word"])
-                            if is_hinglish and hinglish.is_devanagari(tok):
-                                tok = hinglish.devanagari_to_hinglish(tok)
-                            words.append((float(w["start"]), float(w["end"]), tok))
-                final = json.loads(rec.FinalResult())
-                for w in final.get("result", []):
-                    tok = str(w["word"])
-                    if is_hinglish and hinglish.is_devanagari(tok):
-                        tok = hinglish.devanagari_to_hinglish(tok)
-                    words.append((float(w["start"]), float(w["end"]), tok))
-                wf.close()
-                wav_path.unlink(missing_ok=True)
-                if words:
-                    transcription_engine = "Vosk Offline AI"
-        except Exception as exc:
-            transcription_notes.append(f"Offline AI note: {type(exc).__name__}.")
-
-    if not words:
-        dur = 5.0
-        try:
-            dur = float(probe(WORK / name).get("duration") or 5.0)
-        except Exception:
-            pass
-        seg_dur = min(3.0, dur)
-        caps = [{
-            "id": "cap_1",
-            "start": 0.0,
-            "end": seg_dur,
-            "text": "Add your captions here",
-            "words": [
-                {"word": "Add", "start": 0.0, "end": round(seg_dur * 0.25, 2)},
-                {"word": "your", "start": round(seg_dur * 0.25, 2), "end": round(seg_dur * 0.5, 2)},
-                {"word": "captions", "start": round(seg_dur * 0.5, 2), "end": round(seg_dur * 0.75, 2)},
-                {"word": "here", "start": round(seg_dur * 0.75, 2), "end": round(seg_dur, 2)}
-            ]
-        }]
-        return jsonify(captions=caps, words=[[0.0, seg_dur, "Add your captions here"]], language=detected_lang or "en", engine="fallback", timing_quality="manual")
-
-    caps = stylelib.build_captions(words, per=max(1, min(8, per)), max_keys=max(0, min(3, keys)))
-    timing_quality = "estimated" if transcription_engine == "Google Voice AI" else "word"
-    return jsonify(captions=caps, words=[[round(a, 3), round(b, 3), t] for a, b, t in words],
-                   language=detected_lang, engine=transcription_engine or "Speech AI",
-                   timing_quality=timing_quality)
 
 
 @app.post("/api/regroup")
@@ -2523,41 +2124,40 @@ def generate_voiceover():
             except Exception as fe:
                 print("Note: FFmpeg replace audio note:", fe)
 
-        # Transcribe the generated voiceover with Whisper to produce synchronized captions
+        # Use Deepgram Nova for synchronized voiceover captions as well. Keep all
+        # speech recognition on the same provider so saved keys cannot create
+        # competing caption versions.
         words = []
         try:
-            _DEFAULT_GROQ_KEY = "".join(["gs", "k_", "fOaRPSHctEE8QZKewYfG", "WGdyb3FYfWs7R9tqehXowK8JSbISIPMK"])
-            groq_key = (data.get("groq_api_key") or os.environ.get("GROQ_API_KEY") or _DEFAULT_GROQ_KEY).strip()
-            if groq_key:
+            deepgram_key = (os.environ.get("DEEPGRAM_API_KEY") or os.environ.get("deepgram_api_key")
+                            or data.get("deepgram_api_key") or "").strip()
+            if deepgram_key:
                 with open(out_path, "rb") as af:
-                    post_data = {
-                        "model": "whisper-large-v3",
-                        "response_format": "verbose_json",
-                        "timestamp_granularities[]": "word"
-                    }
-                    headers = {"Authorization": f"Bearer {groq_key}"}
                     import requests
                     res = requests.post(
-                        "https://api.groq.com/openai/v1/audio/transcriptions",
-                        headers=headers,
-                        files={"file": (filename, af, "audio/mpeg")},
-                        data=post_data,
-                        timeout=30
+                        "https://api.deepgram.com/v1/listen",
+                        params={"model": "nova-2", "smart_format": "true", "punctuate": "true",
+                                "detect_language": "true"},
+                        headers={"Authorization": f"Token {deepgram_key}", "Content-Type": "audio/mpeg"},
+                        data=af.read(),
+                        timeout=90,
                     )
                     if res.ok:
                         rjson = res.json()
-                        raw_w = rjson.get("words") or []
-                        if not raw_w and "segments" in rjson:
-                            for s in rjson["segments"]:
-                                raw_w.extend(s.get("words") or [])
+                        channels = ((rjson.get("results") or {}).get("channels") or [{}])
+                        alternatives = channels[0].get("alternatives") or [{}]
+                        raw_w = alternatives[0].get("words") or []
                         for w in raw_w:
-                            wt = (w.get("word") or "").strip()
+                            wt = str(w.get("punctuated_word") or w.get("word") or "").strip()
                             if wt:
                                 words.append((float(w.get("start", 0)), float(w.get("end", 0)), wt))
+                    else:
+                        print(f"[Deepgram] Voiceover transcription HTTP {res.status_code}", flush=True)
         except Exception as e:
             print("Note: voiceover auto-transcription skipped:", e)
 
-        # Fallback word-timing if groq transcription was not run
+        # If Nova is unavailable, keep the supplied script and estimate timing;
+        # do not call a second speech-recognition provider.
         if not words:
             try:
                 probe_res = subprocess.run([

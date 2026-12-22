@@ -15410,27 +15410,8 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
           if (errData.error) errMsg = errData.error;
         } catch (e) {}
 
-        console.warn('Transcription notice:', errMsg);
-        const dur = S.probe.duration || 5.0;
-        const segDur = Math.min(dur, 3.0);
-        S.captions = [{
-          id: 'cap_1',
-          start: 0.0,
-          end: segDur,
-          text: 'Add your captions here',
-          words: [
-            { word: 'Add', start: 0.0, end: round(segDur * 0.25, 2) },
-            { word: 'your', start: round(segDur * 0.25, 2), end: round(segDur * 0.5, 2) },
-            { word: 'captions', start: round(segDur * 0.5, 2), end: round(segDur * 0.75, 2) },
-            { word: 'here', start: round(segDur * 0.75, 2), end: round(segDur, 2) }
-          ]
-        }];
-
-        if (!vid.src || !vid.src.startsWith('blob:')) {
-          vid.src = '/video/' + S.filename;
-          vid.load();
-        }
-        setTimeout(() => showView('viewEditor'), 300);
+        console.warn('Transcription failed:', errMsg);
+        showUploadError(errMsg);
         return;
       }
 
