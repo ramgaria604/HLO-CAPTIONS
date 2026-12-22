@@ -1846,6 +1846,7 @@ def transcribe():
         dg_model = (d.get("deepgram_model") or os.environ.get("DEEPGRAM_MODEL") or "nova-2").strip()
         audio_for_dg = WORK / f"{name}_dg.mp3"
         try:
+            import requests as _dg_requests
             subprocess.run([
                 ffmpeg_path(), "-y", "-threads", "0", "-i", str(WORK / name), "-vn",
                 "-af", "aresample=16000,apad=pad_dur=1.0",
@@ -1861,7 +1862,7 @@ def transcribe():
             else:
                 dg_params["language"] = whisper_lang
             with open(audio_for_dg, "rb") as df:
-                dg_resp = requests.post(
+                dg_resp = _dg_requests.post(
                     "https://api.deepgram.com/v1/listen",
                     params=dg_params,
                     headers={
