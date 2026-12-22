@@ -12851,10 +12851,14 @@ function findDimensionStoryPair(captions, time, selectedCaptionId, allowSelected
     const middle = list[i + 1] || null;
     if (!top) continue;
     const topStart = Number(top.start) || 0;
-    const middleEnd = middle ? Math.max(Number(middle.end) || 0, Number(middle.start) || 0) : (Number(top.end) || topStart);
+    const topEnd = Math.max(Number(top.end) || 0, topStart);
+    const middleEnd = middle ? Math.max(Number(middle.end) || 0, Number(middle.start) || 0) : topEnd;
+    // A pair stays on screen until BOTH caption rows have finished. Using only
+    // the middle row's end lets a following pair start over a longer top row.
+    const pairEnd = Math.max(topEnd, middleEnd);
     const shift = Number.isFinite(priorPairEnd) ? Math.max(0, priorPairEnd + (i ? 0.3 : 0) - topStart) : 0;
     const start = topStart + shift;
-    const end = middleEnd + shift;
+    const end = pairEnd + shift;
     const pair = { top, middle, index: i, shift, start, end };
     if (time >= start && time <= end) return pair;
     if (allowSelected && selectedCaptionId && (top.id === selectedCaptionId || (middle && middle.id === selectedCaptionId))) return pair;
