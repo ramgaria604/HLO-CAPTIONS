@@ -1,7 +1,6 @@
 """
-High-Accuracy Devanagari to Romanized Hinglish Transliterator & Language Processor.
-Translates spoken Hindi / Hinglish recognized in Devanagari into natural Latin-alphabet Hinglish.
-Designed specifically for Indian creators (Reels, Shorts, YouTube, TikTok).
+Devanagari-to-Roman Hinglish transliterator.
+Converts script only: it does not translate speech or rewrite existing Latin words.
 """
 import re
 
@@ -429,9 +428,10 @@ def convert_token(token):
     if not token:
         return lead + trail
 
-    # If it has no Devanagari, standardize spelling directly
+    # Keep existing Latin words exactly as recognized or typed. This is script
+    # conversion, not translation or spelling correction of the speaker's words.
     if not is_devanagari(token):
-        return lead + standardize_spelling(token) + trail
+        return lead + token + trail
 
     # Check common words dictionary
     cleaned = re.sub(r'[\u0964\u0965]', '', token)  # remove danda
