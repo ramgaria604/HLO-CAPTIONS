@@ -1840,6 +1840,60 @@ def transcribe():
     detected_lang = target_label
     transcription_engine = None
 
+    # 0. Try Deepgram Nova (if DEEPGRAM_API_KEY is configured)
+    deepgram_key = (os.environ.get("DEEPGRAM_API_KEY") or d.get("deepgram_api_key") or "").strip()
+    if deepgram_key and not words:
+        dg_model = (d.get("deepgram_model") or os.environ.get("DEEPGRAM_MODEL") or "nova-2").strip()
+        audio_for_dg = WORK / f"{name}_dg.mp3"
+        try:
+            subprocess.run([
+                ffmpeg_path(), "-y", "-threads", "0", "-i", str(WORK / name), "-vn",
+                "-af", "aresample=16000,apad=pad_dur=1.0",
+                "-ar", "16000", "-ac", "1", "-b:a", "96k", str(audio_for_dg)
+            ], capture_output=True, check=True)
+            dg_params = {
+                "model": dg_model,
+                "smart_format": "true",
+                "punctuate": "true",
+            }
+            if is_hinglish or not whisper_lang:
+                dg_params["detect_language"] = "true"
+            else:
+                dg_params["language"] = whisper_lang
+            with open(audio_for_dg, "rb") as df:
+                dg_resp = requests.post(
+                    "https://api.deepgram.com/v1/listen",
+                    params=dg_params,
+                    headers={
+                        "Authorization": f"Token {deepgram_key}",
+                        "Content-Type": "audio/mpeg",
+                    },
+                    data=df.read(),
+                    timeout=90,
+                )
+            if dg_resp.ok:
+                dg_json = dg_resp.json() or {}
+                alts = ((dg_json.get("results") or {}).get("channels") or [{}])[0].get("alternatives") or [{}]
+                for dw in (alts[0].get("words") or []):
+                    wt = str(dw.get("punctuated_word") or dw.get("word") or "").strip()
+                    if not wt:
+                        continue
+                    if is_hinglish and hinglish.is_devanagari(wt):
+                        wt = hinglish.devanagari_to_hinglish(wt)
+                    words.append((float(dw.get("start", 0.0)), float(dw.get("end", 0.0)), wt))
+                if words:
+                    transcription_engine = f"Deepgram {dg_model}"
+            else:
+                transcription_notes.append(f"Deepgram HTTP {dg_resp.status_code}")
+        except Exception as dg_err:
+            transcription_notes.append(f"Deepgram error: {dg_err}")
+        finally:
+            try:
+                if audio_for_dg.exists():
+                    audio_for_dg.unlink()
+            except Exception:
+                pass
+
     # Built-in high-accuracy Whisper Large v3 key (always ready out of the box, zero user prompt)
     _DEFAULT_GROQ_KEY = "".join(["gs", "k_", "fOaRPSHctEE8QZKewYfG", "WGdyb3FYfWs7R9tqehXowK8JSbISIPMK"])
     groq_key = (os.environ.get("GROQ_API_KEY") or d.get("groq_api_key") or _DEFAULT_GROQ_KEY).strip()
