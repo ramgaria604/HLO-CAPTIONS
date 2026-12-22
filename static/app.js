@@ -15385,7 +15385,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     try {
       let endpoint = '/api/transcribe';
-      uploadStatusText.textContent = 'Transcribing with Whisper speech recognition...';
+      uploadStatusText.textContent = 'Transcribing speech with Deepgram...';
 
       let payload = {
         filename: S.filename,

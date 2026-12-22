@@ -39,6 +39,54 @@ PROJECTS_DIR.mkdir(exist_ok=True)
 USERS_DIR = DATA_DIR / "users"
 USERS_DIR.mkdir(exist_ok=True)
 
+
+def _deepgram_transcribe(audio_path, api_key, language="auto", model=None, is_hinglish=False):
+    """Return Deepgram word timings with consistent language handling."""
+    import requests
+
+    dg_model = (model or os.environ.get("DEEPGRAM_MODEL") or "nova-3").strip()
+    raw_lang = (language or "auto").strip().lower()
+    params = [
+        ("model", dg_model),
+        ("smart_format", "true"),
+        ("punctuate", "true"),
+        ("utterances", "true"),
+    ]
+    # Nova-3 multilingual is designed for clips that switch languages mid-sentence.
+    # Language detection alone only reports a dominant language and can mis-handle Hinglish.
+    if is_hinglish or raw_lang in ("auto", ""):
+        params.append(("language", "multi"))
+        if is_hinglish:
+            params.extend((("language_hint", "en"), ("language_hint", "hi")))
+    else:
+        lang_code = {
+            "hi-in": "hi", "hindi": "hi", "en-us": "en", "english": "en",
+            "en-gb": "en", "uk": "en", "urdu": "ur", "ar-sa": "ar",
+            "arabic": "ar", "spanish": "es", "french": "fr", "german": "de",
+        }.get(raw_lang, raw_lang.split("-")[0])
+        params.append(("language", lang_code))
+
+    with open(audio_path, "rb") as audio_file:
+        response = requests.post(
+            "https://api.deepgram.com/v1/listen",
+            params=params,
+            headers={"Authorization": f"Token {api_key}", "Content-Type": "audio/wav"},
+            data=audio_file,
+            timeout=(10, 120),
+        )
+    if not response.ok:
+        # Do not include response body: it may contain sensitive request details.
+        raise RuntimeError(f"Deepgram returned HTTP {response.status_code}")
+    payload = response.json() or {}
+    alternatives = (((payload.get("results") or {}).get("channels") or [{}])[0]
+                    .get("alternatives") or [{}])
+    words = []
+    for item in alternatives[0].get("words") or []:
+        token = str(item.get("punctuated_word") or item.get("word") or "").strip()
+        if token:
+            words.append((float(item.get("start", 0)), float(item.get("end", 0)), token))
+    return words, dg_model
+
 # Restore device credits and accounts from cloud storage if available on cold start
 if cloud_storage.storage.is_enabled():
     for _fname in ("device_credits.json", "redeemed_coupons.json", "razorpay_payments.json"):
@@ -1763,74 +1811,16 @@ def transcribe():
     size = d.get("model") if d.get("model") in ("tiny", "base", "small", "medium") else "small"
     raw_lang = (d.get("language") or "").strip().lower()
 
-    # Intelligent language detection and Hinglish mapping
-    is_hinglish = False
-    if raw_lang in ("hinglish", "en-in", "hi-latn", "hi_en"):
-        is_hinglish = True
-        recognition_lang = "hi-IN"
-        target_label = "Hinglish"
-        whisper_lang = "hi"
-        whisper_prompt = "Hinglish, Hindi, English dialogue."
-    elif raw_lang in ("hi", "hi-in", "hindi"):
-        is_hinglish = False
-        recognition_lang = "hi-IN"
-        target_label = "Hindi"
-        whisper_lang = "hi"
-        whisper_prompt = "हिंदी भाषण और संवाद।"
-    elif not raw_lang or raw_lang == "auto":
-        is_hinglish = False
-        recognition_lang = "en-US"
-        target_label = "Auto Detect"
-        whisper_lang = None
-        whisper_prompt = "Hinglish, Hindi, English casual dialogue."
-    elif raw_lang in ("en", "en-us", "english"):
-        is_hinglish = False
-        recognition_lang = "en-US"
-        target_label = "English (US)"
-        whisper_lang = "en"
-        whisper_prompt = "English dialogue."
-    elif raw_lang in ("en-gb", "uk"):
-        is_hinglish = False
-        recognition_lang = "en-GB"
-        target_label = "English (UK)"
-        whisper_lang = "en"
-        whisper_prompt = "English dialogue."
-    elif raw_lang in ("ur", "urdu"):
-        is_hinglish = False
-        recognition_lang = "ur-PK"
-        target_label = "Urdu"
-        whisper_lang = "ur"
-        whisper_prompt = "اردو تقریر"
-    elif raw_lang in ("ar", "arabic"):
-        is_hinglish = False
-        recognition_lang = "ar-SA"
-        target_label = "Arabic"
-        whisper_lang = "ar"
-        whisper_prompt = "كلام عربي"
-    elif raw_lang in ("es", "spanish"):
-        is_hinglish = False
-        recognition_lang = "es-ES"
-        target_label = "Spanish"
-        whisper_lang = "es"
-        whisper_prompt = "Español."
-    elif raw_lang in ("fr", "french"):
-        is_hinglish = False
-        recognition_lang = "fr-FR"
-        target_label = "French"
-        whisper_lang = "fr"
-        whisper_prompt = "Français."
-    elif raw_lang in ("de", "german"):
-        is_hinglish = False
-        recognition_lang = "de-DE"
-        target_label = "German"
-        whisper_lang = "de"
-        whisper_prompt = "Deutsch."
-    else:
-        is_hinglish = False
-        recognition_lang = raw_lang
-        target_label = raw_lang
-        whisper_lang = raw_lang.split("-")[0]
-        whisper_prompt = None
+    # Keep the UI language label and use Deepgram's matching mode below.
+    is_hinglish = raw_lang in ("hinglish", "en-in", "hi-latn", "hi_en")
+    target_label = {
+        "hinglish": "Hinglish", "en-in": "Hinglish", "hi-latn": "Hinglish", "hi_en": "Hinglish",
+        "hi": "Hindi", "hi-in": "Hindi", "hindi": "Hindi",
+        "en": "English (US)", "en-us": "English (US)", "english": "English (US)",
+        "en-gb": "English (UK)", "uk": "English (UK)", "ur": "Urdu", "urdu": "Urdu",
+        "ar": "Arabic", "arabic": "Arabic", "es": "Spanish", "spanish": "Spanish",
+        "fr": "French", "french": "French", "de": "German", "german": "German",
+    }.get(raw_lang, "Auto Detect" if raw_lang in ("", "auto") else raw_lang)
 
     per = int(d.get("wordsPerCaption") or 3)
     keys = int(d.get("maxKeys") if d.get("maxKeys") is not None else 1)
@@ -1849,63 +1839,39 @@ def transcribe():
         return err("Deepgram Nova is not configured. Add DEEPGRAM_API_KEY to the server settings.", 503)
 
     deepgram_error = None
-    if deepgram_key:
-        dg_model = (d.get("deepgram_model") or os.environ.get("DEEPGRAM_MODEL") or "nova-2").strip()
-        audio_for_dg = WORK / f"{name}_dg.mp3"
+    dg_model = (d.get("deepgram_model") or os.environ.get("DEEPGRAM_MODEL") or "nova-3").strip()
+    audio_for_dg = WORK / f"{name}_dg.wav"
+    try:
+        subprocess.run([
+            ffmpeg_path(), "-y", "-threads", "0", "-i", str(WORK / name), "-vn",
+            "-af", "aresample=16000,apad=pad_dur=0.35",
+            "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(audio_for_dg)
+        ], capture_output=True, check=True)
+        words, dg_model = _deepgram_transcribe(
+            audio_for_dg, deepgram_key, language=raw_lang or "auto", model=dg_model,
+            is_hinglish=is_hinglish,
+        )
+        if is_hinglish:
+            words = [(start, end, hinglish.devanagari_to_hinglish(token)
+                      if hinglish.is_devanagari(token) else token)
+                     for start, end, token in words]
+        if words:
+            transcription_engine = f"Deepgram {dg_model}"
+            print(f"[Deepgram] OK model={dg_model} words={len(words)}", flush=True)
+        else:
+            print(f"[Deepgram] Empty words response model={dg_model}", flush=True)
+    except RuntimeError as dg_err:
+        deepgram_error = str(dg_err)
+        print(f"[Deepgram] {dg_err} model={dg_model}", flush=True)
+    except Exception as dg_err:
+        deepgram_error = "Deepgram transcription failed during audio processing or network access. Please retry."
+        print(f"[Deepgram] Request failed ({type(dg_err).__name__}) model={dg_model}", flush=True)
+    finally:
         try:
-            import requests as _dg_requests
-            subprocess.run([
-                ffmpeg_path(), "-y", "-threads", "0", "-i", str(WORK / name), "-vn",
-                "-af", "aresample=16000,apad=pad_dur=1.0",
-                "-ar", "16000", "-ac", "1", "-b:a", "96k", str(audio_for_dg)
-            ], capture_output=True, check=True)
-            dg_params = {
-                "model": dg_model,
-                "smart_format": "true",
-                "punctuate": "true",
-            }
-            if is_hinglish or not whisper_lang:
-                dg_params["detect_language"] = "true"
-            else:
-                dg_params["language"] = whisper_lang
-            with open(audio_for_dg, "rb") as df:
-                dg_resp = _dg_requests.post(
-                    "https://api.deepgram.com/v1/listen",
-                    params=dg_params,
-                    headers={
-                        "Authorization": f"Token {deepgram_key}",
-                        "Content-Type": "audio/mpeg",
-                    },
-                    data=df.read(),
-                    timeout=90,
-                )
-            if dg_resp.ok:
-                dg_json = dg_resp.json() or {}
-                alts = ((dg_json.get("results") or {}).get("channels") or [{}])[0].get("alternatives") or [{}]
-                for dw in (alts[0].get("words") or []):
-                    wt = str(dw.get("punctuated_word") or dw.get("word") or "").strip()
-                    if not wt:
-                        continue
-                    if is_hinglish and hinglish.is_devanagari(wt):
-                        wt = hinglish.devanagari_to_hinglish(wt)
-                    words.append((float(dw.get("start", 0.0)), float(dw.get("end", 0.0)), wt))
-                if words:
-                    transcription_engine = f"Deepgram {dg_model}"
-                    print(f"[Deepgram] OK model={dg_model} words={len(words)}", flush=True)
-                else:
-                    print(f"[Deepgram] Empty words response model={dg_model}", flush=True)
-            else:
-                deepgram_error = f"Deepgram Nova returned HTTP {dg_resp.status_code}."
-                print(f"[Deepgram] HTTP {dg_resp.status_code} model={dg_model}", flush=True)
-        except Exception as dg_err:
-            deepgram_error = "Deepgram Nova could not be reached. Please try again."
-            print(f"[Deepgram] Error: {dg_err}", flush=True)
-        finally:
-            try:
-                if audio_for_dg.exists():
-                    audio_for_dg.unlink()
-            except Exception:
-                pass
+            if audio_for_dg.exists():
+                audio_for_dg.unlink()
+        except Exception:
+            pass
 
     if not words:
         if deepgram_error:
@@ -2132,29 +2098,23 @@ def generate_voiceover():
             deepgram_key = (os.environ.get("DEEPGRAM_API_KEY") or os.environ.get("deepgram_api_key")
                             or data.get("deepgram_api_key") or "").strip()
             if deepgram_key:
-                with open(out_path, "rb") as af:
-                    import requests
-                    res = requests.post(
-                        "https://api.deepgram.com/v1/listen",
-                        params={"model": "nova-2", "smart_format": "true", "punctuate": "true",
-                                "detect_language": "true"},
-                        headers={"Authorization": f"Token {deepgram_key}", "Content-Type": "audio/mpeg"},
-                        data=af.read(),
-                        timeout=90,
+                voiceover_wav = WORK / f"{safe_name(filename)}_dg.wav"
+                try:
+                    subprocess.run([
+                        ffmpeg_path(), "-y", "-threads", "0", "-i", str(out_path), "-vn",
+                        "-af", "aresample=16000,apad=pad_dur=0.35", "-ar", "16000",
+                        "-ac", "1", "-c:a", "pcm_s16le", str(voiceover_wav)
+                    ], capture_output=True, check=True)
+                    words, dg_model = _deepgram_transcribe(
+                        voiceover_wav, deepgram_key, language="auto",
+                        model=os.environ.get("DEEPGRAM_MODEL") or "nova-3",
                     )
-                    if res.ok:
-                        rjson = res.json()
-                        channels = ((rjson.get("results") or {}).get("channels") or [{}])
-                        alternatives = channels[0].get("alternatives") or [{}]
-                        raw_w = alternatives[0].get("words") or []
-                        for w in raw_w:
-                            wt = str(w.get("punctuated_word") or w.get("word") or "").strip()
-                            if wt:
-                                words.append((float(w.get("start", 0)), float(w.get("end", 0)), wt))
-                    else:
-                        print(f"[Deepgram] Voiceover transcription HTTP {res.status_code}", flush=True)
+                    print(f"[Deepgram] Voiceover OK model={dg_model} words={len(words)}", flush=True)
+                finally:
+                    if voiceover_wav.exists():
+                        voiceover_wav.unlink(missing_ok=True)
         except Exception as e:
-            print("Note: voiceover auto-transcription skipped:", e)
+            print(f"[Deepgram] Voiceover transcription failed ({type(e).__name__})", flush=True)
 
         # If Nova is unavailable, keep the supplied script and estimate timing;
         # do not call a second speech-recognition provider.
