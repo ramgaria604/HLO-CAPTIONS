@@ -849,5 +849,56 @@
     "category": "blend",
     "highlightColor": "#FFFFFF",
     "opacity": 0.9
+  },
+  "x_2": {
+    "id": "x_2",
+    "name": "x 2",
+    "layout": "stack",
+    "anim": "bounce",
+    "reveal": "cumulative",
+    "pos": 0.78,
+    "wordsPerCaption": 2,
+    "keyWords": 1,
+    "category": "luxury",
+    "highlightColor": "#FFB703",
+    "big": {
+      "font": "Bebas Neue",
+      "weight": 400,
+      "size": 0.095,
+      "fill": {
+        "colors": [
+          "#FFFFFF",
+          "#FFB703"
+        ],
+        "angle": 90
+      },
+      "upper": true,
+      "glow": {
+        "color": "#FFB703",
+        "blur": 0.045
+      },
+      "shadow": {
+        "dy": 0.03,
+        "color": "#1B263B"
+      }
+    },
+    "small": {
+      "font": "Bebas Neue",
+      "weight": 400,
+      "size": 0.042,
+      "fill": {
+        "colors": [
+          "#FFFFFF"
+        ]
+      },
+      "upper": true,
+      "track": 0.1,
+      "shadow": {
+        "dy": 0.05,
+        "blur": 0.08,
+        "color": "rgba(0,0,0,.7)"
+      }
+    },
+    "opacity": 0.95
   }
 }
