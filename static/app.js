@@ -12,6 +12,7 @@
   window.$ = $;
   window.$$ = $$;
   const round = (n, d = 2) => Number(Number(n).toFixed(d));
+  const isDisabledPreset = (preset) => Boolean(preset && preset.id === 'dimension_story');
   const cleanCaptionText = (value) => String(value ?? '').replace(/\*/g, '');
   const escapeHtml = (str) => {
     if (str == null) return '';
@@ -13129,7 +13130,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
   }
 
   try {
-    if (st && st.id === 'dimension_story') {
+    if (st && st.id === 'dimension_story' && !isDisabledPreset(st)) {
       drawDimensionStoryReferencePass(ctxFore, ctxBehind, t, st, W, H, isBehind, showAll, isPreview, personMaskCanvas, dimensionKeyLayers);
     } else if (st && (st.videoTemplate === 'specialRealEstate' || (S.realEstateConfig && S.realEstateConfig.enabled))) {
       drawSpecialRealEstateTemplate(ctxFore, ctxBehind, cap, words, t, st, W, H, isBehind, showAll, isPreview);
@@ -14505,7 +14506,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
     grid.innerHTML = '';
 
-    const filtered = (S.presets || []).filter(p => matchesPresetFilter(p, _frontActiveCat, _frontSearchQuery));
+    const filtered = (S.presets || []).filter(p => !isDisabledPreset(p) && matchesPresetFilter(p, _frontActiveCat, _frontSearchQuery));
 
     const countPill = $('frontPresetCount') || $('duoPresetCount');
     if (countPill) countPill.textContent = `${filtered.length} STYLES`;
@@ -16732,7 +16733,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
     }
 
     presetsGrid.innerHTML = '';
-    const allPresets = S.presets || [];
+    const allPresets = (S.presets || []).filter(preset => !isDisabledPreset(preset));
     const grouped = {};
     PRESET_DRAWER_CATEGORIES.forEach(c => { grouped[c.id] = []; });
 
@@ -17282,7 +17283,7 @@ function drawCanvasTypography(ctxFore, ctxBehind, cap, words, t, st, W, H, isBeh
 
   function syncDimensionStoryUI() {
     const card = $('cardDimensionStorySettings');
-    const isDimensionStory = Boolean(S.style && S.style.id === 'dimension_story');
+    const isDimensionStory = Boolean(S.style && S.style.id === 'dimension_story' && !isDisabledPreset(S.style));
     if (card) card.classList.toggle('hidden', !isDimensionStory);
     if (!isDimensionStory) return;
     if (typeof S.style.dimensionStoryBehindPerson !== 'boolean') S.style.dimensionStoryBehindPerson = true;
@@ -21426,7 +21427,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
         personCtx.clearRect(0, 0, personCanvas.width, personCanvas.height);
         personCtx.scale(dpr, dpr);
       }
-      const dimensionKeysEnabled = Boolean(S.style && S.style.id === 'dimension_story');
+      const dimensionKeysEnabled = Boolean(S.style && S.style.id === 'dimension_story' && !isDisabledPreset(S.style));
       const dimensionBlendModes = ['normal', 'multiply', 'overlay', 'soft-light', 'hard-light'];
       const topKeyBlend = dimensionBlendModes.includes(S.style?.dimensionStoryTopKeyBlend) ? S.style.dimensionStoryTopKeyBlend : 'normal';
       const middleKeyBlend = dimensionBlendModes.includes(S.style?.dimensionStoryMiddleKeyBlend) ? S.style.dimensionStoryMiddleKeyBlend : 'normal';
@@ -21446,7 +21447,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
       t = (vid && typeof vid.currentTime === 'number') ? vid.currentTime : 0;
       const candidates = S.captions.filter(c => t >= c.start && t <= c.end);
       activeCap = candidates.length > 0 ? candidates[candidates.length - 1] : null;
-      const isDimensionStory = Boolean(S.style && S.style.id === 'dimension_story');
+      const isDimensionStory = Boolean(S.style && S.style.id === 'dimension_story' && !isDisabledPreset(S.style));
       if (isDimensionStory) {
         const dimensionPair = findDimensionStoryPair(S.captions, t, S.selectedCaptionId, Boolean(vid && vid.paused));
         activeCap = dimensionPair ? dimensionPair.top : null;
@@ -23390,7 +23391,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
     if (!fullTemplatesGrid) return;
     fullTemplatesGrid.innerHTML = '';
     const q = (query || '').toLowerCase().trim();
-    const filtered = (S.presets || []).filter(p => matchesPresetFilter(p, 'all', q));
+    const filtered = (S.presets || []).filter(p => !isDisabledPreset(p) && matchesPresetFilter(p, 'all', q));
 
     filtered.forEach(preset => {
       const card = createPresetCard(preset, true);
@@ -23897,7 +23898,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
         // Binary/fast caption lookup by time (for Editorial Depth Stack, linger up to +0.55s in pauses so short captions sit longer)
         const exportCaps = S.captions.filter(c => t >= c.start && t <= c.end);
         let activeCap = exportCaps.length > 0 ? exportCaps[exportCaps.length - 1] : null;
-        if (S.style && S.style.id === 'dimension_story') {
+        if (S.style && S.style.id === 'dimension_story' && !isDisabledPreset(S.style)) {
           const dimensionPair = findDimensionStoryPair(S.captions, t, null, false);
           activeCap = dimensionPair ? dimensionPair.top : null;
         } else if (!activeCap && S.style && (S.style.id === 'editorial_depth_stack' || S.style.id === 'spatial_sandwich_syne')) {
@@ -24181,7 +24182,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
               segExportForeCanvas.width = W; segExportForeCanvas.height = H;
             }
             segExportForeCtx.clearRect(0, 0, W, H);
-            const dimensionKeyLayers = S.style && S.style.id === 'dimension_story' ? ensureDimensionStoryExportKeyLayers(W, H) : null;
+            const dimensionKeyLayers = S.style && S.style.id === 'dimension_story' && !isDisabledPreset(S.style) ? ensureDimensionStoryExportKeyLayers(W, H) : null;
 
             exportMaskFrameIdx++;
             let maskCanvas = null;
@@ -24293,7 +24294,7 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
             lastExportMaskCanvas = null;
             exportMaskFrameIdx = 0;
             const _tCapStd0 = performance.now();
-            if (S.style && S.style.id === 'dimension_story') {
+            if (S.style && S.style.id === 'dimension_story' && !isDisabledPreset(S.style)) {
               const dimensionKeyLayers = ensureDimensionStoryExportKeyLayers(W, H);
               if (!segExportForeCanvas) {
                 segExportForeCanvas = document.createElement('canvas');
