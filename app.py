@@ -1883,16 +1883,23 @@ def transcribe():
                     words.append((float(dw.get("start", 0.0)), float(dw.get("end", 0.0)), wt))
                 if words:
                     transcription_engine = f"Deepgram {dg_model}"
+                    print(f"[Deepgram] OK model={dg_model} words={len(words)}", flush=True)
+                else:
+                    print(f"[Deepgram] Empty words response model={dg_model}", flush=True)
             else:
                 transcription_notes.append(f"Deepgram HTTP {dg_resp.status_code}")
+                print(f"[Deepgram] HTTP {dg_resp.status_code} model={dg_model}", flush=True)
         except Exception as dg_err:
             transcription_notes.append(f"Deepgram error: {dg_err}")
+            print(f"[Deepgram] Error: {dg_err}", flush=True)
         finally:
             try:
                 if audio_for_dg.exists():
                     audio_for_dg.unlink()
             except Exception:
                 pass
+    elif not deepgram_key:
+        print("[Deepgram] Skipped (DEEPGRAM_API_KEY not set)", flush=True)
 
     # Built-in high-accuracy Whisper Large v3 key (always ready out of the box, zero user prompt)
     _DEFAULT_GROQ_KEY = "".join(["gs", "k_", "fOaRPSHctEE8QZKewYfG", "WGdyb3FYfWs7R9tqehXowK8JSbISIPMK"])
