@@ -2506,7 +2506,7 @@ def generate_voiceover():
         try:
             _DEFAULT_GROQ_KEY = "".join(["gs", "k_", "fOaRPSHctEE8QZKewYfG", "WGdyb3FYfWs7R9tqehXowK8JSbISIPMK"])
             groq_key = (data.get("groq_api_key") or os.environ.get("GROQ_API_KEY") or _DEFAULT_GROQ_KEY).strip()
-            if groq_key and not words:
+            if groq_key:
                 with open(out_path, "rb") as af:
                     post_data = {
                         "model": "whisper-large-v3",
