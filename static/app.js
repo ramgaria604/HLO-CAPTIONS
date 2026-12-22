@@ -21436,6 +21436,9 @@ function drawAiCutoutLaserScanner(ctx, w, h, tNow = performance.now()) {
         keyCtx.setTransform(1, 0, 0, 1, 0, 0);
         keyCtx.clearRect(0, 0, canvas.width, canvas.height);
         keyCtx.scale(dpr, dpr);
+        // These are dedicated overlay layers. Hide them entirely for other
+        // presets so a compositor-retained frame can never sit above a new style.
+        canvas.style.visibility = dimensionKeysEnabled ? 'visible' : 'hidden';
         canvas.style.mixBlendMode = dimensionKeysEnabled ? blend : 'normal';
         canvas.style.opacity = dimensionKeysEnabled ? String(Math.max(0.6, Math.min(1, Number(opacity) || 1))) : '1';
       });
