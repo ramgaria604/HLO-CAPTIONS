@@ -950,6 +950,42 @@ def load_presets():
     out.insert(0, white_pill_item)
     out.insert(1, wealth_broll_item)
 
+    velvet_editorial_item = {
+        "id": "velvet_editorial",
+        "name": "✦ Velvet Editorial (Gold Italic)",
+        "category": "editorial",
+        "layout": "stack",
+        "animation": "pop",
+        "wordsPerCaption": 3,
+        "position": 0.72,
+        "behindPerson": False,
+        "velvetEditorial": True,
+        "accent": {
+            "font": "CormorantGaramond",
+            "size": 0.135,
+            "color": "#E8C872",
+            "bold": True,
+            "italic": True,
+            "weight": 700,
+            "shadow": 0.09,
+            "shadowColor": "rgba(0,0,0,0.88)",
+            "sparkle": True,
+        },
+        "filler": {
+            "font": "Poppins",
+            "size": 0.048,
+            "color": "#F8F6F0",
+            "bold": True,
+            "italic": False,
+            "weight": 600,
+            "uppercase": True,
+            "letterSpacing": 0.18,
+            "shadow": 0.07,
+            "shadowColor": "rgba(0,0,0,0.82)",
+        },
+    }
+    out.insert(0, velvet_editorial_item)
+
     return out
 
 
